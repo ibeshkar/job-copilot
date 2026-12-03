@@ -1,0 +1,403 @@
+/* Layout of the Gmail tracking page. Colours come from the theme variables only. */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xl);
+  min-width: 0;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+  min-width: 0;
+}
+
+.sectionHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+}
+
+.sectionTitle {
+  margin: 0;
+}
+
+.lead {
+  max-width: var(--jc-prose-width);
+  margin: 0;
+  color: var(--jc-color-text-muted);
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.55;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-md);
+  min-width: 0;
+  padding: var(--mantine-spacing-md);
+  border: 1px solid var(--jc-color-border);
+  border-radius: var(--mantine-radius-md);
+  background: var(--jc-color-surface);
+}
+
+.subTitle {
+  margin: 0;
+}
+
+.muted {
+  margin: 0;
+  color: var(--jc-color-text-muted);
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.5;
+}
+
+.plain {
+  margin: 0;
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.5;
+}
+
+.code {
+  padding: 0 0.3em;
+  border-radius: var(--mantine-radius-sm);
+  background: var(--jc-color-sunken);
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 0.9em;
+  overflow-wrap: anywhere;
+}
+
+/* A note with a tone: text plus an icon, never colour alone. */
+.notice {
+  display: grid;
+  grid-template-columns: 1.25rem 1fr;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  align-items: start;
+  max-width: var(--jc-prose-width);
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  border-inline-start: 3px solid currentcolor;
+  border-radius: var(--mantine-radius-sm);
+  background: var(--jc-tone-neutral-bg);
+  color: var(--jc-tone-neutral-fg);
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.5;
+}
+
+.notice[data-tone="amber"] {
+  background: var(--jc-tone-amber-bg);
+  color: var(--jc-tone-amber-fg);
+}
+
+.notice[data-tone="green"] {
+  background: var(--jc-tone-green-bg);
+  color: var(--jc-tone-green-fg);
+}
+
+.notice[data-tone="blue"] {
+  background: var(--jc-tone-blue-bg);
+  color: var(--jc-tone-blue-fg);
+}
+
+.notice[data-tone="red"] {
+  background: var(--jc-tone-red-bg);
+  color: var(--jc-tone-red-fg);
+}
+
+.noticeIcon {
+  display: flex;
+  align-items: center;
+  height: 1.5em;
+}
+
+.noticeBody {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--mantine-spacing-xs);
+  min-width: 0;
+}
+
+.noticeTitle {
+  margin: 0;
+  font-weight: 600;
+}
+
+.noticeBody p,
+.noticeBody ul {
+  margin: 0;
+}
+
+.noticeBody ul {
+  padding-inline-start: 1.2em;
+}
+
+/* The explanation shown before connecting. */
+.explain {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  gap: var(--mantine-spacing-md) var(--mantine-spacing-xl);
+}
+
+.explainBlock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+  min-width: 0;
+}
+
+.explainBlock ul {
+  margin: 0;
+  padding-inline-start: 1.2em;
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.55;
+}
+
+.explainBlock li + li {
+  margin-top: 0.35em;
+}
+
+.windowText {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  max-width: 40rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.fields legend {
+  padding: 0;
+  margin-bottom: var(--mantine-spacing-xs);
+  font-weight: 600;
+  font-size: var(--mantine-font-size-sm);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+}
+
+/* Facts about the connection: a definition list that becomes one column on a phone. */
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--mantine-spacing-sm) var(--mantine-spacing-lg);
+  margin: 0;
+}
+
+.fact {
+  min-width: 0;
+}
+
+.fact dt {
+  color: var(--jc-color-text-muted);
+  font-size: var(--mantine-font-size-xs);
+}
+
+.fact dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px var(--mantine-spacing-xs);
+  margin: 2px 0 0;
+  font-size: var(--mantine-font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+.busy {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  margin: 0;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+}
+
+/* Lists of messages: preview rows, review items, timeline entries. */
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+  min-width: 0;
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  border: 1px solid var(--jc-color-border);
+  border-radius: var(--mantine-radius-md);
+  background: var(--jc-color-surface);
+}
+
+.itemHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+}
+
+.itemTitle {
+  margin: 0;
+  font-size: var(--mantine-font-size-md);
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.cardLink {
+  color: var(--jc-color-accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.subject {
+  font-weight: 600;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--mantine-spacing-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--jc-color-text-muted);
+  font-size: var(--mantine-font-size-xs);
+  line-height: 1.5;
+}
+
+.meta li {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.detail {
+  display: grid;
+  grid-template-columns: minmax(6.5rem, max-content) 1fr;
+  gap: 2px var(--mantine-spacing-sm);
+  margin: 0;
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.5;
+}
+
+.detail dt {
+  color: var(--jc-color-text-muted);
+}
+
+.detail dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.signals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.signal {
+  padding: 0 0.4em;
+  border-radius: var(--mantine-radius-sm);
+  background: var(--jc-color-sunken);
+  font-size: var(--mantine-font-size-xs);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.stages {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+}
+
+.arrow {
+  display: inline-flex;
+  color: var(--jc-color-text-muted);
+}
+
+.undone {
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+  min-width: 0;
+}
+
+.decision {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+  padding-top: var(--mantine-spacing-sm);
+  border-top: 1px solid var(--jc-color-border);
+}
+
+.inset {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: var(--mantine-spacing-sm);
+  max-width: 36rem;
+  padding-inline-start: var(--mantine-spacing-lg);
+}
+
+.dataRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-sm) var(--mantine-spacing-lg);
+}
+
+.dataRow + .dataRow {
+  padding-top: var(--mantine-spacing-md);
+  border-top: 1px solid var(--jc-color-border);
+}
+
+.dataText {
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+
+.dataText p {
+  margin: 0;
+}
+
+@media (max-width: $mantine-breakpoint-xs) {
+  .detail {
+    grid-template-columns: 1fr;
+  }
+
+  .detail dd {
+    margin-bottom: 4px;
+  }
+
+  .inset {
+    padding-inline-start: 0;
+  }
+}

@@ -3,6 +3,8 @@
 # Why: the Help page must work offline in tests and fail politely without a key or network.
 # Used by: pytest.
 
+import pytest
+
 from app.agent.state import HelpAnswer
 from app.config import Settings
 from app.memory import store
@@ -76,3 +78,19 @@ def test_an_outage_becomes_a_friendly_message(app_db) -> None:
     reply = help_bot.ask("How do I export?", llm=_llm(LLMServiceError("down")))
 
     assert not reply.ok and reply.answer == "The AI service is busy, please retry."
+
+
+def test_a_missing_guide_is_a_typed_configuration_error(monkeypatch, tmp_path) -> None:
+    """A server without docs/USER_GUIDE.md (an image built without it) says why the help bot
+    is unavailable instead of failing with an unhandled error."""
+    from app.utils.errors import ConfigError
+
+    monkeypatch.setattr(help_bot, "GUIDE_PATH", tmp_path / "missing.md")
+    help_bot.load_guide.cache_clear()
+    try:
+        with pytest.raises(ConfigError) as caught:
+            help_bot.load_guide()
+    finally:
+        help_bot.load_guide.cache_clear()
+    assert "user guide is missing" in caught.value.user_message
+    assert not caught.value.retryable

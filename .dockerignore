@@ -1,0 +1,33 @@
+# Keep secrets, personal data and local build output out of the image build context.
+.env
+.env.*
+!.env.example
+.git
+.venv
+.DS_Store
+**/__pycache__
+**/*.py[oc]
+.pytest_cache
+.ruff_cache
+.deepeval
+.streamlit
+
+# The owner's real database, knowledge base and logs never go into an image.
+data/runtime
+
+# Not needed at runtime.
+docs
+tests
+evals
+scripts
+*.md
+!README.md
+# The help bot answers from the user guide (app/services/help.py).
+!docs/USER_GUIDE.md
+
+# The web app has its own image (web/Dockerfile) and its own ignore file.
+web/node_modules
+web/.next
+web/e2e
+web/test-results
+web/playwright-report

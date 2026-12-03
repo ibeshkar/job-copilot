@@ -8,6 +8,7 @@ import pytest
 from pydantic import SecretStr
 
 from app.config import DEV_OVERRIDES_FILE, get_settings
+from app.prompts import registry
 from app.services import applications, dev_settings
 from app.utils.errors import InvalidInputError
 from tests.graph_fakes import POSTING
@@ -64,6 +65,20 @@ def test_prompt_viewer_lists_every_prompt() -> None:
     assert version
     assert {"COPILOT_SYSTEM", "TOPIC_GUARD_SYSTEM", "DRAFT_WRITER_SYSTEM"} <= set(prompts)
     assert "TOOL_DESCRIPTIONS[update_tracker]" in prompts
+    # The version shown is the prompt release label: "<human label>+<content fingerprint>".
+    assert version == registry.release_label() and "+" in version
+
+
+def test_prompt_catalog_gives_ids_versions_and_text() -> None:
+    catalog = {info.id: info for info in dev_settings.prompt_catalog()}
+
+    assert {"draft_writer", "job_extraction", "copilot_system"} <= set(catalog)
+    writer = catalog["draft_writer"]
+    assert writer.version == registry.prompt_version("draft_writer") and len(writer.version) == 12
+    assert {"tone_guide", "letter_words", "trust_boundary"} <= set(writer.fragments)
+    assert writer.title and "expert career writer" in writer.sections["system"]
+    # The human layout shows where outside text goes, as a placeholder, not as data.
+    assert "{{learned_style_rules: style_rules_block}}" in writer.sections["human"]
 
 
 def test_raw_graph_state_is_plain_json(fake_app) -> None:

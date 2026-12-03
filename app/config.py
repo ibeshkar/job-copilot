@@ -7,6 +7,7 @@
 import json
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic import BaseModel, Field, SecretStr, ValidationError
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -43,6 +44,62 @@ MODEL_EXTRA_BODY: dict[str, dict] = {
     "anthropic/claude-haiku-5.5": {"reasoning": {"enabled": False}},
 }
 DEV_OVERRIDES_FILE = "dev_settings.json"  # in runtime_dir; written by the dev settings page
+
+
+def price_for(model: str) -> dict[str, float] | None:
+    """The $/1M-token prices for a model id, or None if it isn't in MODEL_PRICING.
+
+    Providers often answer with a dated name ("openai/gpt-4o-mini-2024-07-18") or without the
+    "openai/" prefix, so the longest table entry the name starts with wins.
+    """
+    if model in MODEL_PRICING:
+        return MODEL_PRICING[model]
+    candidates = []
+    for key in MODEL_PRICING:
+        short = key.split("/", 1)[-1]
+        if model.startswith(key) or model.startswith(short):
+            candidates.append(key)
+    if not candidates:
+        return None
+    return MODEL_PRICING[max(candidates, key=len)]
+
+
+# ---------------------------------------------------------------- workflow budgets
+# Limits for ONE user action (app/agent/budget.py), by the action's name as it is logged
+# (`track_run(action)`). "*" holds the defaults; an action's entry overrides single limits.
+# The env var WORKFLOW_BUDGETS (JSON with the same shape) overrides these again, e.g.
+# WORKFLOW_BUDGETS='{"*": {"max_cost_usd": 0.2}, "chat": {"max_model_calls": 8}}'.
+# A model call is one HTTP request to the provider (retries and schema repairs included).
+WORKFLOW_BUDGET_LIMITS = (
+    "max_model_calls",  # requests to the model, retries and repairs included
+    "max_total_tokens",  # input + output tokens
+    "max_cost_usd",  # estimated from MODEL_PRICING (models without a price count as $0)
+    "max_seconds",  # wall-clock time of the whole action
+    "max_repairs",  # "your answer didn't match the schema, try again" requests
+    "max_judge_calls",  # LLM fact-checker calls (the output guard)
+    "max_regenerations",  # automatic rewrites after the fact-checker complained
+)
+WORKFLOW_BUDGET_DEFAULTS: dict[str, dict[str, float]] = {
+    "*": {
+        "max_model_calls": 20,
+        "max_total_tokens": 120_000,
+        "max_cost_usd": 0.50,
+        "max_seconds": 240,
+        "max_repairs": 3,
+        "max_judge_calls": 4,
+        "max_regenerations": 1,
+    },
+    # Fit analysis: extraction, requirements, query planning, up to 3 search rounds with up
+    # to 4 grading batches each, the assessment: at most ~18 calls on a 15-requirement job.
+    "analyse_fit": {"max_model_calls": 40, "max_total_tokens": 250_000, "max_seconds": 420},
+    "retry": {"max_model_calls": 40, "max_total_tokens": 250_000, "max_seconds": 420},
+    "draft": {"max_model_calls": 12, "max_seconds": 300},
+    "redraft": {"max_model_calls": 12, "max_seconds": 300},
+    "chat": {"max_model_calls": 16, "max_seconds": 300},
+    "interview": {"max_model_calls": 8},
+    "help_bot": {"max_model_calls": 4, "max_total_tokens": 60_000, "max_seconds": 120},
+    "learn_style": {"max_model_calls": 4, "max_seconds": 120},
+}
 
 
 # ---------------------------------------------------------------- input validation limits
@@ -150,13 +207,80 @@ class Settings(BaseSettings):
     max_tokens: int = 1500
     embedding_model: str = "openai/text-embedding-3-small"
 
+    # Evidence search (docs/RETRIEVAL.md). "hybrid" = exact words (BM25) and embeddings, fused;
+    # "semantic" = embeddings only (the behaviour before hybrid search); "lexical" = exact
+    # words only, which needs no embedding provider (the fallback during a provider outage).
+    retrieval_mode: Literal["hybrid", "semantic", "lexical"] = "hybrid"
+    # A chunk found by embeddings needs at least this cosine relevance. Off (0) by default:
+    # the scale differs per embedding model and no floor has been calibrated against the live
+    # model yet (docs/RETRIEVAL.md, "Thresholds"). With 0 the embedding search always returns
+    # its nearest chunks, as it did before hybrid search.
+    retrieval_min_semantic_relevance: float = Field(default=0.0, ge=0.0, le=1.0)
+    # A chunk found by exact words must contain at least this share of the query's information.
+    retrieval_min_lexical_coverage: float = Field(default=0.5, ge=0.0, le=1.0)
+
     # Cost guard (§9): the sidebar warns at 80% of this many tokens per browser session.
     session_token_budget: int = 200_000
     # Ask OpenRouter at startup whether the key works (§10). Tests switch this off.
     startup_key_check: bool = True
 
+    # Outbound call policy (docs/RELIABILITY.md). One logical model call = its attempts, the
+    # waits between them and its schema repairs, all inside `llm_call_deadline_seconds`.
+    # Our code is the only retry owner: the provider SDK's own retries are switched off.
+    llm_call_deadline_seconds: float = Field(default=120.0, gt=0)
+    llm_attempt_timeout_seconds: float = Field(default=60.0, gt=0)  # most one request may take
+    llm_max_attempts: int = Field(default=3, ge=1)  # requests per call for transient errors
+    llm_max_repairs: int = Field(default=1, ge=0)  # extra requests after a malformed answer
+    embedding_timeout_seconds: float = Field(default=30.0, gt=0)
+    # Web search (Tavily): the same rules, smaller numbers.
+    search_deadline_seconds: float = Field(default=20.0, gt=0)
+    search_attempt_timeout_seconds: float = Field(default=10.0, gt=0)
+    search_max_attempts: int = Field(default=2, ge=1)
+    # Per-action limits, merged over WORKFLOW_BUDGET_DEFAULTS (see there for the shape).
+    workflow_budgets: dict[str, dict[str, float]] = Field(default_factory=dict)
+
     # Where SQLite databases, Chroma and logs live (gitignored)
     runtime_dir: Path = PROJECT_ROOT / "data" / "runtime"
+
+    # Offline mode (JOBCOPILOT_OFFLINE=true): deterministic local stand-ins for the model,
+    # embeddings and web providers (app/offline/). For the demo, CI and acceptance tests;
+    # nothing leaves the machine and nothing costs money. Results are labelled as fixtures.
+    offline_mode: bool = Field(default=False, validation_alias="JOBCOPILOT_OFFLINE")
+
+    # Web API (app/api/). Sessions are opaque random tokens in an HttpOnly cookie.
+    # New accounts: the first registration always works (it claims pre-accounts local data);
+    # later ones only if ALLOW_REGISTRATION=true, otherwise use `python -m app.cli create-user`.
+    allow_registration: bool = False
+    session_days: int = 14
+    # Run background runs inside the request instead of a worker thread (tests).
+    runs_inline: bool = False
+    # Send the session cookie over HTTPS only. Switch off only for plain-http local testing.
+    cookie_secure: bool = True
+    # Origins allowed to call the API with credentials. Empty = same-origin only (the
+    # reference deployment serves the web app and the API from one origin).
+    cors_origins: list[str] = Field(default_factory=list)
+    # Fernet key that encrypts stored OAuth tokens (see docs/GMAIL.md). Required for Gmail.
+    token_encryption_key: SecretStr | None = None
+
+    # Gmail application tracking (app/gmail/, docs/GMAIL.md). Read-only access. The live Google
+    # flow needs these three plus TOKEN_ENCRYPTION_KEY; offline mode needs none of them.
+    google_client_id: str | None = None
+    google_client_secret: SecretStr | None = None
+    google_redirect_uri: str | None = None  # e.g. https://host/api/v1/gmail/oauth/callback
+    # How often the background sync checks each connected mailbox.
+    gmail_sync_interval_minutes: int = Field(default=15, ge=1, le=1440)
+    # The background sync thread of the API process. Switch off to sync only on "Sync now".
+    gmail_scheduler_enabled: bool = True
+    # Where the browser lands after Google's redirect (a path of the web app, never a full URL).
+    gmail_return_path: str = "/gmail"
+
+    # Job discovery (app/discovery/, docs/DISCOVERY.md). No keys: Arbeitnow and the Greenhouse
+    # Job Board API are public. One search may take this long in total (all sources, retries
+    # and waits included); provider pages are reused for the cache time.
+    discovery_search_deadline_seconds: float = Field(default=25.0, ge=1.0, le=120.0)
+    discovery_cache_seconds: float = Field(default=600.0, ge=0.0, le=86_400.0)
+    discovery_arbeitnow_pages: int = Field(default=3, ge=1, le=5)
+    discovery_max_results: int = Field(default=200, ge=1, le=500)
 
     @property
     def has_llm_key(self) -> bool:
@@ -167,6 +291,20 @@ class Settings(BaseSettings):
     def has_tavily_key(self) -> bool:
         """True when company research (Tavily) can run."""
         return self.tavily_api_key is not None
+
+    @property
+    def ai_available(self) -> bool:
+        """True when AI steps can run: offline mode (local stand-in, app/offline/) or a key.
+
+        Gates that only ask "can this run?" use this; anything about the paid key itself
+        (the startup key check, "key configured" status) stays on `has_llm_key`.
+        """
+        return self.offline_mode or self.has_llm_key
+
+    @property
+    def search_available(self) -> bool:
+        """True when web search can run: offline mode (fixture results) or a Tavily key."""
+        return self.offline_mode or self.has_tavily_key
 
     @property
     def app_db_path(self) -> Path:

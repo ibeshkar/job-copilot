@@ -364,9 +364,16 @@ considered. Newest entries at the bottom.
 - **Why:** the rules are free and catch the obvious cases. The classifier catches "write me a
   pizza poem", which a prompt rule alone didn't stop reliably (D47). It sees the previous reply,
   so "yes, do it" counts as on topic.
-- **Fail open:** if the classifier's answer can't be parsed, the message goes through; the
-  agent's own prompt still declines off-topic requests (a third layer). An outage is not
-  "fail open": the user gets the friendly network message and a Retry button.
+- **Fail open (superseded 2026-12-02):** if the classifier's answer can't be parsed, the
+  message goes through; the agent's own prompt still declines off-topic requests (a third
+  layer). An outage is not "fail open": the user gets the friendly network message and a
+  Retry button.
+- **Now fail closed (2026-12-02):** a classifier answer that is malformed, refused or cut off
+  no longer lets the message through. The user gets "I couldn't check this message just now,
+  so I haven't answered it. Please send it again." and the tool-using agent is not called.
+  Why: the agent can call tools, so "unchecked" must not mean "allowed"; the cost is one
+  extra message from the user in a rare case. Outages, rate limits, deadlines, budget and key
+  errors still raise and show their own message with Retry (docs/SECURITY.md).
 - **Alternatives:** a keyword allowlist (too brittle); OpenAI's moderation API (checks harm, not
   topic). **Trade-off:** one extra small LLM call per chat message (~350 tokens, ~$0.0001).
 

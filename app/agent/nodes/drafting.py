@@ -1,21 +1,26 @@
 # What: the writing steps. `draft_materials` writes CV bullets and a structured cover letter
 #       from the approved claims only, then fixes the letter's header fields in Python;
-#       `output_guard` has a second LLM call list any statement about the candidate that no
-#       approved claim backs, and checks in Python that no removed claim and no word banned by
-#       a style rule appears; `draft_review` pauses so the user can edit, regenerate one
-#       section, or accept.
+#       `output_guard` runs the runtime judge (app/agent/judge.py) on the new draft: Python
+#       checks every statement first (removed claims, numbers, names, level words, banned
+#       words) and only the sentences they cannot settle go to the LLM judge;
+#       `draft_review` pauses so the user can edit, regenerate one section, or accept.
 # Why: the drafting prompt never sees removed or unapproved claims, and the guard catches what
 #      the writer adds on its own. If the guard still finds problems after one rewrite, they are
-#      highlighted for the user instead of looping forever.
+#      highlighted for the user instead of looping forever. If the LLM judge is needed and
+#      can't give a usable verdict (malformed answer, refusal, its cap is reached), the draft
+#      is not passed off as checked: the state says "unavailable" / "needs_review" and the
+#      user is told to review it.
 # Used by: app/agent/application_graph.py.
 
 import re
 
 from langgraph.types import interrupt
 
+from app.agent import budget
 from app.agent.deps import GraphDeps
+from app.agent.judge import DraftContext, check_draft, issues_of
 from app.agent.llm import invoke_structured
-from app.agent.prompts import draft_writer_messages, output_guard_messages
+from app.agent.prompts import draft_writer_messages
 from app.agent.state import (
     UNKNOWN_COMPANY,
     ApplicationState,
@@ -23,10 +28,11 @@ from app.agent.state import (
     CoverLetter,
     DraftReviewDecision,
     Drafts,
-    GuardReport,
     JobPosting,
+    RegenerateRequest,
     StyleRule,
     UnsupportedStatement,
+    as_regenerate,
 )
 from app.memory.store import Profile
 
@@ -148,7 +154,7 @@ def draft_materials(state: ApplicationState, deps: GraphDeps) -> dict:
     claims = state.get("claims", [])
     approved_ids = {c.id for c in claims if c.kept}
     preferences = deps.get_preferences()
-    regenerate = state.get("regenerate")
+    regenerate = as_regenerate(state.get("regenerate"))  # a dict in older checkpoints
     current = state.get("drafts")
     issues = state.get("guard_issues") or []
     job = state["job"]
@@ -185,7 +191,7 @@ def draft_materials(state: ApplicationState, deps: GraphDeps) -> dict:
         used_claim_ids=[i for i in dict.fromkeys(answer.used_claim_ids) if i in approved_ids],
     )
     if regenerate and current is not None:
-        if regenerate.get("section") == "cv_bullets":
+        if regenerate.section == "cv_bullets":
             drafts = drafts.model_copy(update={"cover_letter": current.cover_letter})
         else:
             drafts = drafts.model_copy(update={"cv_bullets": current.cv_bullets})
@@ -221,39 +227,70 @@ def find_avoided_phrases(text: str, rules: list[StyleRule]) -> list[UnsupportedS
 
 
 def output_guard(state: ApplicationState, deps: GraphDeps) -> dict:
-    """List statements about the candidate in the new draft that no approved claim backs.
+    """Fact-check the new draft, statement by statement (app/agent/judge.py).
 
-    If there are any and this was the first attempt, the graph goes back to `draft_materials`
-    for one rewrite. Otherwise the draft goes to the user, with any remaining issues
-    highlighted, and is saved as a new version in the `Draft` table.
+    Python checks run first and always: a removed claim that came back, a number, name or
+    level word no approved claim contains, wording an approved claim covers, banned words.
+    Only the sentences those checks cannot settle go to the LLM judge, in one request, if
+    the workflow's cap on judge requests allows it. If the judge was needed and gave no
+    usable verdict, `guard_status` is "unavailable" and the report says "needs_review": the
+    draft is shown as not fact-checked, never as passed.
+
+    If there are issues and this was the first attempt, the graph goes back to
+    `draft_materials` for one rewrite (if the budget still allows a rewrite). Otherwise the
+    draft goes to the user, with any remaining issues highlighted, and is saved as a new
+    version in the `Draft` table. Saving is skipped if exactly this version is already the
+    newest one, so repeating this step after a failure never stores the draft twice.
     """
     drafts = state["drafts"]
     claims = state.get("claims", [])
-    regenerate = state.get("regenerate")
+    job = state["job"]
+    regenerate = as_regenerate(state.get("regenerate"))
     # After "regenerate one section", only that section is new; the other one may contain the
     # user's own edits, which are theirs to decide.
-    text = drafts_as_text(drafts, regenerate.get("section") if regenerate else None)
-    rejected = "\n".join(f"- {c.text}" for c in claims if c.user_decision == "removed")
+    section = regenerate.section if regenerate else None
+    text = drafts_as_text(drafts, section)
 
-    report = invoke_structured(
-        deps.llm,
-        GuardReport,
-        output_guard_messages(
-            text, claims_block(claims), basics_block(deps.get_profile()), rejected
+    report = check_draft(
+        drafts,
+        claims,
+        DraftContext(
+            basics=basics_block(deps.get_profile()),
+            job_names=f"{job.title}. {_named_company(job)}. {job.location or ''}",
+            posting=job.raw_text,
         ),
+        deps.llm,
+        section=section,
     )
+    # The whole-text checks first (a removed claim word for word, banned words), then the
+    # flagged statements that say something those two did not report already.
     issues = find_rejected_claims(text, claims) + find_avoided_phrases(
         text, deps.list_style_rules()
     )
-    seen = {i.quote.lower() for i in issues}
-    for item in report.unsupported:
-        if item.quote.strip() and item.quote.lower() not in seen:
+    reported = [_normalised(i.quote) for i in issues]
+    for item in issues_of(report):
+        quote = _normalised(item.quote)
+        if quote not in reported:
             issues.append(item)
-            seen.add(item.quote.lower())
+            reported.append(quote)
+    if issues and report.status == "passed":
+        report = report.model_copy(update={"status": "issues"})  # e.g. only a banned word
 
-    if not needs_redraft({**state, "guard_issues": issues}) and state.get("job_id") is not None:
-        deps.save_draft(state["job_id"], drafts, False)
-    return {"guard_issues": issues}
+    update: dict = {
+        "guard_issues": issues,
+        "guard_status": "unavailable" if report.unchecked else "checked",
+        "fact_check": report,
+    }
+    redraft = needs_redraft({**state, "guard_issues": issues})
+    running = budget.current_budget()
+    if redraft and running is not None and not running.allow_regeneration():
+        # The cap on automatic rewrites is reached: show the draft with its issues instead.
+        update["draft_attempts"] = MAX_DRAFT_ATTEMPTS
+        redraft = False
+    job_id = state.get("job_id")
+    if not redraft and job_id is not None and not deps.draft_already_saved(job_id, drafts, False):
+        deps.save_draft(job_id, drafts, False)
+    return update
 
 
 def needs_redraft(state: ApplicationState) -> bool:
@@ -271,11 +308,16 @@ def draft_review(state: ApplicationState) -> dict:
     Raises:
         pydantic.ValidationError: the resume value is not a valid DraftReviewDecision.
     """
+    report = state.get("fact_check")
     answer = interrupt(
         {
             "type": "draft_review",
             "drafts": state["drafts"].model_dump(mode="json"),
             "guard_issues": [i.model_dump(mode="json") for i in state.get("guard_issues", [])],
+            # "unavailable" = not fact-checked, needs the user's review. `fact_check` holds
+            # one verdict per statement with the claims and evidence it was checked against.
+            "guard_status": state.get("guard_status"),
+            "fact_check": report.model_dump(mode="json") if report is not None else None,
             "options": ["accept", "regenerate"],
         }
     )
@@ -285,11 +327,12 @@ def draft_review(state: ApplicationState) -> dict:
     if decision.action == "regenerate":
         return {
             "drafts": current,
-            "regenerate": {
-                "section": decision.section or "cover_letter",
-                "instruction": decision.instruction or "",
-            },
+            "regenerate": RegenerateRequest(
+                section=decision.section or "cover_letter",
+                instruction=decision.instruction or "",
+            ),
             "draft_attempts": 0,
             "guard_issues": [],
+            "fact_check": None,
         }
     return {"user_edits": current, "regenerate": None}

@@ -138,7 +138,7 @@ with tracing_tab:
 
 with prompts_tab:
     version, all_prompts = dev_settings.prompts()
-    st.caption(f"Read-only. Edit them in `app/agent/prompts.py`. Version `{version}`.")
+    st.caption(f"Read-only. Edit them in `app/prompts/templates/`. Version `{version}`.")
     name = st.selectbox("Prompt", list(all_prompts))
     st.code(all_prompts[name], language="markdown", wrap_lines=True)
 

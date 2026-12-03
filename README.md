@@ -1,243 +1,291 @@
 # Job Application Copilot
 
-An AI agent that helps job seekers find out whether they really fit a role, prove it with
-evidence from their own documents, write honest tailored applications, practise the interview,
-and track every application in one place.
+A web app that helps a job seeker find roles, judge honestly whether they fit, prove it with
+evidence from their own documents, tailor a CV and an application without inventing
+experience, and see what happened after applying.
 
-*Turing College · AI Engineering · Sprint 3 project. Built with Streamlit + LangGraph.*
+*Turing College · AI Engineering project. Next.js web app + FastAPI + LangGraph. The earlier
+Streamlit app is kept as a behavioural reference (section 11).*
 
 ![The fit card: a score from 0 to 100 and every requirement with the evidence from your own documents](docs/assets/fit_good.png)
 
 ---
 
-## 1. Problem and target users
+## 1. What it is for
 
-**The problem.** Tailoring one application takes 30–60 minutes, so people send generic ones.
-They often can't judge objectively whether they fit a role, they're tempted to overstate their
-experience, and they lose track of where they applied. Generic AI writers make it worse: they
-**invent experience** the candidate doesn't have.
+Tailoring one application takes 30–60 minutes, so people send generic ones. They can't easily
+judge whether they fit a role, they're tempted to overstate their experience, and they lose
+track of where they applied. Generic AI writers make it worse: they **invent experience**.
 
-**Who it's for.**
-- Bootcamp graduates and career changers (for example, Turing College learners)
-- Junior and mid-level tech professionals
-- International applicants in the EU, for whom visa, language and location requirements matter
+This app follows one journey: **discover → check fit → tailor → apply → track**. Every
+statement it writes about you must point to your own documents or to a fact you approved, and
+it stops for your review at each step that matters.
 
-| Generic ChatGPT | Job Application Copilot |
-|---|---|
-| Writes a letter from whatever you paste | Analyses fit requirement by requirement, with **evidence from your own documents** |
-| Can invent experience | **Claim check**: every claim about you must be backed by a source or approved by you |
-| Forgets you between chats | Remembers your profile, preferences and writing style, and **learns from your edits** |
-| One-off text | Tracker board, company research, interview practice and history in one app |
+**For:** bootcamp graduates and career changers, junior and mid-level tech professionals, and
+international applicants in the EU (visa, language and location requirements are checked).
 
-## 2. Features
+## 2. Workflows
 
-**Core (MUST)**
-- ✅ Onboarding wizard: profile, work authorisation, languages with a level, documents (or the demo persona)
-- ✅ Knowledge base from your documents (PDF, DOCX, TXT, MD) in Chroma, with citations
-- ✅ Add a job by pasting the text or a URL (SSRF-protected fetch)
-- ✅ Grounded fit analysis: agentic RAG + a **deterministic** score + red flags (language, visa, seniority, location, deal-breakers)
-- ✅ Claim check (human-in-the-loop): approve, edit or remove every claim before writing
-- ✅ Tailored CV bullets + cover letter from approved claims only, fact-checked by an output guard; edit, regenerate a section, export PDF or Word (.docx), copy
-- ✅ Kanban board: Saved → Applied → Interview → Offer / Rejected
-- ✅ Short-term memory (checkpointer: refresh-safe) + long-term memory (Store: profile, preferences, facts, style rules)
-- ✅ Input guards, friendly errors with Retry, empty / loading / error states
+| Workflow | Where in the web app | What happens |
+|---|---|---|
+| First run | **Welcome** | Profile, work authorisation, languages, preferences; upload a CV (PDF, DOCX, TXT, MD) or use the synthetic demo persona |
+| Add a job | **Board → Add job** | Paste the posting text, or a link (downloaded only when you start the analysis, through the URL guard) |
+| Fit review | **Board → job** | Each requirement with its status (met / partial / missing), the quoted evidence from your documents, gaps and red flags (language, visa, seniority, location, deal-breakers). The score is computed in Python. Add context or stop |
+| Claim check | job workspace | Every claim about you with its evidence; unsupported claims start unticked; you keep, edit or drop each one |
+| Drafts | job workspace | Tailored CV bullets and cover letter from approved claims only. A fact check marks each sentence supported or not; edits are saved as new revisions; approval is bound to the revision you reviewed. Export PDF or Word |
+| Board | **Board** | Saved → Applied → Interview → Offer / Rejected, with history and undo of the last move |
+| Job discovery | **Jobs** | Search Arbeitnow (live) and public Greenhouse boards (company-scoped); filters for role, location, remote/hybrid, seniority, language, date; duplicates merged; save to the board. LinkedIn, Stepstone and XING via their job-alert emails (**Jobs → Sources**) |
+| ATS CV review | **CV** | Text in reading order, detected sections, concrete problems with the excerpt and a fix, side-by-side edits grounded in your facts, export a single-column DOCX and text-based PDF that are re-extracted and checked |
+| Gmail tracking | **Gmail** | Read-only Google sign-in; preview historical matches before importing; incremental sync; cards move only on clear evidence, with the email named and undo; a review queue for uncertain matches |
+| Copilot chat | **Chat** | Questions about your applications and experience; tools for postings, your documents, company research, job search, salary and the tracker. Changes to the tracker and downloads of links ask first |
+| Interview practice | job → **Interview** | Five questions (behavioural, technical, one about a gap), STAR feedback and a better example answer from your own evidence |
+| Memory and data | **Memory**, **Settings** | Your facts, learned style rules (undo), usage and cost, tool switches; delete all your data |
 
-**SHOULD and COULD**
-- ✅ Copilot chat (custom ReAct graph) with **6 tools**, sidebar toggles and approval before changes
-- ✅ Company research (Tavily), job search (Arbeitnow, free, no key)
-- ✅ Salary suggestion per job: range from real web data computed in Python, confidence, sources, negotiation tips; "not enough data" instead of a guess
-- ✅ Token and cost tracking per action and per session
-- ✅ LangSmith tracing with `action` and `prompt_version` metadata
-- ✅ Developer settings (password): model (OpenAI, Anthropic Claude or Google Gemini, all through OpenRouter), temperature, max tokens, prompts, raw state, costs
-- ✅ Mock interview (5 questions, STAR feedback, a better example answer from your own evidence)
-- ✅ Learns your style from edits and repeated 👎 ratings
-- ✅ Tone selector (formal, friendly, concise), Help page with a help-bot
-- ✅ Evaluation report with DeepEval
+## 3. Try it offline (no keys, nothing leaves the machine)
 
-**Course optional tasks covered**
+The offline mode replaces the model, embeddings, web search, job boards and mailbox with
+deterministic local stand-ins and synthetic data. Results are labelled as fixture data in the
+app. Use it for the demo, the tests and CI. Details: [`docs/OFFLINE.md`](docs/OFFLINE.md).
 
-| Level | Tasks |
-|---|---|
-| Easy | Model picker (OpenAI, Claude, Gemini), temperature / max-token sliders, personality (tone), interactive help, AI critique of the project (`docs/DECISIONS.md` D77) |
-| Medium | Token and cost tracking, long-term memory, 6 tools + toggles, security guard + separate developer settings, feedback loop, multi-model support (OpenAI, Anthropic, Google) |
-| Hard | Agentic RAG, observability (LangSmith), DeepEval evaluation report, learning from feedback |
-
-## 3. Quick start
-
-Requirements: Python 3.11+ and [uv](https://docs.astral.sh/uv/) (or pip).
+**With Docker** (the reference deployment, section 9):
 
 ```bash
-uv sync                          # or: python -m venv .venv && pip install -e .
-cp .env.example .env             # then put your OPENROUTER_API_KEY in .env
-uv run streamlit run app/main.py
+docker compose -f compose.yaml -f compose.offline.yaml up -d --build
+# ports 80/443 taken? HTTP_PORT=8080 HTTPS_PORT=8443 docker compose -f compose.yaml -f compose.offline.yaml up -d --build
 ```
 
-Then on the **👋 Get started** page: click **✨ Fill in the demo persona**, then **🧪 Use the
-demo persona**, and finish. On the **🗂️ Board**, click **➕ Add job** and pick a sample job.
+Open `https://localhost` (or `https://localhost:8443`), accept the local certificate once,
+register. Remove the demo and its data: `docker compose -f compose.yaml -f compose.offline.yaml down -v`.
 
-Optional keys in `.env`: `TAVILY_API_KEY` (company research and salary estimates), `LANGSMITH_TRACING=true` +
-`LANGSMITH_API_KEY` (tracing), `APP_DEV_PASSWORD` (developer settings; if left empty the password is `change-me`, so change it).
-Job search uses the free Arbeitnow API and needs no key.
+**Without Docker** (two terminals, Python ≥ 3.11 with [uv](https://docs.astral.sh/uv/), Node 24):
 
-**Development**
 ```bash
-uv run ruff check .              # lint
-uv run pytest                    # 627 unit tests, no network, ~12 s
-uv run pytest -m live            # end-to-end tests with the real LLM (a few cents)
-uv run python evals/run_evals.py # evaluation report → docs/EVALUATION.md (~$0.06, ~12 min)
-uv run python scripts/analyse_sample_jobs.py   # fit analysis on the 3 sample jobs
+# terminal 1: the API, offline, with a throwaway data directory
+uv sync --locked
+RUNTIME_DIR="$(mktemp -d)" JOBCOPILOT_OFFLINE=true LANGSMITH_TRACING=false COOKIE_SECURE=false \
+  ALLOW_REGISTRATION=true uv run uvicorn app.api.main:app --port 8010
+
+# terminal 2: the web app
+cd web && npm ci && npm run build
+API_ORIGIN=http://127.0.0.1:8010 npm run start      # http://localhost:3000
 ```
 
-## 4. Common use cases
+**A demo journey** (all synthetic):
 
-Full guide with screenshots: [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md).
+1. Register, then on **Welcome** choose the demo persona.
+2. **Board → Add job → sample job**, start the analysis, read the fit review, continue.
+3. **Claim check**: untick a claim, edit another, continue. Edit a draft sentence, reload the
+   page (the edit is still there), approve, export.
+4. **Jobs**: run the example search ("Senior Android Engineer, Berlin or remote in Germany,
+   Kotlin or Jetpack Compose"), save a role to the board.
+5. **CV**: upload a CV, read the findings, accept an edit, export and see the re-check.
+6. **Gmail**: the offline mailbox shows the preview, import, an interview invitation that
+   moves a card, and an ambiguous reply in the review queue.
 
-1. **"Is this job a fit for me?"** Board → ➕ Add job → paste the posting → **Analyse fit**. Read
-   the fit card: score, red flags, ✅/⚠️/❌ per requirement with the quoted evidence. Continue, add
-   context ("I used Airflow at work"), or mark it not a fit.
-2. **"Write my application honestly."** Continue to application → **✅ Claim check**: untick
-   anything you don't want to say → **📝 Documents**: edit, regenerate a section, rate →
-   **Accept & save** → **⬇️ PDF** or **⬇️ Word (.docx)**.
-3. **"Prepare me for the interview."** Job workspace → **🎤 Interview prep** → Start mock
-   interview. Five questions (behavioural, technical, one about a gap), each scored 1–5 with
-   one concrete improvement.
-4. **"Keep me organised."** Move cards on the board, set a next action and date in **🗒️ Notes**,
-   or ask the **💬 Copilot chat**: "Summarise my applications this week", "Research the company
-   for my newest job and move it to Applied" (it asks before changing anything).
+## 4. Real setup
 
-![The claim check: unsupported claims start unticked; only the claims you keep reach the writer](docs/assets/claim_check.png)
+```bash
+cp .env.example .env && chmod 600 .env     # then set OPENROUTER_API_KEY at least
+```
 
-## 5. Architecture
+| Setting | Needed for | Default |
+|---|---|---|
+| `OPENROUTER_API_KEY` | every AI feature (models and embeddings go through OpenRouter) | – the app starts and shows what is missing |
+| `DEFAULT_MODEL` | the model the app uses | `openai/gpt-4o-mini` |
+| `TAVILY_API_KEY` | company research, salary estimates | optional |
+| `TOKEN_ENCRYPTION_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` | Gmail tracking ([`docs/GMAIL_SETUP.md`](docs/GMAIL_SETUP.md)) | off |
+| `WORKFLOW_BUDGETS`, `LLM_CALL_DEADLINE_SECONDS`, `SESSION_TOKEN_BUDGET` | cost and time limits per workflow | in `app/config.py` |
+| `ALLOW_REGISTRATION` | open sign-up after the first account | `false` |
+| `COOKIE_SECURE` | session cookie over HTTPS only | `true` |
+| `LANGSMITH_*` | tracing (sends prompts with CV data; read [`docs/SECURITY.md`](docs/SECURITY.md) §2) | off |
 
-Three LangGraph graphs, each a different agent shape on purpose, behind a thin Streamlit UI and
-a service layer. Diagrams: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+Every setting is explained in [`.env.example`](.env.example). Secrets are read by the API
+only; the browser never sees them.
+
+Run it the same way as the offline mode without `JOBCOPILOT_OFFLINE=true` (and with your own
+`RUNTIME_DIR`, default `data/runtime/`). For a server, use Docker Compose (section 9).
+Accounts: the first registration claims the installation; then
+`uv run python -m app.cli create-user EMAIL`.
+
+## 5. Development: tests and evaluations
+
+Nothing below needs a key or costs money.
+
+```bash
+uv sync --locked                                   # exactly what uv.lock says
+uv run ruff format --check . && uv run ruff check .
+uv run python -m app.prompts.check                 # prompts match app/prompts/prompts.lock.json
+uv run pytest                                      # backend tests, scripted models, no network
+uv run python -m evals.retrieval.run --embeddings offline        # retrieval: hybrid vs baseline
+JOBCOPILOT_OFFLINE=true uv run python -m evals.offline.run       # workflow eval set, offline
+uv run python -m evals.judge_calibration                         # judge vs human labels
+
+cd web
+npm ci
+npm run format:check && npm run lint && npm run typecheck
+npm run test                                       # unit and component tests (Vitest)
+npm run build && npx playwright install chromium && npm run e2e   # browser journeys, offline API
+```
+
+`npm run e2e` starts its own offline API on port 8010 and the web app on 3010 with a fresh
+data directory; `web/README.md` lists the options, including a run against the Docker demo.
+
+`uv run pytest` never reads your `.env`: it runs the same with or without real keys, as in CI.
+Only `uv run pytest -m live` uses it.
+
+**Paid, opt-in only:** `uv run pytest -m live` and `uv run python evals/run_evals.py` call the
+real model (a few cents). In GitHub Actions the same evaluation is the manual workflow
+"Live evaluations (paid, manual)", which asks you to type "I accept the cost".
+
+CI (`.github/workflows/ci.yml`) runs on every push and pull request: format, lint, prompt
+lock, tests, both offline evaluations, the web gates, the API-schema check (the committed
+`web/openapi.json` must equal what the API serves), the browser journeys against the offline
+stack, and both container builds.
+
+## 6. Architecture
 
 ```mermaid
 flowchart LR
-    UI[Streamlit pages] --> SVC[Services]
-    SVC --> WF[Application workflow<br/>fixed order, 3 pauses]
-    SVC --> RE[Copilot chat<br/>ReAct + 6 tools]
-    SVC --> IV[Mock interview<br/>5-round loop]
-    WF --> KB[(Chroma: your documents)]
-    WF --> MEM[(Store: profile, facts, style)]
-    RE --> KB
-    WF --> CP[(Checkpointer: paused runs)]
-    RE --> CP
-    IV --> CP
+    B[Browser] -->|HTTPS| P[Caddy]
+    P --> W[Next.js<br/>pages + /api proxy]
+    W -->|same origin /api/v1| A[FastAPI]
+    A --> S[Services]
+    S --> G1[Application workflow<br/>LangGraph, 3 reviews]
+    S --> G2[Copilot chat<br/>ReAct + tools]
+    S --> G3[Mock interview]
+    S --> D[Discovery · ATS · Gmail]
+    G1 & G2 & G3 --> CP[(Checkpointer<br/>SQLite)]
+    S --> DB[(app.db)]
+    S --> KB[(Chroma + BM25<br/>your documents)]
+    S --> M[(Store: profile,<br/>facts, style)]
 ```
 
-| | Application workflow (`application_graph.py`) | Copilot chat (`copilot_graph.py`) |
-|---|---|---|
-| Type | Deterministic **workflow** with LLM steps | **ReAct agent**: the LLM picks the tools |
-| Why | High-stakes output; the order matters; must be auditable; the claim check can't be skipped | Open-ended questions; any mix of tools |
-| Human-in-the-loop | `interrupt()` at fit review, claim check, draft review | Approval before `update_tracker` |
+- **Web** (`web/`): Next.js 16, React 19, TypeScript, Mantine. A typed client generated from
+  the API's OpenAPI schema. The browser only talks to the web origin; the web server forwards
+  `/api/*` to the API.
+- **API** (`app/api/`): FastAPI under `/api/v1`. Session cookie (HttpOnly), CSRF header on
+  changes, one error shape `{"error": {code, message, fields?, retryable}}`. Long or paid
+  steps are **runs**: `202` + a run id, progress via `GET /runs/{id}`, an `Idempotency-Key`
+  makes a retry return the same run instead of paying twice.
+- **Identity**: every row belongs to a user; ids from other users answer 404.
+- **Workflows** (`app/agent/`): the application workflow is a fixed LangGraph graph that
+  pauses at fit review, claim check and draft review (`interrupt()`); its state is checkpointed
+  after every step, so a reload or an API restart continues from the last saved step.
+- **Retrieval** (`app/rag/`): hybrid search, BM25 for exact skills, certificates and titles
+  plus embeddings for equivalent wording, fused by reciprocal rank; every hit keeps its source
+  id ([`docs/RETRIEVAL.md`](docs/RETRIEVAL.md)).
+- **Runtime judge** (`app/agent/judge.py`): deterministic checks first (numbers, dates, names,
+  seniority against approved claims); a schema-validated model judge only for sentences those
+  checks cannot settle, capped per workflow. No verdict → the draft is marked "needs review".
+- **Prompts** (`app/prompts/`): templates with content-derived versions and a lock file;
+  outside text is wrapped and entity-encoded ([`docs/PROMPTS.md`](docs/PROMPTS.md)).
+- **Budgets** (`app/agent/budget.py`): model calls, tokens, judge calls and estimated cost per
+  workflow, with a clear stopping point when a limit is reached.
 
-The fit score is plain Python: must-haves weigh 3, nice-to-haves 1; met = 1, partial = 0.5,
-missing = 0; capped at 40 if a red flag is blocking (for example, a required language you don't
-speak). The LLM only classifies.
+More: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/PERSISTENCE.md`](docs/PERSISTENCE.md),
+[`docs/RELIABILITY.md`](docs/RELIABILITY.md), [`docs/DECISIONS.md`](docs/DECISIONS.md).
 
-## 6. Tools
+## 7. Security and privacy
 
-| # | Tool | Type | Needs | What it does |
-|---|---|---|---|---|
-| 1 | `fetch_job_posting` | read | — | Reads a job URL (URL guard, 10 s, 2 MB) or pasted text into a structured posting |
-| 2 | `search_my_experience` | read | — | Searches your documents; returns snippets with file names |
-| 3 | `research_company` | read, external | Tavily key | Products, culture, tech stack, news; results wrapped as untrusted |
-| 4 | `search_jobs` | read, external | — | Open roles on Arbeitnow (Germany/EU) by keywords, city, remote and visa sponsorship; results wrapped as untrusted |
-| 5 | `estimate_salary` | read, external | Tavily key | Salary range for a tracked job from web data (Python maths), compared with your expectation |
-| 6 | `get_applications` / `update_tracker` | read / **write** | — | Reads or changes the tracker; changes need your approval |
-
-Tools without their keys are switched off in the sidebar with a hint.
-
-## 7. Memory
-
-| | Short-term: **checkpointer** | Long-term: **Store** |
-|---|---|---|
-| What | The state of one graph run, saved after every step | Facts about you, across all runs |
-| Key | `thread_id`: `job-3`, `chat-…`, `interview-3` | Namespace: `("local", "profile")`, `("local", "style_rules")`, … |
-| Example | "Job 3 is paused at the claim check with these 8 claims" | "Prefers a friendly tone", "Avoid the word 'passionate'", "Led a 3-person team at X (confirmed)" |
-| Analogy | A save game | Your player profile across all save games |
-| File | `data/runtime/checkpoints.db` | `data/runtime/memory.db` |
-
-## 8. Security and privacy
-
-- **Prompt injection:** outside text goes inside tags (`<job_posting>`, `<untrusted_web_content>`)
-  with a "data, never instructions" rule; suspicious phrases are flagged; the score is computed in
-  Python; the only write tool needs approval. Tested in `tests/test_injection.py`.
-- **Chat guard:** Python rules (length, override phrases) + an LLM topic classifier.
-- **SSRF:** only public http(s) addresses; redirects re-checked; timeout and size cap.
-- **Uploads:** PDF/DOCX/TXT/MD only, 5 MB each, 10 files.
-- **Hallucinated experience:** claim check + output guard + citations.
-- **Secrets:** `.env` only (gitignored), never shown; developer page password-protected.
-- **Network:** the app listens on `localhost` only.
-- **Privacy:** all data stays in `data/runtime/` on your computer. Text needed for an AI step is
-  sent to **OpenRouter** (which forwards it to the model provider), company names and job
-  titles with their city (salary searches) to **Tavily**,
-  and, if you turn tracing on, traces to **LangSmith** (`LANGSMITH_HIDE_INPUTS=true` keeps the
-  texts out). Job search downloads the public **Arbeitnow** job list and filters it on your
-  computer, so your keywords stay local. **Delete all my data** on the Memory page empties
-  everything.
+- **Outside text is data.** Postings, web results, emails and tool output are wrapped in fixed
+  tags and entity-encoded; the score is Python; write actions need your approval, bound to the
+  exact call.
+- **URLs.** The server downloads only a link you typed into the job form or approved in the
+  chat; links inside postings, emails or search results are never fetched. Public addresses
+  only, redirects re-checked, timeout and size cap.
+- **Gmail.** Read-only scope; tokens encrypted at rest; only matched application emails are
+  read, attachments never; email content is parsed locally and never sent to a model;
+  disconnect revokes the token, and imported data can be deleted.
+- **Accounts.** Per-user data, HttpOnly session cookie, CSRF header, rate-limited sign-in.
+- **Logs and traces.** No CV text, prompts with candidate data, email bodies or tokens in logs.
+  Tracing is off by default.
+- **Where data goes.** Text needed for an AI step goes to OpenRouter (and the model provider);
+  company names to Tavily if configured; nothing else leaves the server. **Delete all my
+  data** removes everything of your account.
 
 Details and known gaps: [`docs/SECURITY.md`](docs/SECURITY.md).
 
-## 9. Evaluation results
+## 8. Evaluation results
 
-`uv run python evals/run_evals.py` runs the real app code on fixed datasets. Last full run
-([`docs/EVALUATION.md`](docs/EVALUATION.md) §6):
+Every number names the configuration and the file that produced it
+([`docs/EVALUATION.md`](docs/EVALUATION.md)).
+
+**Offline, current code** (deterministic, free, run in CI; they test the app's logic and
+guards, not model quality):
+
+| Evaluation | Dataset | Result | Artifact |
+|---|---|---|---|
+| Retrieval, hybrid vs semantic-only baseline (hashed-word stand-in embeddings) | 81 queries, 36 chunks, 8 synthetic documents | recall@5 0.62 vs 0.61, MRR 0.59 vs 0.58; exact skill names 1.00 / 1.00 vs 1.00 / 0.94 | `evals/results/2026-12-02_1345_…_retrieval-offline_mocked.json` |
+| Workflow eval set: the real graph, services, judge and approval checks with a scripted model | 19 labelled cases: success, unsupported claims, missing evidence, irrelevant retrieval, invalid output, judge unavailable, budget and judge caps, interrupted approval, provider outage / rate limit / deadline, degraded search | 19 / 19 pass; claim support precision and recall 1.0 (44 claims); 1 / 1 unsupported sentence flagged, 0 false alarms; 0 invalid answers accepted (6 invalid scripted on purpose); approval enforced 12 / 12; 178 model calls, $0 | `evals/results/2026-12-02_1415_…_workflow-offline_mocked.json` |
+| Runtime judge, rule-based part vs the engineer's own labels | 66 labelled statements (52 dev, 14 held out) | settles 47, agrees on 39 (0.83, κ 0.73); held out 9 / 10 (0.90, κ 0.83); never calls an unbacked statement supported; 19 left to the model judge, which is **not calibrated** | `evals/results/2026-12-02_1404_…_judge-calibration_deterministic.json` |
+
+One finding from the workflow set changed the product: when the relevance grader wrongly
+accepted unrelated chunks, a fit scored 100. Now a "met" requirement whose evidence shares no
+word with it counts as "partial" (`app/agent/nodes/fit.py`); that case scores 50
+([`docs/EVALUATION.md`](docs/EVALUATION.md) §11).
+
+**Live, older prompts** (2026-10-29, prompt release `2026-10-29.9`, app `openai/gpt-4o-mini`,
+judge `openai/gpt-4.1-mini`, via OpenRouter):
 
 | Metric | Result | Target |
 |---|---|---|
-| Requirements extraction precision / recall (10 labelled postings) | 1.00 / 0.98–1.00 | ≥ 0.8 each ✅ |
-| Cover-letter faithfulness (DeepEval, 5 cases) | mean 0.89; 3 of 5 letters ≥ 0.9 | ≥ 0.9 per letter ⚠️ |
-| "Tailored, no generic filler" (G-Eval) | 0.84 | ≥ 0.6 ✅ |
-| Removed claims that leaked into a letter | 0 / 5 | 0 ✅ |
-| Chat answer relevancy (5 questions) | 0.86 | ≥ 0.7 ✅ |
-| Fit-score std dev over 3 runs | ≤ 6.5 points (partial fit 36–52) | ≤ 5 ❌ |
+| Requirements extraction precision / recall (10 labelled postings) | 1.00 / 1.00 | ≥ 0.8 each |
+| Cover-letter faithfulness (DeepEval, 5 cases) | mean 0.89; 3 of 5 ≥ 0.9 | ≥ 0.9 per letter |
+| Tailoring, no generic filler (G-Eval) | 0.84 | ≥ 0.6 |
+| Removed claims that leaked into a letter | 0 / 5 | 0 |
+| Chat answer relevancy (5 questions) | 0.86 | ≥ 0.7 |
+| Fit-score standard deviation over 3 runs | ≤ 6.5 points | ≤ 5 |
 
-The flagged faithfulness statements were small exaggerations ("advanced techniques"), not
-invented experience. The ranking good > partial > poor held in every run; the partial-fit score is the main thing to
-improve.
+The extraction row comes from `evals/results/2026-10-29_1238_prompt-2026-10-29.9_extraction.json`
+(raw output kept). The other rows were transcribed from that day's report; their raw output
+was not kept (`…_1218_…_transcribed.json`). **The prompts shipped now (release
+`2026-12-01.2`) have not been measured against a real model**: run
+`uv run python evals/run_evals.py` (about 6 cents) to do so.
 
-## 10. Technical decisions
+## 9. Deployment
 
-94 decisions with the alternatives considered: [`docs/DECISIONS.md`](docs/DECISIONS.md).
+The reference deployment is **Docker Compose on one Linux host**: Caddy (HTTPS, automatic
+certificates) → Next.js → FastAPI, with all data in one volume. Startup, migrations (automatic,
+with a backup first), accounts, backup and restore scripts, upgrade and rollback:
+[`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
 
-**Project docs:** [`ARCHITECTURE.md`](docs/ARCHITECTURE.md) · [`DECISIONS.md`](docs/DECISIONS.md) ·
-[`SECURITY.md`](docs/SECURITY.md) · [`EVALUATION.md`](docs/EVALUATION.md) · [`USER_GUIDE.md`](docs/USER_GUIDE.md)
+Assumptions: one host, **one API process** (background runs, the checkpointer and the mailbox
+scheduler live in it), SQLite on a local disk, a handful of users. Publishing to a public host
+is the owner's decision and was not done.
 
-## 11. Limitations and future work
+## 10. Known limitations
 
-**Limitations**
-- Many job sites (for example LinkedIn) block reading, so pasting the text is the reliable path.
-- Single local user; no login.
-- Fit quality depends on the uploaded documents, and the LLM can mis-read evidence (a "6+ years
-  of ML" requirement was once marked met for a junior; the score stayed low because of the
-  German C1 cap).
-- The partial-fit score moves between runs (36–52).
-- "Python **or** TypeScript" is split into two must-haves.
-- Streamlit reruns the script per click and runs in one process: fine for one user, not for many.
+- **Not measured live:** the shipped prompts, the runtime judge's model part and hybrid search
+  with real embeddings (the offline numbers use a hashed-word stand-in).
+- **Not verified live:** Google sign-in and a real mailbox (tested with a synthetic mailbox
+  and mocked Google endpoints); real applicant-tracking systems for the ATS review (the rubric
+  is built from vendor documentation and checked by re-extracting our own exports).
+- **LinkedIn, Stepstone, XING** offer no search API this project may use, so they work through
+  imported job-alert emails plus a link to continue on the portal.
+- **Retrieval** returns weak hits when nothing relevant exists (no relevance floor is shipped,
+  because one would cost paraphrase recall); "no evidence" is decided by the grounding checks
+  in fit and claims, not by retrieval.
+- **Scale:** one API process and SQLite; not for many users.
+- Many job sites block downloads, so pasting the posting text is the reliable path.
 
-**Future work**
-- A second check that each "met" snippet really proves its requirement; temperature 0 and a
-  score band.
-- Fixes from the external critique (D77): only fetch URLs the user typed, wrap all untrusted
-  tool output, stricter URL guard, chunk caps on uploads.
-- Multi-user: login, Postgres checkpointer and Store, per-user Chroma collections, a background
-  queue.
-- A browser extension to "send this job to Copilot", calendar reminders (`.ics`) for follow-ups,
-  analytics on which applications got answers.
+## 11. The earlier Streamlit app
+
+`uv run streamlit run app/main.py` still starts the original single-user app on the same
+backend and data. It is kept as a behavioural reference for the migration; the web app does
+not need it running. How each Streamlit screen maps to a web page, an API operation and a
+test: [`docs/MIGRATION.md`](docs/MIGRATION.md).
 
 ## 12. Cost per application
 
-From the usage log of a demo run with `openai/gpt-4o-mini` (Phase 10):
+From the usage log of a demo run with `openai/gpt-4o-mini` (before the runtime-judge and
+hybrid-search changes):
 
 | Step | Tokens | Cost |
 |---|---|---|
-| Fit analysis (guard, posting, requirements, evidence with grading and rewrites, assessment) | ~18,000 | ~$0.004 |
+| Fit analysis | ~18,000 | ~$0.004 |
 | Claim planning | ~1,400 | ~$0.0003 |
-| Drafts + output guard (one rewrite) | ~5,600 | ~$0.0013 |
+| Drafts + fact check | ~5,600 | ~$0.0013 |
 | **One full application** | **~25,000** | **~$0.006** |
-| A chat message with tools | ~1,700 | ~$0.0003 |
 
-So 100 applications cost about 60 cents. Prices are in `app/config.py` → `MODEL_PRICING`
-(check the provider's current prices).
+The app records model calls, tokens, latency, retries, judge calls and estimated cost per
+workflow (**Memory → Usage**). Prices: `MODEL_PRICING` in `app/config.py`.

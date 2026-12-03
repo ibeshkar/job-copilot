@@ -8,8 +8,10 @@
 import hmac
 import json
 
-from app.agent.prompts import PROMPT_VERSION, all_prompts
+from app.agent.prompts import all_prompts
 from app.config import DEV_OVERRIDES_FILE, LLMOverrides, get_settings
+from app.prompts import registry
+from app.prompts.registry import PromptInfo
 from app.utils.logging import get_logger
 from app.validation.models import PasswordInput, SettingsInput, check_input, validate_input
 
@@ -73,8 +75,17 @@ def has_overrides() -> bool:
 
 
 def prompts() -> tuple[str, dict[str, str]]:
-    """(PROMPT_VERSION, {prompt name: text}) for the read-only prompt viewer."""
-    return PROMPT_VERSION, all_prompts()
+    """(prompt release label, {prompt name: text}) for the read-only prompt viewer.
+
+    Example: ("2026-12-01.1+36f94205", {"DRAFT_WRITER_SYSTEM": "You are an expert…", …}).
+    """
+    return registry.release_label(), all_prompts()
+
+
+def prompt_catalog() -> list[PromptInfo]:
+    """Every prompt with its stable id, content-derived version, the shared fragments it
+    depends on and its text by section (system, human, …), sorted by id."""
+    return registry.catalog()
 
 
 def raw_graph_state(job_id: int) -> dict:

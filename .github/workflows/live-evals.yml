@@ -1,0 +1,44 @@
+# What: the PAID evaluation run against a real model. Never starts by itself.
+# Why: these numbers cost money and need a key, so a person starts the run, names the model
+#      and confirms the cost. The result is uploaded as an artifact that records the model,
+#      provider and prompt versions (docs/EVALUATION.md).
+# Needs: repository secret OPENROUTER_API_KEY.
+
+name: Live evaluations (paid, manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: "OpenRouter model id to evaluate"
+        required: true
+        default: "openai/gpt-4o-mini"
+      confirm_cost:
+        description: 'Type "I accept the cost" to run'
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  live-evals:
+    if: ${{ inputs.confirm_cost == 'I accept the cost' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      DEFAULT_MODEL: ${{ inputs.model }}
+      LANGSMITH_TRACING: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.12.17"
+      - run: uv sync --locked
+      - name: Run the evaluation suite against the real model
+        run: uv run python evals/run_evals.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live-eval-results
+          path: evals/results/

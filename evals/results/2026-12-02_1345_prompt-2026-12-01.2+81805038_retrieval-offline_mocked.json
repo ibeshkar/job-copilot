@@ -1,0 +1,5382 @@
+{
+  "schema": 2,
+  "kind": "retrieval",
+  "parts": [
+    "retrieval"
+  ],
+  "started_at": "2026-12-02 13:45",
+  "mode": "mocked",
+  "app_model": "stand-in/hashed-words-trigrams-512",
+  "prompt_version": "2026-12-01.2+81805038",
+  "code_revision": "473dc85-dirty",
+  "retrieval": {
+    "embedding_id": "stand-in/hashed-words-trigrams-512",
+    "embedding_kind": "offline stand-in",
+    "live": false,
+    "k": 5,
+    "dataset_version": 1,
+    "documents": 8,
+    "chunks": 36,
+    "queries": 81,
+    "queries_by_category": {
+      "exact_token": 17,
+      "paraphrase": 12,
+      "keyword_bag": 8,
+      "cross_language": 13,
+      "no_evidence": 15,
+      "distractor": 8,
+      "mentioned_not_held": 8
+    },
+    "texts_embedded": 117,
+    "arms": {
+      "semantic": {
+        "name": "semantic",
+        "label": "semantic only (the previous search)",
+        "mode": "semantic",
+        "min_semantic_relevance": 0.0,
+        "min_lexical_coverage": 0.5,
+        "overall": {
+          "queries": 58,
+          "recall": 0.6123563218390804,
+          "mrr": 0.5798850574712644,
+          "ndcg": 0.5493082799962807
+        },
+        "by_category": {
+          "exact_token": {
+            "queries": 17,
+            "recall": 1.0,
+            "mrr": 0.9411764705882353,
+            "ndcg": 0.9430544236368151
+          },
+          "paraphrase": {
+            "queries": 12,
+            "recall": 0.4444444444444444,
+            "mrr": 0.3625,
+            "ndcg": 0.32688235834786983
+          },
+          "keyword_bag": {
+            "queries": 8,
+            "recall": 0.5541666666666667,
+            "mrr": 0.78125,
+            "ndcg": 0.5902993496730315
+          },
+          "cross_language": {
+            "queries": 13,
+            "recall": 0.15384615384615385,
+            "mrr": 0.041025641025641026,
+            "ndcg": 0.07365342509152782
+          },
+          "distractor": {
+            "queries": 8,
+            "recall": 0.84375,
+            "mrr": 0.8125,
+            "ndcg": 0.7781846767762346
+          }
+        },
+        "no_hit": {
+          "no_evidence": {
+            "queries": 15,
+            "false_positives": 15,
+            "false_positive_rate": 1.0,
+            "mean_hits": 5.0
+          },
+          "mentioned_not_held": {
+            "queries": 8,
+            "false_positives": 8,
+            "false_positive_rate": 1.0,
+            "mean_hits": 5.0
+          }
+        },
+        "distractor_queries": 12,
+        "distractor_first_rate": 0.08333333333333333,
+        "mean_latency_ms": 0.5222403237389194,
+        "outcomes": [
+          {
+            "id": "x01",
+            "category": "exact_token",
+            "hits": [
+              "lena_hartmann_cv_en.md#1",
+              "lena_hartmann_cv_en.md#3",
+              "project_fleetpulse_readme.md#1",
+              "project_berthplanner_readme.md#3",
+              "application_notes.md#1"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "x02",
+            "category": "exact_token",
+            "hits": [
+              "lena_hartmann_cv_en.md#1",
+              "lena_hartmann_cv_en.md#3",
+              "project_fleetpulse_readme.md#1",
+              "project_berthplanner_readme.md#3",
+              "application_notes.md#1"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": false
+          },
+          {
+            "id": "x03",
+            "category": "exact_token",
+            "hits": [
+              "project_fleetpulse_readme.md#1",
+              "lena_hartmann_cv_en.md#1",
+              "lebenslauf_lena_hartmann_de.md#3",
+              "lena_hartmann_cv_en.md#3",
+              "project_berthplanner_readme.md#3"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "x04",
+            "category": "exact_token",
+            "hits": [
+              "lena_hartmann_cv_en.md#4",
+              "lena_hartmann_cv_en.md#1",
+              "project_berthplanner_readme.md#1",
+              "brag_doc_2025.md#2",
+              "arbeitszeugnis_hafenlogik_de.md#2"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "x05",
+            "category": "exact_token",
+            "hits": [
+              "lena_hartmann_cv_en.md#2",
+              "lena_hartmann_cv_en.md#1",
+              "project_fleetpulse_readme.md#2",
+              "certificates_and_training.md#0",
+              "brag_doc_2025.md#1"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "x06",
+            "category": "exact_token",
+            "hits": [
+              "certificates_and_training.md#1",
+              "brag_doc_2025.md#2",
+              "project_berthplanner_readme.md#2",
+              "lebenslauf_lena_hartmann_de.md#3",
+              "project_fleetpulse_readme.md#2"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "x07",
+            "category": "exact_token",
+            "hits": [
+              "lena_hartmann_cv_en.md#2",
+              "certificates_and_training.md#1",
+              "lebenslauf_lena_hartmann_de.md#2",
+              "brag_doc_2025.md#1",
+              "application_notes.md#3"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 0.5,
+            "ndcg": 0.6309297535714575,
+            "distractor_first": null
+          },
+          {
+            "id": "x08",
+            "category": "exact_token",
+            "hits": [
+              "certificates_and_training.md#0",
+              "project_fleetpulse_readme.md#2",
+              "application_notes.md#1",
+              "brag_doc_2025.md#2",
+              "brag_doc_2025.md#1"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "x09",
+            "category": "exact_token",
+            "hits": [
+              "certificates_and_training.md#0",
+              "project_fleetpulse_readme.md#4",
+              "lena_hartmann_cv_en.md#3",
+              "project_berthplanner_readme.md#2",
+              "brag_doc_2025.md#1"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "x10",
+            "category": "exact_token",
+            "hits": [
+              "application_notes.md#1",
+              "lena_hartmann_cv_en.md#1",
+              "lena_hartmann_cv_en.md#3",
+              "brag_doc_2025.md#1",
+              "certificates_and_training.md#0"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "x11",
+            "category": "exact_token",
+            "hits": [
+              "application_notes.md#2",
+              "application_notes.md#1",
+              "application_notes.md#3",
+              "project_berthplanner_readme.md#2",
+              "arbeitszeugnis_hafenlogik_de.md#1"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 0.5,
+            "ndcg": 0.6309297535714575,
+            "distractor_first": null
+          },
+          {
+            "id": "x12",
+            "category": "exact_token",
+            "hits": [
+              "project_fleetpulse_readme.md#1",
+              "lena_hartmann_cv_en.md#4",
+              "project_fleetpulse_readme.md#3",
+              "project_berthplanner_readme.md#1",
+              "lena_hartmann_cv_en.md#1"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 0.8503449055347546,
+            "distractor_first": null
+          },
+          {
+            "id": "x13",
+            "category": "exact_token",
+            "hits": [
+              "certificates_and_training.md#2",
+              "brag_doc_2025.md#3",
+              "project_berthplanner_readme.md#1",
+              "project_berthplanner_readme.md#3",
+              "brag_doc_2025.md#2"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": false
+          },
+          {
+            "id": "x14",
+            "category": "exact_token",
+            "hits": [
+              "lena_hartmann_cv_en.md#5",
+              "application_notes.md#1",
+              "certificates_and_training.md#2",
+              "project_fleetpulse_readme.md#0",
+              "project_fleetpulse_readme.md#3"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 0.9197207891481876,
+            "distractor_first": false
+          },
+          {
+            "id": "x15",
+            "category": "exact_token",
+            "hits": [
+              "lebenslauf_lena_hartmann_de.md#2",
+              "lebenslauf_lena_hartmann_de.md#0",
+              "application_notes.md#1"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "x16",
+            "category": "exact_token",
+            "hits": [
+              "project_fleetpulse_readme.md#2",
+              "lebenslauf_lena_hartmann_de.md#0",
+              "arbeitszeugnis_hafenlogik_de.md#0",
+              "certificates_and_training.md#0",
+              "certificates_and_training.md#1"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "x17",
+            "category": "exact_token",
+            "hits": [
+              "certificates_and_training.md#0",
+              "project_berthplanner_readme.md#0",
+              "project_fleetpulse_readme.md#2",
+              "lena_hartmann_cv_en.md#1",
+              "application_notes.md#1"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "p01",
+            "category": "paraphrase",
+            "hits": [
+              "project_fleetpulse_readme.md#3",
+              "brag_doc_2025.md#1",
+              "application_notes.md#1",
+              "lena_hartmann_cv_en.md#0",
+              "application_notes.md#3"
+            ],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "p02",
+            "category": "paraphrase",
+            "hits": [
+              "brag_doc_2025.md#0",
+              "project_fleetpulse_readme.md#0",
+              "project_fleetpulse_readme.md#5",
+              "brag_doc_2025.md#3",
+              "brag_doc_2025.md#2"
+            ],
+            "recall": 0.5,
+            "reciprocal_rank": 1.0,
+            "ndcg": 0.6131471927654584,
+            "distractor_first": null
+          },
+          {
+            "id": "p03",
+            "category": "paraphrase",
+            "hits": [
+              "certificates_and_training.md#0",
+              "project_fleetpulse_readme.md#5",
+              "lena_hartmann_cv_en.md#2",
+              "application_notes.md#3",
+              "project_fleetpulse_readme.md#3"
+            ],
+            "recall": 0.5,
+            "reciprocal_rank": 0.2,
+            "ndcg": 0.23719771276929622,
+            "distractor_first": null
+          },
+          {
+            "id": "p04",
+            "category": "paraphrase",
+            "hits": [
+              "application_notes.md#4",
+              "lena_hartmann_cv_en.md#4",
+              "lena_hartmann_cv_en.md#1",
+              "brag_doc_2025.md#1",
+              "lebenslauf_lena_hartmann_de.md#1"
+            ],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "p05",
+            "category": "paraphrase",
+            "hits": [
+              "lena_hartmann_cv_en.md#0",
+              "arbeitszeugnis_hafenlogik_de.md#2",
+              "lena_hartmann_cv_en.md#4",
+              "project_berthplanner_readme.md#3",
+              "lena_hartmann_cv_en.md#3"
+            ],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "p06",
+            "category": "paraphrase",
+            "hits": [
+              "project_fleetpulse_readme.md#4",
+              "lena_hartmann_cv_en.md#3",
+              "application_notes.md#4",
+              "project_fleetpulse_readme.md#0",
+              "arbeitszeugnis_hafenlogik_de.md#1"
+            ],
+            "recall": 0.5,
+            "reciprocal_rank": 0.5,
+            "ndcg": 0.38685280723454163,
+            "distractor_first": null
+          },
+          {
+            "id": "p07",
+            "category": "paraphrase",
+            "hits": [
+              "certificates_and_training.md#0",
+              "project_berthplanner_readme.md#3",
+              "lebenslauf_lena_hartmann_de.md#0",
+              "lena_hartmann_cv_en.md#0",
+              "lebenslauf_lena_hartmann_de.md#2"
+            ],
+            "recall": 0.3333333333333333,
+            "reciprocal_rank": 0.2,
+            "ndcg": 0.18154179253735267,
+            "distractor_first": null
+          },
+          {
+            "id": "p08",
+            "category": "paraphrase",
+            "hits": [
+              "project_fleetpulse_readme.md#0",
+              "application_notes.md#4",
+              "brag_doc_2025.md#0",
+              "lena_hartmann_cv_en.md#2",
+              "lena_hartmann_cv_en.md#0"
+            ],
+            "recall": 0.5,
+            "reciprocal_rank": 0.25,
+            "ndcg": 0.2640681225725909,
+            "distractor_first": null
+          },
+          {
+            "id": "p09",
+            "category": "paraphrase",
+            "hits": [
+              "project_fleetpulse_readme.md#2",
+              "lena_hartmann_cv_en.md#0",
+              "project_berthplanner_readme.md#2",
+              "application_notes.md#3",
+              "brag_doc_2025.md#2"
+            ],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "p10",
+            "category": "paraphrase",
+            "hits": [
+              "lena_hartmann_cv_en.md#5",
+              "certificates_and_training.md#2",
+              "application_notes.md#2",
+              "brag_doc_2025.md#1",
+              "project_fleetpulse_readme.md#3"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 0.2,
+            "ndcg": 0.38685280723454163,
+            "distractor_first": null
+          },
+          {
+            "id": "p11",
+            "category": "paraphrase",
+            "hits": [
+              "lena_hartmann_cv_en.md#4",
+              "project_berthplanner_readme.md#2",
+              "lena_hartmann_cv_en.md#0",
+              "certificates_and_training.md#0",
+              "project_fleetpulse_readme.md#4"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "p12",
+            "category": "paraphrase",
+            "hits": [
+              "project_fleetpulse_readme.md#2",
+              "project_fleetpulse_readme.md#4",
+              "application_notes.md#3",
+              "certificates_and_training.md#0",
+              "lena_hartmann_cv_en.md#1"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 0.8529278650606567,
+            "distractor_first": null
+          },
+          {
+            "id": "c01",
+            "category": "cross_language",
+            "hits": [
+              "lebenslauf_lena_hartmann_de.md#3",
+              "brag_doc_2025.md#2",
+              "lebenslauf_lena_hartmann_de.md#0",
+              "application_notes.md#2",
+              "project_berthplanner_readme.md#2"
+            ],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "c02",
+            "category": "cross_language",
+            "hits": [
+              "project_fleetpulse_readme.md#1",
+              "lena_hartmann_cv_en.md#0",
+              "lena_hartmann_cv_en.md#4",
+              "application_notes.md#2",
+              "lebenslauf_lena_hartmann_de.md#3"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 0.2,
+            "ndcg": 0.38685280723454163,
+            "distractor_first": null
+          },
+          {
+            "id": "c03",
+            "category": "cross_language",
+            "hits": [
+              "lena_hartmann_cv_en.md#5",
+              "project_fleetpulse_readme.md#1",
+              "lena_hartmann_cv_en.md#2",
+              "lena_hartmann_cv_en.md#3",
+              "arbeitszeugnis_hafenlogik_de.md#3"
+            ],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "c04",
+            "category": "cross_language",
+            "hits": [
+              "project_berthplanner_readme.md#3",
+              "arbeitszeugnis_hafenlogik_de.md#2",
+              "project_fleetpulse_readme.md#4",
+              "lebenslauf_lena_hartmann_de.md#1",
+              "project_berthplanner_readme.md#1"
+            ],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "c05",
+            "category": "cross_language",
+            "hits": [
+              "lena_hartmann_cv_en.md#2",
+              "application_notes.md#4",
+              "certificates_and_training.md#0",
+              "brag_doc_2025.md#2",
+              "lena_hartmann_cv_en.md#3"
+            ],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "c06",
+            "category": "cross_language",
+            "hits": [
+              "brag_doc_2025.md#3",
+              "certificates_and_training.md#2",
+              "brag_doc_2025.md#1",
+              "project_fleetpulse_readme.md#0",
+              "certificates_and_training.md#1"
+            ],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "c07",
+            "category": "cross_language",
+            "hits": [
+              "lebenslauf_lena_hartmann_de.md#3",
+              "application_notes.md#1",
+              "lebenslauf_lena_hartmann_de.md#1",
+              "brag_doc_2025.md#3",
+              "lebenslauf_lena_hartmann_de.md#2"
+            ],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "c08",
+            "category": "cross_language",
+            "hits": [
+              "project_berthplanner_readme.md#1",
+              "project_berthplanner_readme.md#3",
+              "lena_hartmann_cv_en.md#2",
+              "lena_hartmann_cv_en.md#1",
+              "application_notes.md#3"
+            ],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "c09",
+            "category": "cross_language",
+            "hits": [
+              "application_notes.md#1",
+              "application_notes.md#2",
+              "project_berthplanner_readme.md#2",
+              "lena_hartmann_cv_en.md#4",
+              "brag_doc_2025.md#0"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 0.3333333333333333,
+            "ndcg": 0.5706417189553201,
+            "distractor_first": null
+          },
+          {
+            "id": "c10",
+            "category": "cross_language",
+            "hits": [
+              "lebenslauf_lena_hartmann_de.md#0",
+              "project_berthplanner_readme.md#1",
+              "application_notes.md#1",
+              "project_fleetpulse_readme.md#0",
+              "lebenslauf_lena_hartmann_de.md#2"
+            ],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "c11",
+            "category": "cross_language",
+            "hits": [
+              "arbeitszeugnis_hafenlogik_de.md#2",
+              "certificates_and_training.md#0",
+              "lebenslauf_lena_hartmann_de.md#1",
+              "lena_hartmann_cv_en.md#3",
+              "lena_hartmann_cv_en.md#2"
+            ],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "c12",
+            "category": "cross_language",
+            "hits": [
+              "application_notes.md#4",
+              "brag_doc_2025.md#0",
+              "arbeitszeugnis_hafenlogik_de.md#0",
+              "application_notes.md#2",
+              "arbeitszeugnis_hafenlogik_de.md#1"
+            ],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "c13",
+            "category": "cross_language",
+            "hits": [
+              "certificates_and_training.md#1",
+              "application_notes.md#3",
+              "project_berthplanner_readme.md#3",
+              "application_notes.md#1",
+              "lena_hartmann_cv_en.md#0"
+            ],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "k01",
+            "category": "keyword_bag",
+            "hits": [
+              "project_fleetpulse_readme.md#2",
+              "project_berthplanner_readme.md#3",
+              "arbeitszeugnis_hafenlogik_de.md#3",
+              "project_berthplanner_readme.md#0",
+              "lena_hartmann_cv_en.md#4"
+            ],
+            "recall": 0.3333333333333333,
+            "reciprocal_rank": 1.0,
+            "ndcg": 0.46927872602275644,
+            "distractor_first": null
+          },
+          {
+            "id": "k02",
+            "category": "keyword_bag",
+            "hits": [
+              "lena_hartmann_cv_en.md#3",
+              "project_fleetpulse_readme.md#1",
+              "lena_hartmann_cv_en.md#1",
+              "arbeitszeugnis_hafenlogik_de.md#2",
+              "lena_hartmann_cv_en.md#0"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "k03",
+            "category": "keyword_bag",
+            "hits": [
+              "application_notes.md#1",
+              "application_notes.md#3",
+              "application_notes.md#4",
+              "arbeitszeugnis_hafenlogik_de.md#1",
+              "arbeitszeugnis_hafenlogik_de.md#2"
+            ],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "k04",
+            "category": "keyword_bag",
+            "hits": [
+              "certificates_and_training.md#1",
+              "brag_doc_2025.md#2",
+              "project_berthplanner_readme.md#2",
+              "project_berthplanner_readme.md#0",
+              "arbeitszeugnis_hafenlogik_de.md#3"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "k05",
+            "category": "keyword_bag",
+            "hits": [
+              "lena_hartmann_cv_en.md#2",
+              "lena_hartmann_cv_en.md#1",
+              "project_fleetpulse_readme.md#2",
+              "brag_doc_2025.md#2",
+              "lena_hartmann_cv_en.md#4"
+            ],
+            "recall": 0.5,
+            "reciprocal_rank": 1.0,
+            "ndcg": 0.6366824387328317,
+            "distractor_first": null
+          },
+          {
+            "id": "k06",
+            "category": "keyword_bag",
+            "hits": [
+              "project_fleetpulse_readme.md#2",
+              "certificates_and_training.md#0",
+              "lena_hartmann_cv_en.md#1",
+              "lena_hartmann_cv_en.md#2",
+              "arbeitszeugnis_hafenlogik_de.md#1"
+            ],
+            "recall": 0.8,
+            "reciprocal_rank": 1.0,
+            "ndcg": 0.8687949224876582,
+            "distractor_first": null
+          },
+          {
+            "id": "k07",
+            "category": "keyword_bag",
+            "hits": [
+              "certificates_and_training.md#2",
+              "application_notes.md#2",
+              "lena_hartmann_cv_en.md#5",
+              "project_fleetpulse_readme.md#3",
+              "project_berthplanner_readme.md#1"
+            ],
+            "recall": 0.4,
+            "reciprocal_rank": 0.25,
+            "ndcg": 0.27727342735504823,
+            "distractor_first": null
+          },
+          {
+            "id": "k08",
+            "category": "keyword_bag",
+            "hits": [
+              "project_fleetpulse_readme.md#4",
+              "project_fleetpulse_readme.md#0",
+              "lebenslauf_lena_hartmann_de.md#2",
+              "project_berthplanner_readme.md#2",
+              "project_fleetpulse_readme.md#1"
+            ],
+            "recall": 0.4,
+            "reciprocal_rank": 1.0,
+            "ndcg": 0.4703652827859579,
+            "distractor_first": false
+          },
+          {
+            "id": "n01",
+            "category": "no_evidence",
+            "hits": [
+              "arbeitszeugnis_hafenlogik_de.md#1",
+              "application_notes.md#2",
+              "application_notes.md#1",
+              "lena_hartmann_cv_en.md#1",
+              "lena_hartmann_cv_en.md#3"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n02",
+            "category": "no_evidence",
+            "hits": [
+              "application_notes.md#2",
+              "lebenslauf_lena_hartmann_de.md#2",
+              "lena_hartmann_cv_en.md#1",
+              "brag_doc_2025.md#2",
+              "project_fleetpulse_readme.md#4"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n03",
+            "category": "no_evidence",
+            "hits": [
+              "brag_doc_2025.md#2",
+              "certificates_and_training.md#1",
+              "application_notes.md#1",
+              "certificates_and_training.md#0",
+              "project_berthplanner_readme.md#2"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n04",
+            "category": "no_evidence",
+            "hits": [
+              "project_fleetpulse_readme.md#4",
+              "project_berthplanner_readme.md#3",
+              "lena_hartmann_cv_en.md#5",
+              "brag_doc_2025.md#1",
+              "lebenslauf_lena_hartmann_de.md#1"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n05",
+            "category": "no_evidence",
+            "hits": [
+              "project_berthplanner_readme.md#1",
+              "project_fleetpulse_readme.md#1",
+              "application_notes.md#0",
+              "project_fleetpulse_readme.md#2",
+              "arbeitszeugnis_hafenlogik_de.md#3"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n06",
+            "category": "no_evidence",
+            "hits": [
+              "certificates_and_training.md#2",
+              "certificates_and_training.md#0",
+              "lena_hartmann_cv_en.md#3",
+              "project_fleetpulse_readme.md#1",
+              "project_berthplanner_readme.md#1"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n07",
+            "category": "no_evidence",
+            "hits": [
+              "application_notes.md#1",
+              "lena_hartmann_cv_en.md#0",
+              "brag_doc_2025.md#1",
+              "certificates_and_training.md#2",
+              "lebenslauf_lena_hartmann_de.md#2"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n08",
+            "category": "no_evidence",
+            "hits": [
+              "arbeitszeugnis_hafenlogik_de.md#3",
+              "project_berthplanner_readme.md#2",
+              "lena_hartmann_cv_en.md#4",
+              "lena_hartmann_cv_en.md#0",
+              "project_fleetpulse_readme.md#4"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n09",
+            "category": "no_evidence",
+            "hits": [
+              "certificates_and_training.md#0",
+              "lena_hartmann_cv_en.md#4",
+              "project_fleetpulse_readme.md#4",
+              "lebenslauf_lena_hartmann_de.md#1",
+              "lena_hartmann_cv_en.md#1"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n10",
+            "category": "no_evidence",
+            "hits": [
+              "brag_doc_2025.md#2",
+              "certificates_and_training.md#2",
+              "certificates_and_training.md#1",
+              "project_berthplanner_readme.md#1",
+              "lena_hartmann_cv_en.md#4"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n11",
+            "category": "no_evidence",
+            "hits": [
+              "certificates_and_training.md#2",
+              "brag_doc_2025.md#1",
+              "lena_hartmann_cv_en.md#5",
+              "certificates_and_training.md#0",
+              "application_notes.md#2"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n12",
+            "category": "no_evidence",
+            "hits": [
+              "lebenslauf_lena_hartmann_de.md#3",
+              "lena_hartmann_cv_en.md#1",
+              "project_fleetpulse_readme.md#1",
+              "lena_hartmann_cv_en.md#3",
+              "brag_doc_2025.md#1"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n13",
+            "category": "no_evidence",
+            "hits": [
+              "lena_hartmann_cv_en.md#3",
+              "certificates_and_training.md#1",
+              "project_berthplanner_readme.md#2",
+              "application_notes.md#2",
+              "application_notes.md#1"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n14",
+            "category": "no_evidence",
+            "hits": [
+              "application_notes.md#3",
+              "lena_hartmann_cv_en.md#2",
+              "arbeitszeugnis_hafenlogik_de.md#0",
+              "lebenslauf_lena_hartmann_de.md#1",
+              "certificates_and_training.md#0"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n15",
+            "category": "no_evidence",
+            "hits": [
+              "brag_doc_2025.md#1",
+              "lena_hartmann_cv_en.md#0",
+              "application_notes.md#4",
+              "project_berthplanner_readme.md#2",
+              "certificates_and_training.md#1"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "d01",
+            "category": "distractor",
+            "hits": [
+              "lena_hartmann_cv_en.md#1",
+              "lena_hartmann_cv_en.md#2",
+              "project_fleetpulse_readme.md#4",
+              "project_fleetpulse_readme.md#1",
+              "application_notes.md#4"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 0.8772153153380493,
+            "distractor_first": false
+          },
+          {
+            "id": "d02",
+            "category": "distractor",
+            "hits": [
+              "certificates_and_training.md#2",
+              "brag_doc_2025.md#3",
+              "brag_doc_2025.md#2",
+              "lebenslauf_lena_hartmann_de.md#3",
+              "project_berthplanner_readme.md#3"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": false
+          },
+          {
+            "id": "d03",
+            "category": "distractor",
+            "hits": [
+              "project_fleetpulse_readme.md#4",
+              "lena_hartmann_cv_en.md#1",
+              "project_fleetpulse_readme.md#1",
+              "lena_hartmann_cv_en.md#0",
+              "brag_doc_2025.md#1"
+            ],
+            "recall": 0.75,
+            "reciprocal_rank": 1.0,
+            "ndcg": 0.8318724637288826,
+            "distractor_first": false
+          },
+          {
+            "id": "d04",
+            "category": "distractor",
+            "hits": [
+              "project_fleetpulse_readme.md#2",
+              "project_berthplanner_readme.md#0",
+              "certificates_and_training.md#0",
+              "application_notes.md#1",
+              "lena_hartmann_cv_en.md#1"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 0.8854598815714874,
+            "distractor_first": false
+          },
+          {
+            "id": "d05",
+            "category": "distractor",
+            "hits": [
+              "project_fleetpulse_readme.md#0",
+              "application_notes.md#3",
+              "application_notes.md#1",
+              "project_fleetpulse_readme.md#4",
+              "brag_doc_2025.md#2"
+            ],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": true
+          },
+          {
+            "id": "d06",
+            "category": "distractor",
+            "hits": [
+              "certificates_and_training.md#2",
+              "lena_hartmann_cv_en.md#5",
+              "application_notes.md#2",
+              "project_fleetpulse_readme.md#4",
+              "project_berthplanner_readme.md#3"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 0.5,
+            "ndcg": 0.6309297535714575,
+            "distractor_first": false
+          },
+          {
+            "id": "d07",
+            "category": "distractor",
+            "hits": [
+              "lena_hartmann_cv_en.md#0",
+              "lena_hartmann_cv_en.md#3",
+              "lena_hartmann_cv_en.md#4",
+              "application_notes.md#1",
+              "lena_hartmann_cv_en.md#5"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": false
+          },
+          {
+            "id": "d08",
+            "category": "distractor",
+            "hits": [
+              "lena_hartmann_cv_en.md#2",
+              "lena_hartmann_cv_en.md#0",
+              "application_notes.md#3",
+              "brag_doc_2025.md#1",
+              "project_fleetpulse_readme.md#3"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": false
+          },
+          {
+            "id": "m01",
+            "category": "mentioned_not_held",
+            "hits": [
+              "project_fleetpulse_readme.md#4",
+              "application_notes.md#4",
+              "application_notes.md#1",
+              "brag_doc_2025.md#3",
+              "lena_hartmann_cv_en.md#2"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "m02",
+            "category": "mentioned_not_held",
+            "hits": [
+              "project_fleetpulse_readme.md#4",
+              "brag_doc_2025.md#3",
+              "arbeitszeugnis_hafenlogik_de.md#3",
+              "lebenslauf_lena_hartmann_de.md#2",
+              "lena_hartmann_cv_en.md#4"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "m03",
+            "category": "mentioned_not_held",
+            "hits": [
+              "project_berthplanner_readme.md#3",
+              "lena_hartmann_cv_en.md#1",
+              "lebenslauf_lena_hartmann_de.md#0",
+              "lena_hartmann_cv_en.md#0",
+              "application_notes.md#2"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "m04",
+            "category": "mentioned_not_held",
+            "hits": [
+              "application_notes.md#1",
+              "lena_hartmann_cv_en.md#1",
+              "lena_hartmann_cv_en.md#5",
+              "project_fleetpulse_readme.md#3",
+              "project_fleetpulse_readme.md#0"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "m05",
+            "category": "mentioned_not_held",
+            "hits": [
+              "certificates_and_training.md#1",
+              "brag_doc_2025.md#2",
+              "project_berthplanner_readme.md#2",
+              "lebenslauf_lena_hartmann_de.md#3",
+              "lebenslauf_lena_hartmann_de.md#0"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "m06",
+            "category": "mentioned_not_held",
+            "hits": [
+              "application_notes.md#2",
+              "lena_hartmann_cv_en.md#0",
+              "lena_hartmann_cv_en.md#4",
+              "certificates_and_training.md#2",
+              "lena_hartmann_cv_en.md#3"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "m07",
+            "category": "mentioned_not_held",
+            "hits": [
+              "project_fleetpulse_readme.md#3",
+              "application_notes.md#1",
+              "project_berthplanner_readme.md#3",
+              "application_notes.md#2",
+              "brag_doc_2025.md#2"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "m08",
+            "category": "mentioned_not_held",
+            "hits": [
+              "lena_hartmann_cv_en.md#1",
+              "application_notes.md#1",
+              "project_berthplanner_readme.md#3",
+              "lena_hartmann_cv_en.md#3",
+              "certificates_and_training.md#0"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          }
+        ]
+      },
+      "lexical": {
+        "name": "lexical",
+        "label": "lexical only (BM25)",
+        "mode": "lexical",
+        "min_semantic_relevance": 0.0,
+        "min_lexical_coverage": 0.5,
+        "overall": {
+          "queries": 58,
+          "recall": 0.43419540229885056,
+          "mrr": 0.4827586206896552,
+          "ndcg": 0.4427051427411262
+        },
+        "by_category": {
+          "exact_token": {
+            "queries": 17,
+            "recall": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "paraphrase": {
+            "queries": 12,
+            "recall": 0.0,
+            "mrr": 0.0,
+            "ndcg": 0.0
+          },
+          "keyword_bag": {
+            "queries": 8,
+            "recall": 0.29375,
+            "mrr": 0.5,
+            "ndcg": 0.340781726925314
+          },
+          "cross_language": {
+            "queries": 13,
+            "recall": 0.0,
+            "mrr": 0.0,
+            "ndcg": 0.0
+          },
+          "distractor": {
+            "queries": 8,
+            "recall": 0.7291666666666666,
+            "mrr": 0.875,
+            "ndcg": 0.7438305579478508
+          }
+        },
+        "no_hit": {
+          "no_evidence": {
+            "queries": 15,
+            "false_positives": 2,
+            "false_positive_rate": 0.13333333333333333,
+            "mean_hits": 0.13333333333333333
+          },
+          "mentioned_not_held": {
+            "queries": 8,
+            "false_positives": 7,
+            "false_positive_rate": 0.875,
+            "mean_hits": 1.0
+          }
+        },
+        "distractor_queries": 12,
+        "distractor_first_rate": 0.0,
+        "mean_latency_ms": 0.46668316088156936,
+        "outcomes": [
+          {
+            "id": "x01",
+            "category": "exact_token",
+            "hits": [
+              "lena_hartmann_cv_en.md#1",
+              "project_fleetpulse_readme.md#1",
+              "lena_hartmann_cv_en.md#3"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "x02",
+            "category": "exact_token",
+            "hits": [
+              "project_fleetpulse_readme.md#1",
+              "lena_hartmann_cv_en.md#3",
+              "lena_hartmann_cv_en.md#1"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": false
+          },
+          {
+            "id": "x03",
+            "category": "exact_token",
+            "hits": [
+              "project_fleetpulse_readme.md#1",
+              "lena_hartmann_cv_en.md#1"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "x04",
+            "category": "exact_token",
+            "hits": [
+              "lena_hartmann_cv_en.md#4",
+              "project_berthplanner_readme.md#1",
+              "lena_hartmann_cv_en.md#1"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "x05",
+            "category": "exact_token",
+            "hits": [
+              "lena_hartmann_cv_en.md#2",
+              "lena_hartmann_cv_en.md#1"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "x06",
+            "category": "exact_token",
+            "hits": [
+              "certificates_and_training.md#1",
+              "brag_doc_2025.md#2"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "x07",
+            "category": "exact_token",
+            "hits": [
+              "certificates_and_training.md#1",
+              "brag_doc_2025.md#2"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "x08",
+            "category": "exact_token",
+            "hits": [
+              "certificates_and_training.md#0"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "x09",
+            "category": "exact_token",
+            "hits": [
+              "certificates_and_training.md#0"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "x10",
+            "category": "exact_token",
+            "hits": [
+              "application_notes.md#1"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "x11",
+            "category": "exact_token",
+            "hits": [
+              "application_notes.md#1"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "x12",
+            "category": "exact_token",
+            "hits": [
+              "project_fleetpulse_readme.md#1",
+              "lena_hartmann_cv_en.md#1"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "x13",
+            "category": "exact_token",
+            "hits": [
+              "certificates_and_training.md#2"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": false
+          },
+          {
+            "id": "x14",
+            "category": "exact_token",
+            "hits": [
+              "lena_hartmann_cv_en.md#5",
+              "certificates_and_training.md#2"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": false
+          },
+          {
+            "id": "x15",
+            "category": "exact_token",
+            "hits": [
+              "lebenslauf_lena_hartmann_de.md#2"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "x16",
+            "category": "exact_token",
+            "hits": [
+              "project_fleetpulse_readme.md#2"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "x17",
+            "category": "exact_token",
+            "hits": [
+              "certificates_and_training.md#0"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "p01",
+            "category": "paraphrase",
+            "hits": [],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "p02",
+            "category": "paraphrase",
+            "hits": [],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "p03",
+            "category": "paraphrase",
+            "hits": [],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "p04",
+            "category": "paraphrase",
+            "hits": [],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "p05",
+            "category": "paraphrase",
+            "hits": [],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "p06",
+            "category": "paraphrase",
+            "hits": [],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "p07",
+            "category": "paraphrase",
+            "hits": [],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "p08",
+            "category": "paraphrase",
+            "hits": [],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "p09",
+            "category": "paraphrase",
+            "hits": [],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "p10",
+            "category": "paraphrase",
+            "hits": [],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "p11",
+            "category": "paraphrase",
+            "hits": [],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "p12",
+            "category": "paraphrase",
+            "hits": [
+              "project_fleetpulse_readme.md#4"
+            ],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "c01",
+            "category": "cross_language",
+            "hits": [],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "c02",
+            "category": "cross_language",
+            "hits": [],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "c03",
+            "category": "cross_language",
+            "hits": [],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "c04",
+            "category": "cross_language",
+            "hits": [],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "c05",
+            "category": "cross_language",
+            "hits": [],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "c06",
+            "category": "cross_language",
+            "hits": [],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "c07",
+            "category": "cross_language",
+            "hits": [],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "c08",
+            "category": "cross_language",
+            "hits": [],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "c09",
+            "category": "cross_language",
+            "hits": [],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "c10",
+            "category": "cross_language",
+            "hits": [],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "c11",
+            "category": "cross_language",
+            "hits": [],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "c12",
+            "category": "cross_language",
+            "hits": [],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "c13",
+            "category": "cross_language",
+            "hits": [],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "k01",
+            "category": "keyword_bag",
+            "hits": [],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "k02",
+            "category": "keyword_bag",
+            "hits": [
+              "lena_hartmann_cv_en.md#3",
+              "project_fleetpulse_readme.md#1",
+              "lena_hartmann_cv_en.md#1"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "k03",
+            "category": "keyword_bag",
+            "hits": [],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "k04",
+            "category": "keyword_bag",
+            "hits": [
+              "certificates_and_training.md#1"
+            ],
+            "recall": 0.5,
+            "reciprocal_rank": 1.0,
+            "ndcg": 0.6131471927654584,
+            "distractor_first": null
+          },
+          {
+            "id": "k05",
+            "category": "keyword_bag",
+            "hits": [
+              "lena_hartmann_cv_en.md#2"
+            ],
+            "recall": 0.25,
+            "reciprocal_rank": 1.0,
+            "ndcg": 0.3903800499921017,
+            "distractor_first": null
+          },
+          {
+            "id": "k06",
+            "category": "keyword_bag",
+            "hits": [
+              "project_fleetpulse_readme.md#2",
+              "certificates_and_training.md#0",
+              "lena_hartmann_cv_en.md#1"
+            ],
+            "recall": 0.6,
+            "reciprocal_rank": 1.0,
+            "ndcg": 0.7227265726449519,
+            "distractor_first": null
+          },
+          {
+            "id": "k07",
+            "category": "keyword_bag",
+            "hits": [],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "k08",
+            "category": "keyword_bag",
+            "hits": [],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": false
+          },
+          {
+            "id": "n01",
+            "category": "no_evidence",
+            "hits": [],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n02",
+            "category": "no_evidence",
+            "hits": [],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n03",
+            "category": "no_evidence",
+            "hits": [],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n04",
+            "category": "no_evidence",
+            "hits": [],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n05",
+            "category": "no_evidence",
+            "hits": [],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n06",
+            "category": "no_evidence",
+            "hits": [],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n07",
+            "category": "no_evidence",
+            "hits": [
+              "application_notes.md#1"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n08",
+            "category": "no_evidence",
+            "hits": [],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n09",
+            "category": "no_evidence",
+            "hits": [],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n10",
+            "category": "no_evidence",
+            "hits": [],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n11",
+            "category": "no_evidence",
+            "hits": [],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n12",
+            "category": "no_evidence",
+            "hits": [
+              "lebenslauf_lena_hartmann_de.md#3"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n13",
+            "category": "no_evidence",
+            "hits": [],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n14",
+            "category": "no_evidence",
+            "hits": [],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n15",
+            "category": "no_evidence",
+            "hits": [],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "d01",
+            "category": "distractor",
+            "hits": [
+              "project_fleetpulse_readme.md#1",
+              "project_fleetpulse_readme.md#4",
+              "lena_hartmann_cv_en.md#2",
+              "lena_hartmann_cv_en.md#1"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 0.8772153153380493,
+            "distractor_first": false
+          },
+          {
+            "id": "d02",
+            "category": "distractor",
+            "hits": [
+              "certificates_and_training.md#2",
+              "brag_doc_2025.md#3"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": false
+          },
+          {
+            "id": "d03",
+            "category": "distractor",
+            "hits": [
+              "project_fleetpulse_readme.md#4",
+              "lena_hartmann_cv_en.md#1",
+              "lena_hartmann_cv_en.md#0",
+              "lena_hartmann_cv_en.md#2"
+            ],
+            "recall": 0.5,
+            "reciprocal_rank": 1.0,
+            "ndcg": 0.6366824387328317,
+            "distractor_first": false
+          },
+          {
+            "id": "d04",
+            "category": "distractor",
+            "hits": [
+              "project_fleetpulse_readme.md#2",
+              "certificates_and_training.md#0",
+              "application_notes.md#1",
+              "lena_hartmann_cv_en.md#1"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 0.9674679834891693,
+            "distractor_first": false
+          },
+          {
+            "id": "d05",
+            "category": "distractor",
+            "hits": [
+              "lena_hartmann_cv_en.md#2",
+              "project_fleetpulse_readme.md#0",
+              "application_notes.md#1",
+              "brag_doc_2025.md#2",
+              "application_notes.md#3"
+            ],
+            "recall": 0.3333333333333333,
+            "reciprocal_rank": 1.0,
+            "ndcg": 0.46927872602275644,
+            "distractor_first": false
+          },
+          {
+            "id": "d06",
+            "category": "distractor",
+            "hits": [],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": false
+          },
+          {
+            "id": "d07",
+            "category": "distractor",
+            "hits": [
+              "lena_hartmann_cv_en.md#0",
+              "lena_hartmann_cv_en.md#3",
+              "lena_hartmann_cv_en.md#4",
+              "application_notes.md#1"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": false
+          },
+          {
+            "id": "d08",
+            "category": "distractor",
+            "hits": [
+              "lena_hartmann_cv_en.md#2",
+              "application_notes.md#3",
+              "application_notes.md#1"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": false
+          },
+          {
+            "id": "m01",
+            "category": "mentioned_not_held",
+            "hits": [
+              "project_fleetpulse_readme.md#4"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "m02",
+            "category": "mentioned_not_held",
+            "hits": [
+              "project_fleetpulse_readme.md#4"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "m03",
+            "category": "mentioned_not_held",
+            "hits": [
+              "project_berthplanner_readme.md#3"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "m04",
+            "category": "mentioned_not_held",
+            "hits": [
+              "application_notes.md#1",
+              "lena_hartmann_cv_en.md#1"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "m05",
+            "category": "mentioned_not_held",
+            "hits": [
+              "certificates_and_training.md#1"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "m06",
+            "category": "mentioned_not_held",
+            "hits": [
+              "application_notes.md#2"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "m07",
+            "category": "mentioned_not_held",
+            "hits": [
+              "application_notes.md#1"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "m08",
+            "category": "mentioned_not_held",
+            "hits": [],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          }
+        ]
+      },
+      "hybrid": {
+        "name": "hybrid",
+        "label": "hybrid (RRF of both), the default",
+        "mode": "hybrid",
+        "min_semantic_relevance": 0.0,
+        "min_lexical_coverage": 0.5,
+        "overall": {
+          "queries": 58,
+          "recall": 0.618103448275862,
+          "mrr": 0.592816091954023,
+          "ndcg": 0.5692670336071288
+        },
+        "by_category": {
+          "exact_token": {
+            "queries": 17,
+            "recall": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "paraphrase": {
+            "queries": 12,
+            "recall": 0.4444444444444444,
+            "mrr": 0.32083333333333336,
+            "ndcg": 0.31244929042646225
+          },
+          "keyword_bag": {
+            "queries": 8,
+            "recall": 0.5541666666666667,
+            "mrr": 0.78125,
+            "ndcg": 0.5902993496730315
+          },
+          "cross_language": {
+            "queries": 13,
+            "recall": 0.15384615384615385,
+            "mrr": 0.041025641025641026,
+            "ndcg": 0.07365342509152782
+          },
+          "distractor": {
+            "queries": 8,
+            "recall": 0.8854166666666666,
+            "mrr": 0.84375,
+            "ndcg": 0.8235258925652265
+          }
+        },
+        "no_hit": {
+          "no_evidence": {
+            "queries": 15,
+            "false_positives": 15,
+            "false_positive_rate": 1.0,
+            "mean_hits": 5.0
+          },
+          "mentioned_not_held": {
+            "queries": 8,
+            "false_positives": 8,
+            "false_positive_rate": 1.0,
+            "mean_hits": 5.0
+          }
+        },
+        "distractor_queries": 12,
+        "distractor_first_rate": 0.08333333333333333,
+        "mean_latency_ms": 0.8722410974219258,
+        "outcomes": [
+          {
+            "id": "x01",
+            "category": "exact_token",
+            "hits": [
+              "lena_hartmann_cv_en.md#1",
+              "lena_hartmann_cv_en.md#3",
+              "project_fleetpulse_readme.md#1",
+              "project_berthplanner_readme.md#3",
+              "application_notes.md#1"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "x02",
+            "category": "exact_token",
+            "hits": [
+              "lena_hartmann_cv_en.md#1",
+              "project_fleetpulse_readme.md#1",
+              "lena_hartmann_cv_en.md#3",
+              "project_berthplanner_readme.md#3",
+              "application_notes.md#1"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": false
+          },
+          {
+            "id": "x03",
+            "category": "exact_token",
+            "hits": [
+              "project_fleetpulse_readme.md#1",
+              "lena_hartmann_cv_en.md#1",
+              "lebenslauf_lena_hartmann_de.md#3",
+              "lena_hartmann_cv_en.md#3",
+              "project_berthplanner_readme.md#3"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "x04",
+            "category": "exact_token",
+            "hits": [
+              "lena_hartmann_cv_en.md#4",
+              "lena_hartmann_cv_en.md#1",
+              "project_berthplanner_readme.md#1",
+              "brag_doc_2025.md#2",
+              "arbeitszeugnis_hafenlogik_de.md#2"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "x05",
+            "category": "exact_token",
+            "hits": [
+              "lena_hartmann_cv_en.md#2",
+              "lena_hartmann_cv_en.md#1",
+              "project_fleetpulse_readme.md#2",
+              "certificates_and_training.md#0",
+              "brag_doc_2025.md#1"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "x06",
+            "category": "exact_token",
+            "hits": [
+              "certificates_and_training.md#1",
+              "brag_doc_2025.md#2",
+              "project_berthplanner_readme.md#2",
+              "lebenslauf_lena_hartmann_de.md#3",
+              "project_fleetpulse_readme.md#2"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "x07",
+            "category": "exact_token",
+            "hits": [
+              "certificates_and_training.md#1",
+              "lena_hartmann_cv_en.md#2",
+              "brag_doc_2025.md#2",
+              "lebenslauf_lena_hartmann_de.md#2",
+              "brag_doc_2025.md#1"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "x08",
+            "category": "exact_token",
+            "hits": [
+              "certificates_and_training.md#0",
+              "project_fleetpulse_readme.md#2",
+              "application_notes.md#1",
+              "brag_doc_2025.md#2",
+              "brag_doc_2025.md#1"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "x09",
+            "category": "exact_token",
+            "hits": [
+              "certificates_and_training.md#0",
+              "project_fleetpulse_readme.md#4",
+              "lena_hartmann_cv_en.md#3",
+              "project_berthplanner_readme.md#2",
+              "brag_doc_2025.md#1"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "x10",
+            "category": "exact_token",
+            "hits": [
+              "application_notes.md#1",
+              "lena_hartmann_cv_en.md#1",
+              "lena_hartmann_cv_en.md#3",
+              "brag_doc_2025.md#1",
+              "certificates_and_training.md#0"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "x11",
+            "category": "exact_token",
+            "hits": [
+              "application_notes.md#1",
+              "application_notes.md#2",
+              "application_notes.md#3",
+              "project_berthplanner_readme.md#2",
+              "arbeitszeugnis_hafenlogik_de.md#1"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "x12",
+            "category": "exact_token",
+            "hits": [
+              "project_fleetpulse_readme.md#1",
+              "lena_hartmann_cv_en.md#1",
+              "lena_hartmann_cv_en.md#4",
+              "project_fleetpulse_readme.md#3",
+              "project_berthplanner_readme.md#1"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "x13",
+            "category": "exact_token",
+            "hits": [
+              "certificates_and_training.md#2",
+              "brag_doc_2025.md#3",
+              "project_berthplanner_readme.md#1",
+              "project_berthplanner_readme.md#3",
+              "brag_doc_2025.md#2"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": false
+          },
+          {
+            "id": "x14",
+            "category": "exact_token",
+            "hits": [
+              "lena_hartmann_cv_en.md#5",
+              "certificates_and_training.md#2",
+              "application_notes.md#1",
+              "project_fleetpulse_readme.md#0",
+              "project_fleetpulse_readme.md#3"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": false
+          },
+          {
+            "id": "x15",
+            "category": "exact_token",
+            "hits": [
+              "lebenslauf_lena_hartmann_de.md#2",
+              "lebenslauf_lena_hartmann_de.md#0",
+              "application_notes.md#1"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "x16",
+            "category": "exact_token",
+            "hits": [
+              "project_fleetpulse_readme.md#2",
+              "lebenslauf_lena_hartmann_de.md#0",
+              "arbeitszeugnis_hafenlogik_de.md#0",
+              "certificates_and_training.md#0",
+              "certificates_and_training.md#1"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "x17",
+            "category": "exact_token",
+            "hits": [
+              "certificates_and_training.md#0",
+              "project_berthplanner_readme.md#0",
+              "project_fleetpulse_readme.md#2",
+              "lena_hartmann_cv_en.md#1",
+              "application_notes.md#1"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "p01",
+            "category": "paraphrase",
+            "hits": [
+              "project_fleetpulse_readme.md#3",
+              "brag_doc_2025.md#1",
+              "application_notes.md#1",
+              "lena_hartmann_cv_en.md#0",
+              "application_notes.md#3"
+            ],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "p02",
+            "category": "paraphrase",
+            "hits": [
+              "brag_doc_2025.md#0",
+              "project_fleetpulse_readme.md#0",
+              "project_fleetpulse_readme.md#5",
+              "brag_doc_2025.md#3",
+              "brag_doc_2025.md#2"
+            ],
+            "recall": 0.5,
+            "reciprocal_rank": 1.0,
+            "ndcg": 0.6131471927654584,
+            "distractor_first": null
+          },
+          {
+            "id": "p03",
+            "category": "paraphrase",
+            "hits": [
+              "certificates_and_training.md#0",
+              "project_fleetpulse_readme.md#5",
+              "lena_hartmann_cv_en.md#2",
+              "application_notes.md#3",
+              "project_fleetpulse_readme.md#3"
+            ],
+            "recall": 0.5,
+            "reciprocal_rank": 0.2,
+            "ndcg": 0.23719771276929622,
+            "distractor_first": null
+          },
+          {
+            "id": "p04",
+            "category": "paraphrase",
+            "hits": [
+              "application_notes.md#4",
+              "lena_hartmann_cv_en.md#4",
+              "lena_hartmann_cv_en.md#1",
+              "brag_doc_2025.md#1",
+              "lebenslauf_lena_hartmann_de.md#1"
+            ],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "p05",
+            "category": "paraphrase",
+            "hits": [
+              "lena_hartmann_cv_en.md#0",
+              "arbeitszeugnis_hafenlogik_de.md#2",
+              "lena_hartmann_cv_en.md#4",
+              "project_berthplanner_readme.md#3",
+              "lena_hartmann_cv_en.md#3"
+            ],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "p06",
+            "category": "paraphrase",
+            "hits": [
+              "project_fleetpulse_readme.md#4",
+              "lena_hartmann_cv_en.md#3",
+              "application_notes.md#4",
+              "project_fleetpulse_readme.md#0",
+              "arbeitszeugnis_hafenlogik_de.md#1"
+            ],
+            "recall": 0.5,
+            "reciprocal_rank": 0.5,
+            "ndcg": 0.38685280723454163,
+            "distractor_first": null
+          },
+          {
+            "id": "p07",
+            "category": "paraphrase",
+            "hits": [
+              "certificates_and_training.md#0",
+              "project_berthplanner_readme.md#3",
+              "lebenslauf_lena_hartmann_de.md#0",
+              "lena_hartmann_cv_en.md#0",
+              "lebenslauf_lena_hartmann_de.md#2"
+            ],
+            "recall": 0.3333333333333333,
+            "reciprocal_rank": 0.2,
+            "ndcg": 0.18154179253735267,
+            "distractor_first": null
+          },
+          {
+            "id": "p08",
+            "category": "paraphrase",
+            "hits": [
+              "project_fleetpulse_readme.md#0",
+              "application_notes.md#4",
+              "brag_doc_2025.md#0",
+              "lena_hartmann_cv_en.md#2",
+              "lena_hartmann_cv_en.md#0"
+            ],
+            "recall": 0.5,
+            "reciprocal_rank": 0.25,
+            "ndcg": 0.2640681225725909,
+            "distractor_first": null
+          },
+          {
+            "id": "p09",
+            "category": "paraphrase",
+            "hits": [
+              "project_fleetpulse_readme.md#2",
+              "lena_hartmann_cv_en.md#0",
+              "project_berthplanner_readme.md#2",
+              "application_notes.md#3",
+              "brag_doc_2025.md#2"
+            ],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "p10",
+            "category": "paraphrase",
+            "hits": [
+              "lena_hartmann_cv_en.md#5",
+              "certificates_and_training.md#2",
+              "application_notes.md#2",
+              "brag_doc_2025.md#1",
+              "project_fleetpulse_readme.md#3"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 0.2,
+            "ndcg": 0.38685280723454163,
+            "distractor_first": null
+          },
+          {
+            "id": "p11",
+            "category": "paraphrase",
+            "hits": [
+              "lena_hartmann_cv_en.md#4",
+              "project_berthplanner_readme.md#2",
+              "lena_hartmann_cv_en.md#0",
+              "certificates_and_training.md#0",
+              "project_fleetpulse_readme.md#4"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "p12",
+            "category": "paraphrase",
+            "hits": [
+              "project_fleetpulse_readme.md#4",
+              "project_fleetpulse_readme.md#2",
+              "application_notes.md#3",
+              "certificates_and_training.md#0",
+              "lena_hartmann_cv_en.md#1"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 0.5,
+            "ndcg": 0.6797310500037655,
+            "distractor_first": null
+          },
+          {
+            "id": "c01",
+            "category": "cross_language",
+            "hits": [
+              "lebenslauf_lena_hartmann_de.md#3",
+              "brag_doc_2025.md#2",
+              "lebenslauf_lena_hartmann_de.md#0",
+              "application_notes.md#2",
+              "project_berthplanner_readme.md#2"
+            ],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "c02",
+            "category": "cross_language",
+            "hits": [
+              "project_fleetpulse_readme.md#1",
+              "lena_hartmann_cv_en.md#0",
+              "lena_hartmann_cv_en.md#4",
+              "application_notes.md#2",
+              "lebenslauf_lena_hartmann_de.md#3"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 0.2,
+            "ndcg": 0.38685280723454163,
+            "distractor_first": null
+          },
+          {
+            "id": "c03",
+            "category": "cross_language",
+            "hits": [
+              "lena_hartmann_cv_en.md#5",
+              "project_fleetpulse_readme.md#1",
+              "lena_hartmann_cv_en.md#2",
+              "lena_hartmann_cv_en.md#3",
+              "arbeitszeugnis_hafenlogik_de.md#3"
+            ],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "c04",
+            "category": "cross_language",
+            "hits": [
+              "project_berthplanner_readme.md#3",
+              "arbeitszeugnis_hafenlogik_de.md#2",
+              "project_fleetpulse_readme.md#4",
+              "lebenslauf_lena_hartmann_de.md#1",
+              "project_berthplanner_readme.md#1"
+            ],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "c05",
+            "category": "cross_language",
+            "hits": [
+              "lena_hartmann_cv_en.md#2",
+              "application_notes.md#4",
+              "certificates_and_training.md#0",
+              "brag_doc_2025.md#2",
+              "lena_hartmann_cv_en.md#3"
+            ],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "c06",
+            "category": "cross_language",
+            "hits": [
+              "brag_doc_2025.md#3",
+              "certificates_and_training.md#2",
+              "brag_doc_2025.md#1",
+              "project_fleetpulse_readme.md#0",
+              "certificates_and_training.md#1"
+            ],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "c07",
+            "category": "cross_language",
+            "hits": [
+              "lebenslauf_lena_hartmann_de.md#3",
+              "application_notes.md#1",
+              "lebenslauf_lena_hartmann_de.md#1",
+              "brag_doc_2025.md#3",
+              "lebenslauf_lena_hartmann_de.md#2"
+            ],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "c08",
+            "category": "cross_language",
+            "hits": [
+              "project_berthplanner_readme.md#1",
+              "project_berthplanner_readme.md#3",
+              "lena_hartmann_cv_en.md#2",
+              "lena_hartmann_cv_en.md#1",
+              "application_notes.md#3"
+            ],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "c09",
+            "category": "cross_language",
+            "hits": [
+              "application_notes.md#1",
+              "application_notes.md#2",
+              "project_berthplanner_readme.md#2",
+              "lena_hartmann_cv_en.md#4",
+              "brag_doc_2025.md#0"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 0.3333333333333333,
+            "ndcg": 0.5706417189553201,
+            "distractor_first": null
+          },
+          {
+            "id": "c10",
+            "category": "cross_language",
+            "hits": [
+              "lebenslauf_lena_hartmann_de.md#0",
+              "project_berthplanner_readme.md#1",
+              "application_notes.md#1",
+              "project_fleetpulse_readme.md#0",
+              "lebenslauf_lena_hartmann_de.md#2"
+            ],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "c11",
+            "category": "cross_language",
+            "hits": [
+              "arbeitszeugnis_hafenlogik_de.md#2",
+              "certificates_and_training.md#0",
+              "lebenslauf_lena_hartmann_de.md#1",
+              "lena_hartmann_cv_en.md#3",
+              "lena_hartmann_cv_en.md#2"
+            ],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "c12",
+            "category": "cross_language",
+            "hits": [
+              "application_notes.md#4",
+              "brag_doc_2025.md#0",
+              "arbeitszeugnis_hafenlogik_de.md#0",
+              "application_notes.md#2",
+              "arbeitszeugnis_hafenlogik_de.md#1"
+            ],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "c13",
+            "category": "cross_language",
+            "hits": [
+              "certificates_and_training.md#1",
+              "application_notes.md#3",
+              "project_berthplanner_readme.md#3",
+              "application_notes.md#1",
+              "lena_hartmann_cv_en.md#0"
+            ],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "k01",
+            "category": "keyword_bag",
+            "hits": [
+              "project_fleetpulse_readme.md#2",
+              "project_berthplanner_readme.md#3",
+              "arbeitszeugnis_hafenlogik_de.md#3",
+              "project_berthplanner_readme.md#0",
+              "lena_hartmann_cv_en.md#4"
+            ],
+            "recall": 0.3333333333333333,
+            "reciprocal_rank": 1.0,
+            "ndcg": 0.46927872602275644,
+            "distractor_first": null
+          },
+          {
+            "id": "k02",
+            "category": "keyword_bag",
+            "hits": [
+              "lena_hartmann_cv_en.md#3",
+              "project_fleetpulse_readme.md#1",
+              "lena_hartmann_cv_en.md#1",
+              "arbeitszeugnis_hafenlogik_de.md#2",
+              "lena_hartmann_cv_en.md#0"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "k03",
+            "category": "keyword_bag",
+            "hits": [
+              "application_notes.md#1",
+              "application_notes.md#3",
+              "application_notes.md#4",
+              "arbeitszeugnis_hafenlogik_de.md#1",
+              "arbeitszeugnis_hafenlogik_de.md#2"
+            ],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "k04",
+            "category": "keyword_bag",
+            "hits": [
+              "certificates_and_training.md#1",
+              "brag_doc_2025.md#2",
+              "project_berthplanner_readme.md#2",
+              "project_berthplanner_readme.md#0",
+              "arbeitszeugnis_hafenlogik_de.md#3"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "k05",
+            "category": "keyword_bag",
+            "hits": [
+              "lena_hartmann_cv_en.md#2",
+              "lena_hartmann_cv_en.md#1",
+              "project_fleetpulse_readme.md#2",
+              "brag_doc_2025.md#2",
+              "lena_hartmann_cv_en.md#4"
+            ],
+            "recall": 0.5,
+            "reciprocal_rank": 1.0,
+            "ndcg": 0.6366824387328317,
+            "distractor_first": null
+          },
+          {
+            "id": "k06",
+            "category": "keyword_bag",
+            "hits": [
+              "project_fleetpulse_readme.md#2",
+              "certificates_and_training.md#0",
+              "lena_hartmann_cv_en.md#1",
+              "lena_hartmann_cv_en.md#2",
+              "arbeitszeugnis_hafenlogik_de.md#1"
+            ],
+            "recall": 0.8,
+            "reciprocal_rank": 1.0,
+            "ndcg": 0.8687949224876582,
+            "distractor_first": null
+          },
+          {
+            "id": "k07",
+            "category": "keyword_bag",
+            "hits": [
+              "certificates_and_training.md#2",
+              "application_notes.md#2",
+              "lena_hartmann_cv_en.md#5",
+              "project_fleetpulse_readme.md#3",
+              "project_berthplanner_readme.md#1"
+            ],
+            "recall": 0.4,
+            "reciprocal_rank": 0.25,
+            "ndcg": 0.27727342735504823,
+            "distractor_first": null
+          },
+          {
+            "id": "k08",
+            "category": "keyword_bag",
+            "hits": [
+              "project_fleetpulse_readme.md#4",
+              "project_fleetpulse_readme.md#0",
+              "lebenslauf_lena_hartmann_de.md#2",
+              "project_berthplanner_readme.md#2",
+              "project_fleetpulse_readme.md#1"
+            ],
+            "recall": 0.4,
+            "reciprocal_rank": 1.0,
+            "ndcg": 0.4703652827859579,
+            "distractor_first": false
+          },
+          {
+            "id": "n01",
+            "category": "no_evidence",
+            "hits": [
+              "arbeitszeugnis_hafenlogik_de.md#1",
+              "application_notes.md#2",
+              "application_notes.md#1",
+              "lena_hartmann_cv_en.md#1",
+              "lena_hartmann_cv_en.md#3"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n02",
+            "category": "no_evidence",
+            "hits": [
+              "application_notes.md#2",
+              "lebenslauf_lena_hartmann_de.md#2",
+              "lena_hartmann_cv_en.md#1",
+              "brag_doc_2025.md#2",
+              "project_fleetpulse_readme.md#4"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n03",
+            "category": "no_evidence",
+            "hits": [
+              "brag_doc_2025.md#2",
+              "certificates_and_training.md#1",
+              "application_notes.md#1",
+              "certificates_and_training.md#0",
+              "project_berthplanner_readme.md#2"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n04",
+            "category": "no_evidence",
+            "hits": [
+              "project_fleetpulse_readme.md#4",
+              "project_berthplanner_readme.md#3",
+              "lena_hartmann_cv_en.md#5",
+              "brag_doc_2025.md#1",
+              "lebenslauf_lena_hartmann_de.md#1"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n05",
+            "category": "no_evidence",
+            "hits": [
+              "project_berthplanner_readme.md#1",
+              "project_fleetpulse_readme.md#1",
+              "application_notes.md#0",
+              "project_fleetpulse_readme.md#2",
+              "arbeitszeugnis_hafenlogik_de.md#3"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n06",
+            "category": "no_evidence",
+            "hits": [
+              "certificates_and_training.md#2",
+              "certificates_and_training.md#0",
+              "lena_hartmann_cv_en.md#3",
+              "project_fleetpulse_readme.md#1",
+              "project_berthplanner_readme.md#1"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n07",
+            "category": "no_evidence",
+            "hits": [
+              "application_notes.md#1",
+              "lena_hartmann_cv_en.md#0",
+              "brag_doc_2025.md#1",
+              "certificates_and_training.md#2",
+              "lebenslauf_lena_hartmann_de.md#2"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n08",
+            "category": "no_evidence",
+            "hits": [
+              "arbeitszeugnis_hafenlogik_de.md#3",
+              "project_berthplanner_readme.md#2",
+              "lena_hartmann_cv_en.md#4",
+              "lena_hartmann_cv_en.md#0",
+              "project_fleetpulse_readme.md#4"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n09",
+            "category": "no_evidence",
+            "hits": [
+              "certificates_and_training.md#0",
+              "lena_hartmann_cv_en.md#4",
+              "project_fleetpulse_readme.md#4",
+              "lebenslauf_lena_hartmann_de.md#1",
+              "lena_hartmann_cv_en.md#1"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n10",
+            "category": "no_evidence",
+            "hits": [
+              "brag_doc_2025.md#2",
+              "certificates_and_training.md#2",
+              "certificates_and_training.md#1",
+              "project_berthplanner_readme.md#1",
+              "lena_hartmann_cv_en.md#4"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n11",
+            "category": "no_evidence",
+            "hits": [
+              "certificates_and_training.md#2",
+              "brag_doc_2025.md#1",
+              "lena_hartmann_cv_en.md#5",
+              "certificates_and_training.md#0",
+              "application_notes.md#2"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n12",
+            "category": "no_evidence",
+            "hits": [
+              "lebenslauf_lena_hartmann_de.md#3",
+              "lena_hartmann_cv_en.md#1",
+              "project_fleetpulse_readme.md#1",
+              "lena_hartmann_cv_en.md#3",
+              "brag_doc_2025.md#1"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n13",
+            "category": "no_evidence",
+            "hits": [
+              "lena_hartmann_cv_en.md#3",
+              "certificates_and_training.md#1",
+              "project_berthplanner_readme.md#2",
+              "application_notes.md#2",
+              "application_notes.md#1"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n14",
+            "category": "no_evidence",
+            "hits": [
+              "application_notes.md#3",
+              "lena_hartmann_cv_en.md#2",
+              "arbeitszeugnis_hafenlogik_de.md#0",
+              "lebenslauf_lena_hartmann_de.md#1",
+              "certificates_and_training.md#0"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n15",
+            "category": "no_evidence",
+            "hits": [
+              "brag_doc_2025.md#1",
+              "lena_hartmann_cv_en.md#0",
+              "application_notes.md#4",
+              "project_berthplanner_readme.md#2",
+              "certificates_and_training.md#1"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "d01",
+            "category": "distractor",
+            "hits": [
+              "lena_hartmann_cv_en.md#1",
+              "project_fleetpulse_readme.md#1",
+              "lena_hartmann_cv_en.md#2",
+              "project_fleetpulse_readme.md#4",
+              "application_notes.md#4"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": false
+          },
+          {
+            "id": "d02",
+            "category": "distractor",
+            "hits": [
+              "certificates_and_training.md#2",
+              "brag_doc_2025.md#3",
+              "brag_doc_2025.md#2",
+              "lebenslauf_lena_hartmann_de.md#3",
+              "project_berthplanner_readme.md#3"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": false
+          },
+          {
+            "id": "d03",
+            "category": "distractor",
+            "hits": [
+              "project_fleetpulse_readme.md#4",
+              "lena_hartmann_cv_en.md#1",
+              "lena_hartmann_cv_en.md#0",
+              "lena_hartmann_cv_en.md#2",
+              "project_fleetpulse_readme.md#1"
+            ],
+            "recall": 0.75,
+            "reciprocal_rank": 1.0,
+            "ndcg": 0.787702056960637,
+            "distractor_first": false
+          },
+          {
+            "id": "d04",
+            "category": "distractor",
+            "hits": [
+              "project_fleetpulse_readme.md#2",
+              "certificates_and_training.md#0",
+              "application_notes.md#1",
+              "lena_hartmann_cv_en.md#1",
+              "project_berthplanner_readme.md#0"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 0.9674679834891693,
+            "distractor_first": false
+          },
+          {
+            "id": "d05",
+            "category": "distractor",
+            "hits": [
+              "project_fleetpulse_readme.md#0",
+              "application_notes.md#1",
+              "application_notes.md#3",
+              "lena_hartmann_cv_en.md#2",
+              "brag_doc_2025.md#2"
+            ],
+            "recall": 0.3333333333333333,
+            "reciprocal_rank": 0.25,
+            "ndcg": 0.20210734650054757,
+            "distractor_first": true
+          },
+          {
+            "id": "d06",
+            "category": "distractor",
+            "hits": [
+              "certificates_and_training.md#2",
+              "lena_hartmann_cv_en.md#5",
+              "application_notes.md#2",
+              "project_fleetpulse_readme.md#4",
+              "project_berthplanner_readme.md#3"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 0.5,
+            "ndcg": 0.6309297535714575,
+            "distractor_first": false
+          },
+          {
+            "id": "d07",
+            "category": "distractor",
+            "hits": [
+              "lena_hartmann_cv_en.md#0",
+              "lena_hartmann_cv_en.md#3",
+              "lena_hartmann_cv_en.md#4",
+              "application_notes.md#1",
+              "lena_hartmann_cv_en.md#5"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": false
+          },
+          {
+            "id": "d08",
+            "category": "distractor",
+            "hits": [
+              "lena_hartmann_cv_en.md#2",
+              "application_notes.md#3",
+              "application_notes.md#1",
+              "lena_hartmann_cv_en.md#0",
+              "brag_doc_2025.md#1"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": false
+          },
+          {
+            "id": "m01",
+            "category": "mentioned_not_held",
+            "hits": [
+              "project_fleetpulse_readme.md#4",
+              "application_notes.md#4",
+              "application_notes.md#1",
+              "brag_doc_2025.md#3",
+              "lena_hartmann_cv_en.md#2"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "m02",
+            "category": "mentioned_not_held",
+            "hits": [
+              "project_fleetpulse_readme.md#4",
+              "brag_doc_2025.md#3",
+              "arbeitszeugnis_hafenlogik_de.md#3",
+              "lebenslauf_lena_hartmann_de.md#2",
+              "lena_hartmann_cv_en.md#4"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "m03",
+            "category": "mentioned_not_held",
+            "hits": [
+              "project_berthplanner_readme.md#3",
+              "lena_hartmann_cv_en.md#1",
+              "lebenslauf_lena_hartmann_de.md#0",
+              "lena_hartmann_cv_en.md#0",
+              "application_notes.md#2"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "m04",
+            "category": "mentioned_not_held",
+            "hits": [
+              "application_notes.md#1",
+              "lena_hartmann_cv_en.md#1",
+              "lena_hartmann_cv_en.md#5",
+              "project_fleetpulse_readme.md#3",
+              "project_fleetpulse_readme.md#0"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "m05",
+            "category": "mentioned_not_held",
+            "hits": [
+              "certificates_and_training.md#1",
+              "brag_doc_2025.md#2",
+              "project_berthplanner_readme.md#2",
+              "lebenslauf_lena_hartmann_de.md#3",
+              "lebenslauf_lena_hartmann_de.md#0"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "m06",
+            "category": "mentioned_not_held",
+            "hits": [
+              "application_notes.md#2",
+              "lena_hartmann_cv_en.md#0",
+              "lena_hartmann_cv_en.md#4",
+              "certificates_and_training.md#2",
+              "lena_hartmann_cv_en.md#3"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "m07",
+            "category": "mentioned_not_held",
+            "hits": [
+              "application_notes.md#1",
+              "project_fleetpulse_readme.md#3",
+              "project_berthplanner_readme.md#3",
+              "application_notes.md#2",
+              "brag_doc_2025.md#2"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "m08",
+            "category": "mentioned_not_held",
+            "hits": [
+              "lena_hartmann_cv_en.md#1",
+              "application_notes.md#1",
+              "project_berthplanner_readme.md#3",
+              "lena_hartmann_cv_en.md#3",
+              "certificates_and_training.md#0"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          }
+        ]
+      },
+      "semantic_floor": {
+        "name": "semantic_floor",
+        "label": "semantic only + floor",
+        "mode": "semantic",
+        "min_semantic_relevance": 0.15,
+        "min_lexical_coverage": 0.5,
+        "overall": {
+          "queries": 58,
+          "recall": 0.4261494252873563,
+          "mrr": 0.5258620689655172,
+          "ndcg": 0.44248917819669853
+        },
+        "by_category": {
+          "exact_token": {
+            "queries": 17,
+            "recall": 0.8627450980392156,
+            "mrr": 0.9117647058823529,
+            "ndcg": 0.8601520456524115
+          },
+          "paraphrase": {
+            "queries": 12,
+            "recall": 0.1111111111111111,
+            "mrr": 0.25,
+            "ndcg": 0.14129775929613944
+          },
+          "keyword_bag": {
+            "queries": 8,
+            "recall": 0.45416666666666666,
+            "mrr": 0.75,
+            "ndcg": 0.5209809928342695
+          },
+          "cross_language": {
+            "queries": 13,
+            "recall": 0.0,
+            "mrr": 0.0,
+            "ndcg": 0.0
+          },
+          "distractor": {
+            "queries": 8,
+            "recall": 0.6354166666666666,
+            "mrr": 0.75,
+            "ndcg": 0.647295813136211
+          }
+        },
+        "no_hit": {
+          "no_evidence": {
+            "queries": 15,
+            "false_positives": 3,
+            "false_positive_rate": 0.2,
+            "mean_hits": 0.3333333333333333
+          },
+          "mentioned_not_held": {
+            "queries": 8,
+            "false_positives": 6,
+            "false_positive_rate": 0.75,
+            "mean_hits": 0.875
+          }
+        },
+        "distractor_queries": 12,
+        "distractor_first_rate": 0.08333333333333333,
+        "mean_latency_ms": 0.3923744733594818,
+        "outcomes": [
+          {
+            "id": "x01",
+            "category": "exact_token",
+            "hits": [
+              "lena_hartmann_cv_en.md#1",
+              "lena_hartmann_cv_en.md#3",
+              "project_fleetpulse_readme.md#1"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "x02",
+            "category": "exact_token",
+            "hits": [
+              "lena_hartmann_cv_en.md#1",
+              "lena_hartmann_cv_en.md#3",
+              "project_fleetpulse_readme.md#1",
+              "project_berthplanner_readme.md#3"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": false
+          },
+          {
+            "id": "x03",
+            "category": "exact_token",
+            "hits": [
+              "project_fleetpulse_readme.md#1",
+              "lena_hartmann_cv_en.md#1"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "x04",
+            "category": "exact_token",
+            "hits": [
+              "lena_hartmann_cv_en.md#4",
+              "lena_hartmann_cv_en.md#1"
+            ],
+            "recall": 0.6666666666666666,
+            "reciprocal_rank": 1.0,
+            "ndcg": 0.7653606369886217,
+            "distractor_first": null
+          },
+          {
+            "id": "x05",
+            "category": "exact_token",
+            "hits": [
+              "lena_hartmann_cv_en.md#2",
+              "lena_hartmann_cv_en.md#1"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "x06",
+            "category": "exact_token",
+            "hits": [
+              "certificates_and_training.md#1",
+              "brag_doc_2025.md#2"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "x07",
+            "category": "exact_token",
+            "hits": [
+              "lena_hartmann_cv_en.md#2",
+              "certificates_and_training.md#1"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 0.5,
+            "ndcg": 0.6309297535714575,
+            "distractor_first": null
+          },
+          {
+            "id": "x08",
+            "category": "exact_token",
+            "hits": [
+              "certificates_and_training.md#0"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "x09",
+            "category": "exact_token",
+            "hits": [
+              "certificates_and_training.md#0"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "x10",
+            "category": "exact_token",
+            "hits": [
+              "application_notes.md#1"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "x11",
+            "category": "exact_token",
+            "hits": [
+              "application_notes.md#2"
+            ],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "x12",
+            "category": "exact_token",
+            "hits": [
+              "project_fleetpulse_readme.md#1"
+            ],
+            "recall": 0.5,
+            "reciprocal_rank": 1.0,
+            "ndcg": 0.6131471927654584,
+            "distractor_first": null
+          },
+          {
+            "id": "x13",
+            "category": "exact_token",
+            "hits": [
+              "certificates_and_training.md#2"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": false
+          },
+          {
+            "id": "x14",
+            "category": "exact_token",
+            "hits": [
+              "lena_hartmann_cv_en.md#5"
+            ],
+            "recall": 0.5,
+            "reciprocal_rank": 1.0,
+            "ndcg": 0.6131471927654584,
+            "distractor_first": false
+          },
+          {
+            "id": "x15",
+            "category": "exact_token",
+            "hits": [
+              "lebenslauf_lena_hartmann_de.md#2"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "x16",
+            "category": "exact_token",
+            "hits": [
+              "project_fleetpulse_readme.md#2",
+              "lebenslauf_lena_hartmann_de.md#0"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "x17",
+            "category": "exact_token",
+            "hits": [
+              "certificates_and_training.md#0",
+              "project_berthplanner_readme.md#0"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "p01",
+            "category": "paraphrase",
+            "hits": [],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "p02",
+            "category": "paraphrase",
+            "hits": [
+              "brag_doc_2025.md#0",
+              "project_fleetpulse_readme.md#0"
+            ],
+            "recall": 0.5,
+            "reciprocal_rank": 1.0,
+            "ndcg": 0.6131471927654584,
+            "distractor_first": null
+          },
+          {
+            "id": "p03",
+            "category": "paraphrase",
+            "hits": [],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "p04",
+            "category": "paraphrase",
+            "hits": [],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "p05",
+            "category": "paraphrase",
+            "hits": [
+              "lena_hartmann_cv_en.md#0"
+            ],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "p06",
+            "category": "paraphrase",
+            "hits": [],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "p07",
+            "category": "paraphrase",
+            "hits": [],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "p08",
+            "category": "paraphrase",
+            "hits": [],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "p09",
+            "category": "paraphrase",
+            "hits": [
+              "project_fleetpulse_readme.md#2",
+              "lena_hartmann_cv_en.md#0"
+            ],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "p10",
+            "category": "paraphrase",
+            "hits": [
+              "lena_hartmann_cv_en.md#5",
+              "certificates_and_training.md#2"
+            ],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "p11",
+            "category": "paraphrase",
+            "hits": [
+              "lena_hartmann_cv_en.md#4"
+            ],
+            "recall": 0.5,
+            "reciprocal_rank": 1.0,
+            "ndcg": 0.6131471927654584,
+            "distractor_first": null
+          },
+          {
+            "id": "p12",
+            "category": "paraphrase",
+            "hits": [
+              "project_fleetpulse_readme.md#2"
+            ],
+            "recall": 0.3333333333333333,
+            "reciprocal_rank": 1.0,
+            "ndcg": 0.46927872602275644,
+            "distractor_first": null
+          },
+          {
+            "id": "c01",
+            "category": "cross_language",
+            "hits": [],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "c02",
+            "category": "cross_language",
+            "hits": [],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "c03",
+            "category": "cross_language",
+            "hits": [],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "c04",
+            "category": "cross_language",
+            "hits": [],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "c05",
+            "category": "cross_language",
+            "hits": [
+              "lena_hartmann_cv_en.md#2"
+            ],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "c06",
+            "category": "cross_language",
+            "hits": [
+              "brag_doc_2025.md#3"
+            ],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "c07",
+            "category": "cross_language",
+            "hits": [],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "c08",
+            "category": "cross_language",
+            "hits": [],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "c09",
+            "category": "cross_language",
+            "hits": [],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "c10",
+            "category": "cross_language",
+            "hits": [],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "c11",
+            "category": "cross_language",
+            "hits": [],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "c12",
+            "category": "cross_language",
+            "hits": [],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "c13",
+            "category": "cross_language",
+            "hits": [],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "k01",
+            "category": "keyword_bag",
+            "hits": [
+              "project_fleetpulse_readme.md#2"
+            ],
+            "recall": 0.3333333333333333,
+            "reciprocal_rank": 1.0,
+            "ndcg": 0.46927872602275644,
+            "distractor_first": null
+          },
+          {
+            "id": "k02",
+            "category": "keyword_bag",
+            "hits": [
+              "lena_hartmann_cv_en.md#3",
+              "project_fleetpulse_readme.md#1",
+              "lena_hartmann_cv_en.md#1"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "k03",
+            "category": "keyword_bag",
+            "hits": [
+              "application_notes.md#1"
+            ],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "k04",
+            "category": "keyword_bag",
+            "hits": [
+              "certificates_and_training.md#1",
+              "brag_doc_2025.md#2",
+              "project_berthplanner_readme.md#2"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "k05",
+            "category": "keyword_bag",
+            "hits": [
+              "lena_hartmann_cv_en.md#2",
+              "lena_hartmann_cv_en.md#1",
+              "project_fleetpulse_readme.md#2"
+            ],
+            "recall": 0.5,
+            "reciprocal_rank": 1.0,
+            "ndcg": 0.6366824387328317,
+            "distractor_first": null
+          },
+          {
+            "id": "k06",
+            "category": "keyword_bag",
+            "hits": [
+              "project_fleetpulse_readme.md#2",
+              "certificates_and_training.md#0",
+              "lena_hartmann_cv_en.md#1"
+            ],
+            "recall": 0.6,
+            "reciprocal_rank": 1.0,
+            "ndcg": 0.7227265726449519,
+            "distractor_first": null
+          },
+          {
+            "id": "k07",
+            "category": "keyword_bag",
+            "hits": [],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "k08",
+            "category": "keyword_bag",
+            "hits": [
+              "project_fleetpulse_readme.md#4"
+            ],
+            "recall": 0.2,
+            "reciprocal_rank": 1.0,
+            "ndcg": 0.3391602052736161,
+            "distractor_first": false
+          },
+          {
+            "id": "n01",
+            "category": "no_evidence",
+            "hits": [],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n02",
+            "category": "no_evidence",
+            "hits": [],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n03",
+            "category": "no_evidence",
+            "hits": [],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n04",
+            "category": "no_evidence",
+            "hits": [],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n05",
+            "category": "no_evidence",
+            "hits": [],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n06",
+            "category": "no_evidence",
+            "hits": [],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n07",
+            "category": "no_evidence",
+            "hits": [
+              "application_notes.md#1",
+              "lena_hartmann_cv_en.md#0",
+              "brag_doc_2025.md#1"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n08",
+            "category": "no_evidence",
+            "hits": [],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n09",
+            "category": "no_evidence",
+            "hits": [],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n10",
+            "category": "no_evidence",
+            "hits": [],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n11",
+            "category": "no_evidence",
+            "hits": [],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n12",
+            "category": "no_evidence",
+            "hits": [
+              "lebenslauf_lena_hartmann_de.md#3"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n13",
+            "category": "no_evidence",
+            "hits": [],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n14",
+            "category": "no_evidence",
+            "hits": [],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n15",
+            "category": "no_evidence",
+            "hits": [
+              "brag_doc_2025.md#1"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "d01",
+            "category": "distractor",
+            "hits": [
+              "lena_hartmann_cv_en.md#1",
+              "lena_hartmann_cv_en.md#2",
+              "project_fleetpulse_readme.md#4",
+              "project_fleetpulse_readme.md#1",
+              "application_notes.md#4"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 0.8772153153380493,
+            "distractor_first": false
+          },
+          {
+            "id": "d02",
+            "category": "distractor",
+            "hits": [
+              "certificates_and_training.md#2",
+              "brag_doc_2025.md#3"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": false
+          },
+          {
+            "id": "d03",
+            "category": "distractor",
+            "hits": [
+              "project_fleetpulse_readme.md#4",
+              "lena_hartmann_cv_en.md#1",
+              "project_fleetpulse_readme.md#1"
+            ],
+            "recall": 0.75,
+            "reciprocal_rank": 1.0,
+            "ndcg": 0.8318724637288826,
+            "distractor_first": false
+          },
+          {
+            "id": "d04",
+            "category": "distractor",
+            "hits": [
+              "project_fleetpulse_readme.md#2",
+              "project_berthplanner_readme.md#0"
+            ],
+            "recall": 0.3333333333333333,
+            "reciprocal_rank": 1.0,
+            "ndcg": 0.46927872602275644,
+            "distractor_first": false
+          },
+          {
+            "id": "d05",
+            "category": "distractor",
+            "hits": [
+              "project_fleetpulse_readme.md#0",
+              "application_notes.md#3",
+              "application_notes.md#1",
+              "project_fleetpulse_readme.md#4"
+            ],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": true
+          },
+          {
+            "id": "d06",
+            "category": "distractor",
+            "hits": [],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": false
+          },
+          {
+            "id": "d07",
+            "category": "distractor",
+            "hits": [
+              "lena_hartmann_cv_en.md#0",
+              "lena_hartmann_cv_en.md#3",
+              "lena_hartmann_cv_en.md#4",
+              "application_notes.md#1"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": false
+          },
+          {
+            "id": "d08",
+            "category": "distractor",
+            "hits": [
+              "lena_hartmann_cv_en.md#2"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": false
+          },
+          {
+            "id": "m01",
+            "category": "mentioned_not_held",
+            "hits": [
+              "project_fleetpulse_readme.md#4"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "m02",
+            "category": "mentioned_not_held",
+            "hits": [
+              "project_fleetpulse_readme.md#4"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "m03",
+            "category": "mentioned_not_held",
+            "hits": [
+              "project_berthplanner_readme.md#3"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "m04",
+            "category": "mentioned_not_held",
+            "hits": [],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "m05",
+            "category": "mentioned_not_held",
+            "hits": [
+              "certificates_and_training.md#1"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "m06",
+            "category": "mentioned_not_held",
+            "hits": [
+              "application_notes.md#2",
+              "lena_hartmann_cv_en.md#0"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "m07",
+            "category": "mentioned_not_held",
+            "hits": [
+              "project_fleetpulse_readme.md#3"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "m08",
+            "category": "mentioned_not_held",
+            "hits": [],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          }
+        ]
+      },
+      "hybrid_floor": {
+        "name": "hybrid_floor",
+        "label": "hybrid + floor",
+        "mode": "hybrid",
+        "min_semantic_relevance": 0.15,
+        "min_lexical_coverage": 0.5,
+        "overall": {
+          "queries": 58,
+          "recall": 0.4836206896551724,
+          "mrr": 0.5474137931034483,
+          "ndcg": 0.4938628274172657
+        },
+        "by_category": {
+          "exact_token": {
+            "queries": 17,
+            "recall": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "paraphrase": {
+            "queries": 12,
+            "recall": 0.1111111111111111,
+            "mrr": 0.20833333333333334,
+            "ndcg": 0.12686469137473183
+          },
+          "keyword_bag": {
+            "queries": 8,
+            "recall": 0.45416666666666666,
+            "mrr": 0.75,
+            "ndcg": 0.5209809928342695
+          },
+          "cross_language": {
+            "queries": 13,
+            "recall": 0.0,
+            "mrr": 0.0,
+            "ndcg": 0.0
+          },
+          "distractor": {
+            "queries": 8,
+            "recall": 0.7604166666666666,
+            "mrr": 0.78125,
+            "ndcg": 0.7442274688788089
+          }
+        },
+        "no_hit": {
+          "no_evidence": {
+            "queries": 15,
+            "false_positives": 3,
+            "false_positive_rate": 0.2,
+            "mean_hits": 0.3333333333333333
+          },
+          "mentioned_not_held": {
+            "queries": 8,
+            "false_positives": 7,
+            "false_positive_rate": 0.875,
+            "mean_hits": 1.25
+          }
+        },
+        "distractor_queries": 12,
+        "distractor_first_rate": 0.08333333333333333,
+        "mean_latency_ms": 0.903739800883664,
+        "outcomes": [
+          {
+            "id": "x01",
+            "category": "exact_token",
+            "hits": [
+              "lena_hartmann_cv_en.md#1",
+              "lena_hartmann_cv_en.md#3",
+              "project_fleetpulse_readme.md#1"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "x02",
+            "category": "exact_token",
+            "hits": [
+              "lena_hartmann_cv_en.md#1",
+              "project_fleetpulse_readme.md#1",
+              "lena_hartmann_cv_en.md#3",
+              "project_berthplanner_readme.md#3"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": false
+          },
+          {
+            "id": "x03",
+            "category": "exact_token",
+            "hits": [
+              "project_fleetpulse_readme.md#1",
+              "lena_hartmann_cv_en.md#1"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "x04",
+            "category": "exact_token",
+            "hits": [
+              "lena_hartmann_cv_en.md#4",
+              "lena_hartmann_cv_en.md#1",
+              "project_berthplanner_readme.md#1"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "x05",
+            "category": "exact_token",
+            "hits": [
+              "lena_hartmann_cv_en.md#2",
+              "lena_hartmann_cv_en.md#1"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "x06",
+            "category": "exact_token",
+            "hits": [
+              "certificates_and_training.md#1",
+              "brag_doc_2025.md#2"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "x07",
+            "category": "exact_token",
+            "hits": [
+              "certificates_and_training.md#1",
+              "lena_hartmann_cv_en.md#2",
+              "brag_doc_2025.md#2"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "x08",
+            "category": "exact_token",
+            "hits": [
+              "certificates_and_training.md#0"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "x09",
+            "category": "exact_token",
+            "hits": [
+              "certificates_and_training.md#0"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "x10",
+            "category": "exact_token",
+            "hits": [
+              "application_notes.md#1"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "x11",
+            "category": "exact_token",
+            "hits": [
+              "application_notes.md#1",
+              "application_notes.md#2"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "x12",
+            "category": "exact_token",
+            "hits": [
+              "project_fleetpulse_readme.md#1",
+              "lena_hartmann_cv_en.md#1"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "x13",
+            "category": "exact_token",
+            "hits": [
+              "certificates_and_training.md#2"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": false
+          },
+          {
+            "id": "x14",
+            "category": "exact_token",
+            "hits": [
+              "lena_hartmann_cv_en.md#5",
+              "certificates_and_training.md#2"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": false
+          },
+          {
+            "id": "x15",
+            "category": "exact_token",
+            "hits": [
+              "lebenslauf_lena_hartmann_de.md#2"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "x16",
+            "category": "exact_token",
+            "hits": [
+              "project_fleetpulse_readme.md#2",
+              "lebenslauf_lena_hartmann_de.md#0"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "x17",
+            "category": "exact_token",
+            "hits": [
+              "certificates_and_training.md#0",
+              "project_berthplanner_readme.md#0"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "p01",
+            "category": "paraphrase",
+            "hits": [],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "p02",
+            "category": "paraphrase",
+            "hits": [
+              "brag_doc_2025.md#0",
+              "project_fleetpulse_readme.md#0"
+            ],
+            "recall": 0.5,
+            "reciprocal_rank": 1.0,
+            "ndcg": 0.6131471927654584,
+            "distractor_first": null
+          },
+          {
+            "id": "p03",
+            "category": "paraphrase",
+            "hits": [],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "p04",
+            "category": "paraphrase",
+            "hits": [],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "p05",
+            "category": "paraphrase",
+            "hits": [
+              "lena_hartmann_cv_en.md#0"
+            ],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "p06",
+            "category": "paraphrase",
+            "hits": [],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "p07",
+            "category": "paraphrase",
+            "hits": [],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "p08",
+            "category": "paraphrase",
+            "hits": [],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "p09",
+            "category": "paraphrase",
+            "hits": [
+              "project_fleetpulse_readme.md#2",
+              "lena_hartmann_cv_en.md#0"
+            ],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "p10",
+            "category": "paraphrase",
+            "hits": [
+              "lena_hartmann_cv_en.md#5",
+              "certificates_and_training.md#2"
+            ],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "p11",
+            "category": "paraphrase",
+            "hits": [
+              "lena_hartmann_cv_en.md#4"
+            ],
+            "recall": 0.5,
+            "reciprocal_rank": 1.0,
+            "ndcg": 0.6131471927654584,
+            "distractor_first": null
+          },
+          {
+            "id": "p12",
+            "category": "paraphrase",
+            "hits": [
+              "project_fleetpulse_readme.md#4",
+              "project_fleetpulse_readme.md#2"
+            ],
+            "recall": 0.3333333333333333,
+            "reciprocal_rank": 0.5,
+            "ndcg": 0.2960819109658652,
+            "distractor_first": null
+          },
+          {
+            "id": "c01",
+            "category": "cross_language",
+            "hits": [],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "c02",
+            "category": "cross_language",
+            "hits": [],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "c03",
+            "category": "cross_language",
+            "hits": [],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "c04",
+            "category": "cross_language",
+            "hits": [],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "c05",
+            "category": "cross_language",
+            "hits": [
+              "lena_hartmann_cv_en.md#2"
+            ],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "c06",
+            "category": "cross_language",
+            "hits": [
+              "brag_doc_2025.md#3"
+            ],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "c07",
+            "category": "cross_language",
+            "hits": [],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "c08",
+            "category": "cross_language",
+            "hits": [],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "c09",
+            "category": "cross_language",
+            "hits": [],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "c10",
+            "category": "cross_language",
+            "hits": [],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "c11",
+            "category": "cross_language",
+            "hits": [],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "c12",
+            "category": "cross_language",
+            "hits": [],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "c13",
+            "category": "cross_language",
+            "hits": [],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "k01",
+            "category": "keyword_bag",
+            "hits": [
+              "project_fleetpulse_readme.md#2"
+            ],
+            "recall": 0.3333333333333333,
+            "reciprocal_rank": 1.0,
+            "ndcg": 0.46927872602275644,
+            "distractor_first": null
+          },
+          {
+            "id": "k02",
+            "category": "keyword_bag",
+            "hits": [
+              "lena_hartmann_cv_en.md#3",
+              "project_fleetpulse_readme.md#1",
+              "lena_hartmann_cv_en.md#1"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "k03",
+            "category": "keyword_bag",
+            "hits": [
+              "application_notes.md#1"
+            ],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "k04",
+            "category": "keyword_bag",
+            "hits": [
+              "certificates_and_training.md#1",
+              "brag_doc_2025.md#2",
+              "project_berthplanner_readme.md#2"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": null
+          },
+          {
+            "id": "k05",
+            "category": "keyword_bag",
+            "hits": [
+              "lena_hartmann_cv_en.md#2",
+              "lena_hartmann_cv_en.md#1",
+              "project_fleetpulse_readme.md#2"
+            ],
+            "recall": 0.5,
+            "reciprocal_rank": 1.0,
+            "ndcg": 0.6366824387328317,
+            "distractor_first": null
+          },
+          {
+            "id": "k06",
+            "category": "keyword_bag",
+            "hits": [
+              "project_fleetpulse_readme.md#2",
+              "certificates_and_training.md#0",
+              "lena_hartmann_cv_en.md#1"
+            ],
+            "recall": 0.6,
+            "reciprocal_rank": 1.0,
+            "ndcg": 0.7227265726449519,
+            "distractor_first": null
+          },
+          {
+            "id": "k07",
+            "category": "keyword_bag",
+            "hits": [],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": null
+          },
+          {
+            "id": "k08",
+            "category": "keyword_bag",
+            "hits": [
+              "project_fleetpulse_readme.md#4"
+            ],
+            "recall": 0.2,
+            "reciprocal_rank": 1.0,
+            "ndcg": 0.3391602052736161,
+            "distractor_first": false
+          },
+          {
+            "id": "n01",
+            "category": "no_evidence",
+            "hits": [],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n02",
+            "category": "no_evidence",
+            "hits": [],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n03",
+            "category": "no_evidence",
+            "hits": [],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n04",
+            "category": "no_evidence",
+            "hits": [],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n05",
+            "category": "no_evidence",
+            "hits": [],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n06",
+            "category": "no_evidence",
+            "hits": [],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n07",
+            "category": "no_evidence",
+            "hits": [
+              "application_notes.md#1",
+              "lena_hartmann_cv_en.md#0",
+              "brag_doc_2025.md#1"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n08",
+            "category": "no_evidence",
+            "hits": [],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n09",
+            "category": "no_evidence",
+            "hits": [],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n10",
+            "category": "no_evidence",
+            "hits": [],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n11",
+            "category": "no_evidence",
+            "hits": [],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n12",
+            "category": "no_evidence",
+            "hits": [
+              "lebenslauf_lena_hartmann_de.md#3"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n13",
+            "category": "no_evidence",
+            "hits": [],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n14",
+            "category": "no_evidence",
+            "hits": [],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "n15",
+            "category": "no_evidence",
+            "hits": [
+              "brag_doc_2025.md#1"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "d01",
+            "category": "distractor",
+            "hits": [
+              "lena_hartmann_cv_en.md#1",
+              "project_fleetpulse_readme.md#1",
+              "lena_hartmann_cv_en.md#2",
+              "project_fleetpulse_readme.md#4",
+              "application_notes.md#4"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": false
+          },
+          {
+            "id": "d02",
+            "category": "distractor",
+            "hits": [
+              "certificates_and_training.md#2",
+              "brag_doc_2025.md#3"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": false
+          },
+          {
+            "id": "d03",
+            "category": "distractor",
+            "hits": [
+              "project_fleetpulse_readme.md#4",
+              "lena_hartmann_cv_en.md#1",
+              "lena_hartmann_cv_en.md#0",
+              "project_fleetpulse_readme.md#1",
+              "lena_hartmann_cv_en.md#2"
+            ],
+            "recall": 0.75,
+            "reciprocal_rank": 1.0,
+            "ndcg": 0.8048099750039491,
+            "distractor_first": false
+          },
+          {
+            "id": "d04",
+            "category": "distractor",
+            "hits": [
+              "project_fleetpulse_readme.md#2",
+              "certificates_and_training.md#0",
+              "project_berthplanner_readme.md#0",
+              "application_notes.md#1",
+              "lena_hartmann_cv_en.md#1"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 0.9469024295259745,
+            "distractor_first": false
+          },
+          {
+            "id": "d05",
+            "category": "distractor",
+            "hits": [
+              "project_fleetpulse_readme.md#0",
+              "application_notes.md#1",
+              "application_notes.md#3",
+              "lena_hartmann_cv_en.md#2",
+              "brag_doc_2025.md#2"
+            ],
+            "recall": 0.3333333333333333,
+            "reciprocal_rank": 0.25,
+            "ndcg": 0.20210734650054757,
+            "distractor_first": true
+          },
+          {
+            "id": "d06",
+            "category": "distractor",
+            "hits": [],
+            "recall": 0.0,
+            "reciprocal_rank": 0.0,
+            "ndcg": 0.0,
+            "distractor_first": false
+          },
+          {
+            "id": "d07",
+            "category": "distractor",
+            "hits": [
+              "lena_hartmann_cv_en.md#0",
+              "lena_hartmann_cv_en.md#3",
+              "lena_hartmann_cv_en.md#4",
+              "application_notes.md#1"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": false
+          },
+          {
+            "id": "d08",
+            "category": "distractor",
+            "hits": [
+              "lena_hartmann_cv_en.md#2",
+              "application_notes.md#3",
+              "application_notes.md#1"
+            ],
+            "recall": 1.0,
+            "reciprocal_rank": 1.0,
+            "ndcg": 1.0,
+            "distractor_first": false
+          },
+          {
+            "id": "m01",
+            "category": "mentioned_not_held",
+            "hits": [
+              "project_fleetpulse_readme.md#4"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "m02",
+            "category": "mentioned_not_held",
+            "hits": [
+              "project_fleetpulse_readme.md#4"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "m03",
+            "category": "mentioned_not_held",
+            "hits": [
+              "project_berthplanner_readme.md#3"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "m04",
+            "category": "mentioned_not_held",
+            "hits": [
+              "application_notes.md#1",
+              "lena_hartmann_cv_en.md#1"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "m05",
+            "category": "mentioned_not_held",
+            "hits": [
+              "certificates_and_training.md#1"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "m06",
+            "category": "mentioned_not_held",
+            "hits": [
+              "application_notes.md#2",
+              "lena_hartmann_cv_en.md#0"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "m07",
+            "category": "mentioned_not_held",
+            "hits": [
+              "application_notes.md#1",
+              "project_fleetpulse_readme.md#3"
+            ],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          },
+          {
+            "id": "m08",
+            "category": "mentioned_not_held",
+            "hits": [],
+            "recall": null,
+            "reciprocal_rank": null,
+            "ndcg": null,
+            "distractor_first": null
+          }
+        ]
+      }
+    },
+    "semantic_relevance_of_evidence": {
+      "count": 71,
+      "min": 0.0117,
+      "median": 0.1932,
+      "max": 0.4208
+    },
+    "semantic_relevance_of_best_wrong_hit": {
+      "count": 23,
+      "min": 0.0241,
+      "median": 0.1321,
+      "max": 0.388
+    }
+  },
+  "artifact": "2026-12-02_1345_prompt-2026-12-01.2+81805038_retrieval-offline_mocked.json"
+}

@@ -407,7 +407,8 @@ def run_with_progress(
     with progress_status(title, steps=steps, done=done) as box:
         result = action(box)
         if not result.ok:
-            box.fail(result.message)
+            # The message plus which step stopped, what is saved and how to continue.
+            box.fail(getattr(result, "explanation", "") or result.message)
     return result
 
 

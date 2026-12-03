@@ -86,6 +86,24 @@ class RequirementMatch(BaseModel):
     evidence: list[Evidence]
     explanation: str
     honest_positioning: str | None
+    # Set in Python when a check lowered the model's status (app/agent/nodes/fit.py), e.g.
+    # "no_valid_evidence", "profile_does_not_show_it", "fewer_years_than_asked",
+    # "evidence_shares_no_words". None = the model's status stands. `claimed_status` is
+    # what the model said before the check.
+    grounding_rule: str | None = None
+    claimed_status: Literal["met", "partial", "missing"] | None = None
+
+
+class GapQuestion(BaseModel):
+    """A question to the user about a requirement their documents don't show.
+
+    Written in Python for every must-have that is not met: the app asks instead of
+    assuming. The user answers at the fit review ("add context") or leaves it as a gap.
+    """
+
+    requirement_id: str
+    status: Literal["partial", "missing"]
+    question: str
 
 
 class RedFlag(BaseModel):
@@ -104,6 +122,32 @@ class FitReport(BaseModel):
     red_flags: list[RedFlag]
     strengths_summary: str
     questions_to_ask_employer: list[str]
+    # Must-have requirements the documents don't (fully) show, as questions to the user.
+    gap_questions: list[GapQuestion] = Field(default_factory=list)
+
+
+DraftSectionName = Literal["cover_letter", "cv_bullets"]
+SupportLabel = Literal["supported", "partial", "unsupported", "not_checked"]
+CheckMethod = Literal["deterministic", "llm", "none"]
+
+
+class ClaimSupport(BaseModel):
+    """The verdict on one claim against the evidence it cites (app/agent/judge.py).
+
+    verdict:
+        supported: the cited evidence says the same thing or more.
+        partial: the evidence shows less than the claim says (a bigger number, a higher
+            role, an extra detail), or only part of it.
+        unsupported: the cited evidence doesn't show it (or nothing real was cited).
+        not_checked: the Python checks couldn't settle it and the AI fact check gave no
+            verdict (unavailable, capped, malformed). Never shown as supported.
+    """
+
+    verdict: SupportLabel
+    method: CheckMethod  # which check decided: Python rules, the LLM judge, or none
+    evidence_ids: list[str] = Field(default_factory=list)  # the ids it was checked against
+    rule: str = ""  # the rule that decided, e.g. "number_not_in_sources"
+    reason: str = ""  # one sentence for the user
 
 
 class Claim(BaseModel):
@@ -120,6 +164,9 @@ class Claim(BaseModel):
     user_decision: Literal["pending", "approved", "edited", "removed"] = "pending"
     # The cited evidence itself, so the claim check can show it next to the claim.
     evidence: list[Evidence] = Field(default_factory=list)
+    # The verdict on the claim against that evidence. None = a claim planned before
+    # verdicts existed (older checkpoints): only `supported` is known.
+    support: ClaimSupport | None = None
 
     @property
     def kept(self) -> bool:
@@ -282,9 +329,83 @@ class UnsupportedStatement(BaseModel):
 
 
 class GuardReport(BaseModel):
+    """The whole-draft fact check of earlier releases (kept for saved data and old tests).
+    The app now asks for `SupportVerdicts`, one verdict per statement."""
+
     unsupported: list[UnsupportedStatement] = Field(
         description="Statements about the candidate not backed by approved claims. Empty if none."
     )
+
+
+class SupportVerdict(BaseModel):
+    """The LLM judge's verdict on one statement (a claim or a sentence of a draft)."""
+
+    statement_id: str = Field(description="The id of the statement, exactly as given, e.g. 'S2'")
+    verdict: Literal["supported", "partial", "unsupported"] = Field(
+        description="supported: a source says the same or more. partial: the sources show "
+        "less than the statement says. unsupported: no source shows it."
+    )
+    source_ids: list[str] = Field(
+        description="Ids of the sources that back the statement. Empty if unsupported."
+    )
+    reason: str = Field(description="One short sentence")
+
+
+class SupportVerdicts(BaseModel):
+    """Structured output of the LLM judge: one verdict per statement it was asked about."""
+
+    verdicts: list[SupportVerdict]
+
+
+class StatementCheck(BaseModel):
+    """The fact check of one statement of a draft (a CV bullet or a letter sentence).
+
+    verdict:
+        supported / partial / unsupported: as in `ClaimSupport`, against the approved claims.
+        not_material: says nothing checkable about the candidate (greeting, motivation,
+            a sentence about the company).
+        not_checked: needs the AI fact check, which gave no verdict. Needs the user's review.
+    """
+
+    id: str  # "S1", "S2", … in the order of the draft
+    section: Literal["cv_bullets", "cover_letter"]
+    text: str
+    verdict: Literal["supported", "partial", "unsupported", "not_material", "not_checked"]
+    method: CheckMethod
+    claim_ids: list[str] = Field(default_factory=list)  # approved claims it maps to
+    evidence_ids: list[str] = Field(default_factory=list)  # the evidence behind those claims
+    rule: str = ""  # the rule that decided, e.g. "removed_claim", "name_not_in_sources"
+    reason: str = ""
+
+
+class FactCheckReport(BaseModel):
+    """The runtime judge's result for one draft: every statement with its verdict.
+
+    status:
+        passed: every statement about the candidate is backed by an approved claim.
+        issues: at least one statement is not (shown highlighted; rewritten once first).
+        needs_review: some statements could not be checked ("not fact-checked — needs your
+            review"). Never reported as passed.
+    judge: what happened to the selective LLM judge:
+        not_needed: the Python checks settled every statement.
+        used: it gave verdicts for the statements the Python checks couldn't settle.
+        unavailable: it was needed but gave no usable verdict (malformed answer, refusal).
+        capped: it was needed but the cap on fact-check requests was reached.
+    """
+
+    status: Literal["passed", "issues", "needs_review"]
+    judge: Literal["not_needed", "used", "unavailable", "capped"] = "not_needed"
+    judge_reason: str = ""  # e.g. "malformed_answer", "refused", "cap_reached"
+    statements: list[StatementCheck] = Field(default_factory=list)
+    checked_section: DraftSectionName | None = None  # set when only one section was new
+
+    @property
+    def unchecked(self) -> list[StatementCheck]:
+        return [s for s in self.statements if s.verdict == "not_checked"]
+
+    @property
+    def flagged(self) -> list[StatementCheck]:
+        return [s for s in self.statements if s.verdict in ("partial", "unsupported")]
 
 
 class CompanyBrief(BaseModel):
@@ -439,13 +560,40 @@ class HelpAnswer(BaseModel):
     sections: list[str] = Field(description="Headings of the guide sections used")
 
 
+# Every schema a prompt may be asked to fill through `invoke_structured`. A test checks that
+# each one can be enforced in strict JSON-schema mode (no defaults, nothing optional) and that
+# no call site uses a schema that is missing here.
+LLM_OUTPUT_SCHEMAS: list[type[BaseModel]] = [
+    JobPostingExtraction,
+    RequirementList,
+    SearchQueries,
+    GradeList,
+    FitAssessment,
+    ClaimPlan,
+    Drafts,
+    SupportVerdicts,
+    CompanyBrief,
+    SalaryExtraction,
+    SalaryExplanation,
+    TopicCheck,
+    StyleRuleProposal,
+    InterviewQuestion,
+    AnswerFeedback,
+    InterviewSummary,
+    HelpAnswer,
+]
+
+
 # ---------------------------------------------------------------- human-in-the-loop answers
+
+ReviewAction = Literal["continue", "stop", "add_context"]
+DraftSection = Literal["cover_letter", "cv_bullets"]
 
 
 class FitReviewDecision(BaseModel):
     """What the user chose on the fit card; the value passed to `Command(resume=...)`."""
 
-    action: Literal["continue", "stop", "add_context"]
+    action: ReviewAction
     text: str | None = None  # the extra context, for "add_context"
 
 
@@ -467,9 +615,73 @@ class DraftReviewDecision(BaseModel):
     """The resume value for the draft review: accept (maybe with edits) or regenerate a section."""
 
     action: Literal["accept", "regenerate"]
-    section: Literal["cover_letter", "cv_bullets"] | None = None  # for "regenerate"
+    section: DraftSection | None = None  # for "regenerate"
     instruction: str | None = None  # e.g. "shorter, mention the remote setup"
     edited: Drafts | None = None  # the drafts as the user edited them in the UI
+
+
+# ---------------------------------------------------------------- typed state fields
+# Small domain types for graph state that used to be loose dicts and strings. Checkpoints
+# written before they existed hold the old shapes ({"section": …}, {"key": …, "rule": …},
+# any string), so every reader goes through an `as_*` function below, which accepts both.
+
+
+class RegenerateRequest(BaseModel):
+    """The user's "regenerate this section" request, kept in state while it is carried out."""
+
+    section: DraftSection = "cover_letter"
+    instruction: str = ""  # e.g. "shorter, mention the remote setup"; "" = no instruction
+
+
+class LearnedRuleRef(BaseModel):
+    """A style rule a run learned: the wording shown to the user and the key that undoes it."""
+
+    key: str
+    rule: str
+
+
+def as_regenerate(value: object) -> RegenerateRequest | None:
+    """Read `regenerate` from graph state: the model, an old-style dict, or nothing.
+
+    Example: {"section": "cv_bullets", "instruction": "shorter"} → RegenerateRequest(...).
+    An old dict with an unknown section regenerates the cover letter, as the old code did;
+    an empty dict means "no request", as it did when the old code tested it for truth.
+    """
+    if value is None or isinstance(value, RegenerateRequest):
+        return value
+    if isinstance(value, dict):
+        if not value:
+            return None
+        section = value.get("section")
+        return RegenerateRequest(
+            section=section if section in ("cover_letter", "cv_bullets") else "cover_letter",
+            instruction=str(value.get("instruction") or ""),
+        )
+    return None
+
+
+def as_learned_rule(value: object) -> LearnedRuleRef | None:
+    """Read one learned rule: the model or an old-style {"key": …, "rule": …} dict.
+
+    Returns None for anything without a key (nothing could undo it, so it isn't shown).
+    """
+    if isinstance(value, LearnedRuleRef):
+        return value
+    if isinstance(value, dict) and value.get("key"):
+        return LearnedRuleRef(key=str(value["key"]), rule=str(value.get("rule") or ""))
+    return None
+
+
+def as_learned_rules(values: object) -> list[LearnedRuleRef]:
+    """Read `learned_rules` from graph state, whatever version of the app wrote it."""
+    if not isinstance(values, list | tuple):
+        return []
+    return [rule for rule in map(as_learned_rule, values) if rule is not None]
+
+
+def as_review_action(value: object) -> ReviewAction | None:
+    """Read `review_action` from graph state; an unknown value counts as "not decided"."""
+    return value if value in ("continue", "stop", "add_context") else None
 
 
 # ---------------------------------------------------------------- graph state
@@ -493,13 +705,27 @@ class ApplicationState(TypedDict, total=False):
     drafts: Drafts | None  # the latest AI-written drafts
     user_edits: Drafts | None  # the drafts as the user accepted them (with their edits)
     new_facts: list[str]  # claims the user vouched for, saved to memory at this claim check
-    learned_rules: list[dict]  # [{"key": ..., "rule": ...}] style rules learned at acceptance
+    # Style rules learned at acceptance. Read with `as_learned_rules` (old checkpoints: dicts).
+    learned_rules: list[LearnedRuleRef]
     guard_issues: list[UnsupportedStatement]  # statements the output guard couldn't back up
+    # "checked" = the LLM fact-check ran; "unavailable" = it could not (malformed answer,
+    # refusal, cap reached): only the Python checks ran and the user must review the draft.
+    guard_status: Literal["checked", "unavailable"]
+    # The runtime judge's full result for the current draft: one verdict per statement, with
+    # the claims and evidence it was checked against. Missing in older checkpoints.
+    fact_check: FactCheckReport | None
+    # True if a document search of this run fell back to exact words because the embedding
+    # search failed: the evidence may be incomplete (app/rag/retriever.py).
+    evidence_degraded: bool
+    # "skipped" = learning from the user's edits failed (the drafts were still saved).
+    learning_status: Literal["ok", "skipped"]
     draft_attempts: int  # drafts written since the last claim check or regenerate request
-    regenerate: dict | None  # {"section": ..., "instruction": ...} while regenerating
+    # Set while one section is regenerated. Read with `as_regenerate` (old checkpoints: dict).
+    regenerate: RegenerateRequest | None
     extra_context: str | None  # notes the user added at fit review ("I also used Airflow")
     rag_iterations: int  # how many times queries were rewritten (max 2)
-    review_action: str | None  # the user's choice at fit review
+    # The user's choice at fit review. Read with `as_review_action`.
+    review_action: ReviewAction | None
     # `operator.add` is a reducer: when a node returns {"warnings": [...]}, LangGraph appends to
     # the list instead of replacing it, so warnings from different nodes are all kept.
     warnings: Annotated[list[str], operator.add]  # shown to the user, e.g. "possible injection"
@@ -549,14 +775,20 @@ class InterviewState(TypedDict, total=False):
 # Types the checkpointer may turn back into Python objects when it loads a saved state.
 # Anything else in a checkpoint is refused (see application_graph.make_checkpointer).
 CHECKPOINT_TYPES: list[type] = [
+    RegenerateRequest,
+    LearnedRuleRef,
     LanguageRequirement,
     JobPosting,
     Requirement,
     Evidence,
     RequirementMatch,
     RedFlag,
+    GapQuestion,
     FitReport,
+    ClaimSupport,
     Claim,
+    StatementCheck,
+    FactCheckReport,
     CoverLetter,
     Drafts,
     UnsupportedStatement,

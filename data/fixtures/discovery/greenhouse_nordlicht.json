@@ -1,0 +1,168 @@
+{
+  "jobs": [
+    {
+      "absolute_url": "https://careers.nordlicht-mobility.example/jobs/4000101",
+      "internal_job_id": 3999101,
+      "location": {
+        "name": "Berlin, Germany"
+      },
+      "metadata": null,
+      "id": 4000101,
+      "updated_at": "2026-11-28T10:00:00+01:00",
+      "requisition_id": "NM-101",
+      "title": "Senior Android Engineer",
+      "company_name": "Nordlicht Mobility",
+      "first_published": "2026-11-25T09:00:00+01:00",
+      "language": "en",
+      "application_deadline": null,
+      "content": "&lt;h2&gt;About the role&lt;/h2&gt;&lt;p&gt;You will build and shape our Android app for shared e-bikes together with a team of six engineers. We write everything in &lt;strong&gt;Kotlin&lt;/strong&gt; and have moved most of our screens to &lt;strong&gt;Jetpack Compose&lt;/strong&gt;.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;You have shipped Android apps that people use every day&lt;/li&gt;&lt;li&gt;You care about tests and about the people who will read your code&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;We offer flexible hours and a budget for your own learning.&lt;/p&gt;",
+      "departments": [
+        {
+          "id": 1,
+          "name": "Engineering",
+          "child_ids": [],
+          "parent_id": null
+        }
+      ],
+      "offices": [
+        {
+          "id": 2,
+          "name": "Berlin",
+          "location": null
+        }
+      ]
+    },
+    {
+      "absolute_url": "https://careers.nordlicht-mobility.example/jobs/4000102",
+      "internal_job_id": 3999102,
+      "location": {
+        "name": "Hamburg, Germany"
+      },
+      "metadata": null,
+      "id": 4000102,
+      "updated_at": "2026-11-28T10:00:00+01:00",
+      "requisition_id": "NM-102",
+      "title": "Senior Android Engineer",
+      "company_name": "Nordlicht Mobility",
+      "first_published": "2026-11-25T09:00:00+01:00",
+      "language": "en",
+      "application_deadline": null,
+      "content": "&lt;h2&gt;About the role&lt;/h2&gt;&lt;p&gt;You will build and shape our Android app for shared e-bikes together with a team of six engineers. We write everything in &lt;strong&gt;Kotlin&lt;/strong&gt; and have moved most of our screens to &lt;strong&gt;Jetpack Compose&lt;/strong&gt;.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;You have shipped Android apps that people use every day&lt;/li&gt;&lt;li&gt;You care about tests and about the people who will read your code&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;We offer flexible hours and a budget for your own learning.&lt;/p&gt;",
+      "departments": [
+        {
+          "id": 1,
+          "name": "Engineering",
+          "child_ids": [],
+          "parent_id": null
+        }
+      ],
+      "offices": [
+        {
+          "id": 2,
+          "name": "Hamburg",
+          "location": null
+        }
+      ]
+    },
+    {
+      "absolute_url": "https://careers.nordlicht-mobility.example/jobs/4000103",
+      "internal_job_id": 3999103,
+      "location": {
+        "name": "Remote, Germany"
+      },
+      "metadata": null,
+      "id": 4000103,
+      "updated_at": "2026-11-28T10:00:00+01:00",
+      "requisition_id": "NM-103",
+      "title": "Staff Backend Engineer",
+      "company_name": "Nordlicht Mobility",
+      "first_published": "2026-11-25T09:00:00+01:00",
+      "language": "en",
+      "application_deadline": null,
+      "content": "&lt;p&gt;You design our Kotlin services on the JVM.&lt;/p&gt;",
+      "departments": [
+        {
+          "id": 1,
+          "name": "Engineering",
+          "child_ids": [],
+          "parent_id": null
+        }
+      ],
+      "offices": [
+        {
+          "id": 2,
+          "name": "Remote",
+          "location": null
+        }
+      ]
+    },
+    {
+      "absolute_url": "https://careers.nordlicht-mobility.example/jobs/4000104",
+      "internal_job_id": 3999104,
+      "location": {
+        "name": "Berlin, Germany"
+      },
+      "metadata": null,
+      "id": 4000104,
+      "updated_at": "2026-11-28T10:00:00+01:00",
+      "requisition_id": "NM-104",
+      "title": "Android Engineer",
+      "company_name": "Nordlicht Mobility",
+      "first_published": "",
+      "language": null,
+      "application_deadline": null,
+      "content": "&lt;h2&gt;About the role&lt;/h2&gt;&lt;p&gt;You will build and shape our Android app for shared e-bikes together with a team of six engineers. We write everything in &lt;strong&gt;Kotlin&lt;/strong&gt; and have moved most of our screens to &lt;strong&gt;Jetpack Compose&lt;/strong&gt;.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;You have shipped Android apps that people use every day&lt;/li&gt;&lt;li&gt;You care about tests and about the people who will read your code&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;We offer flexible hours and a budget for your own learning.&lt;/p&gt;",
+      "departments": [
+        {
+          "id": 1,
+          "name": "Engineering",
+          "child_ids": [],
+          "parent_id": null
+        }
+      ],
+      "offices": [
+        {
+          "id": 2,
+          "name": "Berlin",
+          "location": null
+        }
+      ]
+    },
+    {
+      "absolute_url": "http://careers.nordlicht-mobility.example/jobs/4000105",
+      "internal_job_id": 3999105,
+      "location": {
+        "name": "Berlin, Germany"
+      },
+      "metadata": null,
+      "id": 4000105,
+      "updated_at": "2026-11-28T10:00:00+01:00",
+      "requisition_id": "NM-105",
+      "title": "People Partner",
+      "company_name": "Nordlicht Mobility",
+      "first_published": "2026-11-25T09:00:00+01:00",
+      "language": "en",
+      "application_deadline": null,
+      "content": "&lt;p&gt;You support our teams in Berlin and Hamburg.&lt;/p&gt;",
+      "departments": [
+        {
+          "id": 1,
+          "name": "People",
+          "child_ids": [],
+          "parent_id": null
+        }
+      ],
+      "offices": [
+        {
+          "id": 2,
+          "name": "Berlin",
+          "location": null
+        }
+      ]
+    }
+  ],
+  "meta": {
+    "total": 5,
+    "note": "SYNTHETIC FIXTURE: invented companies and jobs, not provider data."
+  }
+}
