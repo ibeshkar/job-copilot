@@ -3,7 +3,7 @@
 # Why: these facts must survive restarts and be shared by every job and chat. The checkpointer
 #      only remembers one conversation (thread); the Store remembers the user across all of them.
 # Used by: app/services/onboarding.py, app/services/my_data.py (Memory page: edit, delete,
-#          delete all), app/main.py, the graphs (style rules, facts),
+#          delete all), the API, the graphs (style rules, facts),
 #          app/services/company.py (research cache),
 #          the copilot's system prompt and the Memory page.
 

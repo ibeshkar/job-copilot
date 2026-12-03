@@ -10,7 +10,6 @@
 .pytest_cache
 .ruff_cache
 .deepeval
-.streamlit
 
 # The owner's real database, knowledge base and logs never go into an image.
 data/runtime

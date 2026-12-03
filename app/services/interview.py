@@ -2,13 +2,13 @@
 #       (requirements, gaps, company research), start it, send answers, end it early, retry a
 #       step that broke off, read where it stands, and list past interviews.
 # Why: the same interrupt pattern as the application workflow (docs/ARCHITECTURE.md §4): the page
-#      reads the saved state on every rerun, so a refresh shows the same question again. Runs
+#      reads the saved state on every request, so a refresh shows the same question again. Runs
 #      are logged as the "interview" action for cost tracking and LangSmith.
 #      Every function that reads, runs, deletes or rates an interview checks first that the
 #      job is the current user's (`_require_job`). The interview's saved state is found by a
 #      thread id built from the job id alone, so without this check the only thing between
 #      one user and another user's interview would be the checkpointer's guard.
-# Used by: app/ui/pages/2_job_workspace.py, tests/test_interview.py.
+# Used by: app/api/routers/interview.py, app/services/interview_sessions.py, tests.
 
 import json
 from dataclasses import dataclass, field

@@ -3,7 +3,7 @@
 # Why: an easy, cheap way to explain the app inside the app. The guide is small (a few thousand
 #      tokens), so it goes into the prompt whole instead of through RAG: one LLM call, no
 #      chunking, and the model always sees the full context. Logged as the "help_bot" action.
-# Used by: app/ui/pages/5_help.py, tests/test_help.py.
+# Used by: app/api/routers/help.py, tests/test_help.py.
 
 from dataclasses import dataclass
 from functools import lru_cache

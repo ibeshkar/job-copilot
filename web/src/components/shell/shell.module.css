@@ -158,3 +158,42 @@
   padding: var(--mantine-spacing-lg);
   color: var(--jc-color-text-muted);
 }
+
+/* The AI key banner: an amber note above the page, never in the way of its content. */
+.keyBanner {
+  display: grid;
+  grid-template-columns: 1.25rem minmax(0, 1fr);
+  gap: var(--mantine-spacing-sm);
+  align-items: start;
+  margin-bottom: var(--mantine-spacing-md);
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+  border-inline-start: 3px solid var(--jc-tone-amber-fg);
+  border-radius: 0 var(--mantine-radius-sm) var(--mantine-radius-sm) 0;
+  background: var(--jc-tone-amber-bg);
+  color: var(--jc-tone-amber-fg);
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.5;
+}
+
+.keyBannerIcon {
+  margin-top: 2px;
+}
+
+.keyBannerBody {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.keyBannerBody p {
+  margin: 0;
+}
+
+.keyBannerTitle {
+  font-weight: 700;
+}
+
+.keyBannerBody a {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+}

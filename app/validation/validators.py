@@ -4,7 +4,7 @@
 # Why: one set of rules for every page, the copilot and the storage layer, so the same input is
 #      never accepted in one place and rejected in another. The Pydantic models in
 #      app/validation/models.py are built from these; pages and services use the models.
-# Used by: app/validation/models.py, app/guards/input_guard.py, app/ui/components.py (phone
+# Used by: app/validation/models.py, app/guards/input_guard.py, the services (phone
 #          display), app/services/export.py, tests/test_validation.py.
 
 import re

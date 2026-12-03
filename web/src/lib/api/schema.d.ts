@@ -6376,8 +6376,6 @@ export interface components {
       max_tokens: number;
       /** Model */
       model: string;
-      /** Overridden */
-      overridden: boolean;
       /** Temperature */
       temperature: number;
     };

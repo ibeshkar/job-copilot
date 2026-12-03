@@ -4,7 +4,7 @@
 # Why: fit analysis compares a job with the user's profile and documents, so without them it
 #      can only fail. The Board, the "Add a job" dialog, the application graph's input guard and
 #      the copilot chat all ask the same question; one function keeps their answers identical.
-# Used by: app/ui/pages/1_board.py, app/ui/pages/3_copilot_chat.py, app/ui/components.py,
+# Used by: app/api/routers/profile.py, app/services/workspace.py, app/tools/experience.py,
 #          app/agent/nodes/ingest.py (input_guard), tests/test_readiness.py.
 
 from dataclasses import dataclass

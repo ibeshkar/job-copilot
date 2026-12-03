@@ -228,8 +228,7 @@ function HelpBot({ info }: { info: HelpInfo }) {
         {info.history_turns > 0
           ? `, taking your last ${info.history_turns} questions into account`
           : ""}
-        . The guide was written for the earlier version of the app, so a page or button may be named
-        differently here. The conversation is kept in this browser, not on the server.
+        . The conversation is kept in this browser, not on the server.
       </Text>
     </div>
   );

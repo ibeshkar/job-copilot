@@ -19,7 +19,23 @@ vi.mock("next/navigation", () => ({
 
 const OTHER_ID = "chat-ffffffffffff";
 
-function serve() {
+function onboarding(overrides: Record<string, unknown> = {}) {
+  return {
+    is_ready: false,
+    has_profile: false,
+    has_documents: false,
+    has_preferences: false,
+    document_count: 0,
+    chunk_count: 0,
+    demo_available: true,
+    message: "",
+    next_step: "profile",
+    steps: [],
+    ...overrides,
+  };
+}
+
+function serve(setup: Record<string, unknown> | null = null) {
   let threads = [
     {
       id: THREAD_ID,
@@ -32,6 +48,10 @@ function serve() {
     "GET /api/v1/chat/config": () => ({ starter_prompts: [], min_chars: 2, max_chars: 4000 }),
     "GET /api/v1/settings/tools": () => [],
     "GET /api/v1/chat/threads": () => threads,
+    "GET /api/v1/profile/onboarding": () => {
+      if (setup === null) throw apiError(404);
+      return setup;
+    },
     "GET /api/v1/chat/threads/{thread_id}": (call) => {
       const id = String(call.params?.path?.thread_id);
       const found = threads.find((thread) => thread.id === id);
@@ -122,5 +142,38 @@ describe("ChatView", () => {
     renderSignedIn(<ChatView />);
     expect(await screen.findByRole("heading", { level: 2, name: "New chat" })).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "Message to the copilot" })).toBeEnabled();
+  });
+
+  it("before setup, says the copilot doesn't know the user yet and links to the setup", async () => {
+    serve(onboarding());
+    renderSignedIn(<ChatView />);
+    const notice = await screen.findByTestId("chat-setup-notice");
+    expect(notice).toHaveTextContent("I don't know your profile or experience yet");
+    expect(within(notice).getByRole("link", { name: "Get started" })).toHaveAttribute(
+      "href",
+      "/welcome?step=profile",
+    );
+    // A note, not a gate: the chat can still be used.
+    expect(screen.getByRole("textbox", { name: "Message to the copilot" })).toBeEnabled();
+  });
+
+  it("points to the missing step once the profile is there", async () => {
+    serve(onboarding({ has_profile: true, next_step: "documents" }));
+    renderSignedIn(<ChatView />);
+    const notice = await screen.findByTestId("chat-setup-notice");
+    expect(within(notice).getByRole("link", { name: "Continue setup" })).toHaveAttribute(
+      "href",
+      "/welcome?step=documents",
+    );
+  });
+
+  it("says nothing once the setup is complete", async () => {
+    const calls = serve(onboarding({ is_ready: true, has_profile: true, has_documents: true }));
+    renderSignedIn(<ChatView />);
+    await waitFor(() =>
+      expect(callsTo(calls, "GET", "/api/v1/profile/onboarding")).toHaveLength(1),
+    );
+    await screen.findByRole("heading", { level: 2, name: "New chat" });
+    expect(screen.queryByTestId("chat-setup-notice")).not.toBeInTheDocument();
   });
 });

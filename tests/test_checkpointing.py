@@ -46,7 +46,7 @@ from app.db.models import ChatThread
 from app.identity import LOCAL_USER, UserContext, set_strict_identity, use_user
 from app.memory import store
 from app.memory.store import Profile
-from app.services import applications, copilot, interview
+from app.services import applications, copilot, interview, workspace_views
 from app.utils.errors import NotFoundError
 from tests.checkpoint_writer import STEPS, Count, counter_graph, thread, write_runs
 from tests.conftest import clear_app_caches
@@ -181,6 +181,7 @@ def test_all_three_graphs_share_one_checkpointer(app_db, monkeypatch) -> None:
 
 def test_get_checkpointer_is_one_object_per_file_even_when_threads_race(tmp_path) -> None:
     start = threading.Barrier(8)
+    already_open = len(checkpoint._open)  # an earlier test may have left one open
 
     def get(_index: int) -> GuardedSqliteSaver:
         start.wait()
@@ -190,7 +191,8 @@ def test_get_checkpointer_is_one_object_per_file_even_when_threads_race(tmp_path
         savers = list(pool.map(get, range(8)))
 
     assert all(saver is savers[0] for saver in savers)
-    assert len(checkpoint._open) == 1  # the losers of the race closed their connection
+    # The losers of the race closed their connection: one new connection stays open.
+    assert len(checkpoint._open) == already_open + 1
     assert get_checkpointer(tmp_path / "other.db") is not savers[0]
     # The same file through another spelling of its path is still the same checkpointer.
     assert get_checkpointer(tmp_path / "sub" / ".." / "checkpoints.db") is savers[0]
@@ -658,7 +660,7 @@ def test_a_second_user_cannot_read_or_resume_another_users_job_workflow(guarded_
         resumed = applications.submit_fit_review(job_id, "continue")
         retried = applications.retry_analysis(job_id)
         assert applications.get_job_summary(job_id) is None
-        assert applications.list_board()["saved"] == []
+        assert workspace_views.list_cards("saved") == []
     assert not resumed.ok and not retried.ok
 
     with use_user(ALICE):

@@ -44,7 +44,7 @@ def connect_sqlite(db_path: Path | str, *, autocommit: bool = False) -> sqlite3.
     """Open a SQLite file the way the app's long-lived connections need it.
 
     - `check_same_thread=False`: the connection is used from several threads (web server
-      workers, background runs, Streamlit). That is safe only because every user of the
+      workers, background runs). That is safe only because every user of the
       connection serialises access with a lock (`SqliteSaver.lock`, `SqliteStore.lock`).
     - `busy_timeout`: a writer waits up to BUSY_TIMEOUT_MS for a lock held by another
       connection or process, then fails with "database is locked" instead of hanging.

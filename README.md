@@ -4,10 +4,10 @@ A web app that helps a job seeker find roles, judge honestly whether they fit, p
 evidence from their own documents, tailor a CV and an application without inventing
 experience, and see what happened after applying.
 
-*Turing College · AI Engineering project. Next.js web app + FastAPI + LangGraph. The earlier
-Streamlit app is kept as a behavioural reference (section 11).*
+*Turing College · AI Engineering project. Next.js web app + FastAPI + LangGraph. It replaced
+an earlier Streamlit app, which has been removed (section 11).*
 
-![The fit card: a score from 0 to 100 and every requirement with the evidence from your own documents](docs/assets/fit_good.png)
+![The fit card: a score from 0 to 100 and every requirement with the evidence from your own documents](docs/assets/fit-review.png)
 
 ---
 
@@ -216,8 +216,12 @@ guards, not model quality):
 | Evaluation | Dataset | Result | Artifact |
 |---|---|---|---|
 | Retrieval, hybrid vs semantic-only baseline (hashed-word stand-in embeddings) | 81 queries, 36 chunks, 8 synthetic documents | recall@5 0.62 vs 0.61, MRR 0.59 vs 0.58; exact skill names 1.00 / 1.00 vs 1.00 / 0.94 | `evals/results/2026-12-02_1345_…_retrieval-offline_mocked.json` |
-| Workflow eval set: the real graph, services, judge and approval checks with a scripted model | 19 labelled cases: success, unsupported claims, missing evidence, irrelevant retrieval, invalid output, judge unavailable, budget and judge caps, interrupted approval, provider outage / rate limit / deadline, degraded search | 19 / 19 pass; claim support precision and recall 1.0 (44 claims); 1 / 1 unsupported sentence flagged, 0 false alarms; 0 invalid answers accepted (6 invalid scripted on purpose); approval enforced 12 / 12; 178 model calls, $0 | `evals/results/2026-12-02_1415_…_workflow-offline_mocked.json` |
+| Workflow eval set: the real graph, services, judge and approval checks with a scripted model | 19 labelled cases: success, unsupported claims, missing evidence, irrelevant retrieval, invalid output, judge unavailable, budget and judge caps, interrupted approval, provider outage / rate limit / deadline, degraded search | 19 / 19 pass; claim support precision and recall 1.0 (44 claims); 1 / 1 unsupported sentence flagged, 0 false alarms; 0 invalid answers accepted (6 invalid scripted on purpose); approval enforced 12 / 12; 178 model calls, $0 | `evals/results/2026-12-03_1054_…_workflow-offline_mocked.json` |
 | Runtime judge, rule-based part vs the engineer's own labels | 66 labelled statements (52 dev, 14 held out) | settles 47, agrees on 39 (0.83, κ 0.73); held out 9 / 10 (0.90, κ 0.83); never calls an unbacked statement supported; 19 left to the model judge, which is **not calibrated** | `evals/results/2026-12-02_1404_…_judge-calibration_deterministic.json` |
+
+The workflow set ran on prompt release `2026-12-03.1`. The retrieval and judge-calibration
+artifacts are from release `2026-12-01.2`; `2026-12-03.1` changed only the copilot's system
+prompt (where to switch a tool on), which neither of them uses.
 
 One finding from the workflow set changed the product: when the relevance grader wrongly
 accepted unrelated chunks, a fit scored 100. Now a "met" requirement whose evidence shares no
@@ -239,7 +243,7 @@ judge `openai/gpt-4.1-mini`, via OpenRouter):
 The extraction row comes from `evals/results/2026-10-29_1238_prompt-2026-10-29.9_extraction.json`
 (raw output kept). The other rows were transcribed from that day's report; their raw output
 was not kept (`…_1218_…_transcribed.json`). **The prompts shipped now (release
-`2026-12-01.2`) have not been measured against a real model**: run
+`2026-12-03.1`) have not been measured against a real model**: run
 `uv run python evals/run_evals.py` (about 6 cents) to do so.
 
 ## 9. Deployment
@@ -270,10 +274,15 @@ is the owner's decision and was not done.
 
 ## 11. The earlier Streamlit app
 
-`uv run streamlit run app/main.py` still starts the original single-user app on the same
-backend and data. It is kept as a behavioural reference for the migration; the web app does
-not need it running. How each Streamlit screen maps to a web page, an API operation and a
-test: [`docs/MIGRATION.md`](docs/MIGRATION.md).
+The first version of this project was a single-user Streamlit app. It served as the
+behavioural reference for the migration and was removed on 2026-12-03, after a screen-by-screen
+check that the web app covers it. How each Streamlit screen maps to a web page, an API
+operation and a test, and the few details deliberately not carried over:
+[`docs/MIGRATION.md`](docs/MIGRATION.md).
+
+Data created with it stays usable: the first web account takes over the local data. Its
+developer settings page wrote `data/runtime/dev_settings.json`, which overrode the model in
+`.env`; that file is now ignored and the API logs a warning at startup until you delete it.
 
 ## 12. Cost per application
 

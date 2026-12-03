@@ -4,7 +4,7 @@
 # Why: users must stay in control of their data (docs/SECURITY.md §2). Deleting
 #      everything touches five places (memory store, knowledge base, app database, saved
 #      workflow runs, log file); one tested function makes sure none is forgotten.
-# Used by: app/ui/pages/4_memory.py, tests/test_my_data.py.
+# Used by: app/api/routers/profile.py and insights.py, tests/test_my_data.py.
 
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -217,8 +217,8 @@ def delete_all_data() -> None:
     Removes: long-term memory (profile, preferences, facts, style rules, company research),
     the knowledge base (all chunks), the user's database rows (jobs, drafts, documents, usage,
     feedback, interviews, board history, chats, runs) and every saved workflow run and chat.
-    Other users' data is untouched. Developer settings (model choice) are kept, because they
-    are not about the user. The account itself stays; imported mailbox, CV-review and
+    Other users' data is untouched. Server settings (the model in .env) are not about the
+    user and stay as they are. The account itself stays; imported mailbox, CV-review and
     discovery data is removed by the hooks those features register in `DELETE_HOOKS`.
     """
     from sqlmodel import select

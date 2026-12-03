@@ -1,7 +1,7 @@
 # What: sets up logging once (console + `data/runtime/app.log`) and hands out named loggers.
 # Why: errors are hidden from the user, so the log file is where we (and the reviewer) can see
 #      what really happened, including the job or thread id.
-# Used by: app/main.py, app/db/repo.py, app/agent/llm.py, and every later module that logs.
+# Used by: app/api/main.py, app/db/repo.py, app/agent/llm.py, and every later module that logs.
 
 import logging
 import re
@@ -70,7 +70,7 @@ def safe_error_summary(exc: BaseException | None) -> str:
 def configure_logging(level: int = logging.INFO) -> None:
     """Attach a console handler and a file handler to the `app` logger.
 
-    Safe to call many times (Streamlit reruns the script on every click); it only runs once.
+    Safe to call many times; it only runs once.
     """
     global _configured
     if _configured:

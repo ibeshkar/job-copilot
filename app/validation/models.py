@@ -5,7 +5,7 @@
 # Why: pages validate a form with one call and show each message under its field; services and
 #      storage call the same models again before saving (defence in depth), so data that a page
 #      didn't check (the copilot, a test, a future API) can't get in either.
-# Used by: app/ui/components.py and the pages (forms), app/memory/store.py, app/db/repo.py,
+# Used by: the services and API routes, app/memory/store.py, app/db/repo.py,
 #          app/services/*.py, app/tools/tracker.py, app/guards/input_guard.py, tests.
 
 from datetime import date
@@ -17,8 +17,6 @@ from pydantic import (
     ConfigDict,
     Field,
     ValidationError,
-    ValidationInfo,
-    field_validator,
     model_validator,
 )
 
@@ -409,52 +407,3 @@ class InterviewAnswerInput(InputModel):
             max_chars=C.ANSWER_MAX_CHARS,
         ),
     ]
-
-
-# ---------------------------------------------------------------- developer settings
-
-
-def _password(value: object) -> str:
-    # No trimming: spaces may be part of a password. Only "nothing typed" is an error.
-    text = "" if value is None else str(value)
-    if not text:
-        raise ValueError("Please enter the password.")
-    if len(text) > C.PASSWORD_MAX_CHARS:
-        raise ValueError(f"That's too long for a password (max {C.PASSWORD_MAX_CHARS}).")
-    return text
-
-
-class PasswordInput(InputModel):
-    """The developer settings password field (checked against APP_DEV_PASSWORD afterwards)."""
-
-    password: Annotated[str, BeforeValidator(_password)]
-
-
-def _chat_model(value: object) -> str:
-    model = V.clean_line(value)
-    if model not in C.CHAT_MODELS:
-        raise ValueError("Please pick a model from the list: " + ", ".join(C.CHAT_MODELS) + ".")
-    return model
-
-
-class SettingsInput(InputModel):
-    """Model, temperature and max tokens on the developer settings page."""
-
-    LABELS: ClassVar[dict[str, str]] = {
-        "default_model": "Model",
-        "temperature": "Temperature",
-        "max_tokens": "Max tokens",
-    }
-
-    default_model: Annotated[str, BeforeValidator(_chat_model)]
-    temperature: float = Field(ge=C.TEMPERATURE_MIN, le=C.TEMPERATURE_MAX)
-    max_tokens: int = Field(ge=C.MAX_TOKENS_MIN)
-
-    @field_validator("max_tokens")
-    @classmethod
-    def _within_model_limit(cls, value: int, info: ValidationInfo) -> int:
-        model = info.data.get("default_model")  # missing if the model itself was invalid
-        limit = C.MODEL_MAX_OUTPUT_TOKENS.get(model or "")
-        if limit is not None and value > limit:
-            raise ValueError(f"{model} can return at most {limit:,} tokens per answer.")
-        return value

@@ -3,7 +3,7 @@
 #       makes a new revision and the job "needs review"; until the new revision is approved,
 #       exporting as final and "I applied with this letter" are refused for every revision.
 # Why: the API test (tests/test_api_workflow.py) proves the endpoints; this proves the rule
-#      lives in the services, so any other caller (Streamlit, a CLI, a background run) gets
+#      lives in the services, so any other caller (the API, a CLI, a background run) gets
 #      the same refusal.
 # Used by: pytest.
 

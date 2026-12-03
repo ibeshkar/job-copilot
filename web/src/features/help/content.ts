@@ -1,7 +1,7 @@
 // What: the static help texts: how the app works in four steps, the FAQ and the privacy note.
 // Why: the API serves only the help bot and the user guide's headings (GET /help); these
-//      texts live with the page. They follow the earlier app's help page and docs/USER_GUIDE.md,
-//      reworded for the web app (page names, where data is stored).
+//      texts live with the page. They agree with docs/USER_GUIDE.md, which describes this web
+//      app.
 // Used by: HelpView.tsx.
 
 export interface HelpStep {
@@ -27,7 +27,7 @@ export const HOW_IT_WORKS: readonly HelpStep[] = [
   },
   {
     title: "Apply honestly",
-    text: "Approve, edit or remove each claim about you. The drafts use only what you approved, and a fact check looks for anything else. You edit the drafts and approve the version you send.",
+    text: "Approve, edit or reject each claim about you. The drafts use only what you approved, and a fact check looks for anything else. You edit the drafts and approve the version you send.",
     href: "/board",
     linkLabel: "Board",
   },

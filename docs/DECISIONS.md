@@ -699,6 +699,8 @@ writer and the guard.
 ## D78. Screenshots are taken from a throwaway runtime folder (Phase 10)
 - **What:** the screenshots in `docs/assets/` come from the demo persona in a separate
   `RUNTIME_DIR`, filled through the service functions, then captured with headless Chrome.
+  (Since D95 they are copies of the web app's Playwright screenshots, taken on a throwaway
+  offline stack with synthetic data, so a refresh costs nothing.)
 - **Why:** the user's own data in `data/runtime/` is never touched or shown, and the pictures
   are reproducible.
 - **Trade-off:** each refresh of the screenshots costs a couple of cents of LLM calls.
@@ -1148,3 +1150,25 @@ writer and the guard.
 - **Trade-off:** the evaluation (EVALUATION.md) was run with gpt-4o-mini only; the new models
   are smoke-tested, not evaluated. Cost of the demo run: gpt-4o-mini ~$0.007, Claude ~$0.011,
   Gemini ~$0.024.
+
+## D95. The Streamlit app is removed; its developer overrides are ignored (2026-12-03)
+- **Problem:** after the migration the Streamlit app (`app/main.py`, `app/ui/`) still ran
+  against the same data folder. It had no accounts, and started without `RUNTIME_DIR` it
+  opened the owner's real `data/runtime/` directly. Its developer page could override the
+  model for every user through `dev_settings.json`, which a multi-user server should not
+  allow. Keeping it also meant a second UI to maintain and a Streamlit dependency.
+- **What:** before removing it, two independent reviews compared every Streamlit page with the
+  web app, control by control. The five gaps that mattered (salary "not enough data" details,
+  key banner on every page, chat notice before setup, learned-rule Undo on the job page, live
+  letter preview) were built into the web app first; the smaller differences are listed in
+  `docs/MIGRATION.md` §3. Then the app, its tests, `.streamlit/` and the `streamlit`
+  dependency were removed, with the code that only it used (the developer-settings service
+  and form models, Markdown escaping for `st.markdown`, three board helpers that bypassed the
+  board service). The copilot's system prompt no longer points to "the sidebar" (prompt
+  release `2026-12-03.1`).
+- **Model overrides:** `get_settings()` no longer reads `dev_settings.json`; the model comes
+  only from `.env`. If the file is still in the data folder, the API logs a warning at startup
+  instead of applying it silently or deleting the owner's file
+  (`tests/test_api_settings.py::test_an_old_developer_override_file_is_ignored_and_reported`).
+- **Trade-off:** the small differences in `docs/MIGRATION.md` §3 are accepted. D92 (escaping
+  for Streamlit Markdown) no longer applies: the web app renders user text as plain text.

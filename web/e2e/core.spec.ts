@@ -129,6 +129,19 @@ test.describe("first run, board, memory, settings and help (offline)", () => {
 
       // ---- A new user is guided from the board to the first-run steps -------------------
       await registerNewUser(page, USER);
+      // The offline demo's key check always passes: no AI key banner.
+      await expect(page.getByRole("heading", { level: 1, name: "Board" })).toBeVisible();
+      await expect(page.getByTestId("ai-key-banner")).toHaveCount(0);
+      // The chat works before setup but says it doesn't know the user yet.
+      await page.goto("/chat");
+      const chatNotice = page.getByTestId("chat-setup-notice");
+      await expect(chatNotice).toContainText("I don't know your profile or experience yet");
+      await expect(chatNotice.getByRole("link", { name: "Get started" })).toHaveAttribute(
+        "href",
+        "/welcome?step=profile",
+      );
+      await expect(page.getByRole("textbox", { name: "Message to the copilot" })).toBeEnabled();
+      await page.goto("/board");
       const callout = page.getByTestId("setup-callout");
       await expect(callout).toBeVisible();
       await expect(callout).toContainText("Your profile: to do");

@@ -2,8 +2,12 @@
 
 The Streamlit app (`app/main.py`, `app/ui/`) was the behavioural reference for the web app.
 This page maps each Streamlit workflow to its web page, its API operations and the test that
-verifies it. Both apps use the same services, graphs and storage. The web app runs with
-Streamlit stopped; the browser tests (`web/e2e/`) start only the API and the web server.
+verifies it.
+
+**The Streamlit app was removed on 2026-12-03** (the code is in git history before that
+date). Before removing it, every Streamlit page was checked control by control against the
+web app. That check found five gaps that mattered; they were built into the web app first
+(section 4). The smaller differences that remain are listed in section 3.
 
 Paths below are relative to `/api/v1` for the API and to the web origin for pages.
 "API test" means a pytest in `tests/` driving the real FastAPI app with scripted models;
@@ -13,9 +17,9 @@ Paths below are relative to `/api/v1` for the API and to the web origin for page
 
 | Streamlit workflow | Web page | API operations | Verified by |
 |---|---|---|---|
-| Startup routing (no profile → onboarding) | `/` → `/welcome` or `/board` | `GET /profile/onboarding`, `GET /settings/status` | API: `test_api_profile::test_onboarding_status_follows_what_is_saved`; browser: `core.spec.ts` |
-| API-key banner | banner in the app shell | `GET /settings/ai-key` | API: `test_api_settings::test_the_ai_key_check_is_cached` |
-| Tone selector (sidebar) | **Settings** | `PUT /profile/preferences/tone` | API: `test_api_profile::test_preferences_save_tone_and_reset` |
+| Startup routing (no profile → onboarding) | `/` → `/board` (or `/login`); while setup is incomplete the board shows the setup checklist that links to `/welcome` | `GET /profile/onboarding`, `GET /settings/status` | API: `test_api_profile::test_onboarding_status_follows_what_is_saved`; browser: `core.spec.ts` |
+| API-key banner | banner above every app page while the key is missing or rejected (never in offline mode); details on **Settings** | `GET /settings/ai-key` | API: `test_api_settings::test_the_ai_key_check_is_cached`; web: `AiKeyBanner.test.tsx`; browser: `core.spec.ts` (no banner offline) |
+| Tone selector (sidebar) | **Memory → Preferences** (and the preferences step of `/welcome`) | `PUT /profile/preferences` | API: `test_api_profile::test_preferences_save_tone_and_reset` |
 | Usage badge | **Memory → Usage** | `GET /insights/usage` | API: `test_api_insights::test_usage_summary_counts_only_the_users_own_actions` |
 | Copilot tool toggles (sidebar) | **Settings**, **Chat** | `GET/PUT /settings/tools` | API: `test_api_chat::test_tool_switches_are_saved_per_user_and_used_for_the_turn` |
 | Onboarding: profile, demo persona, preferences | `/welcome` | `GET/PUT /profile`, `PUT /profile/preferences`, `GET/POST /profile/demo` | API: `test_api_profile`; browser: `core.spec.ts` |
@@ -34,11 +38,11 @@ Paths below are relative to `/api/v1` for the API and to the web origin for page
 | Company research | `/board/[jobId]` | `POST …/company/research` (a run) | API: `test_api_workflow::test_company_research_*` |
 | Salary estimate | `/board/[jobId]` | `POST …/salary/estimate` (a run) | API: `test_api_workflow::test_salary_estimate_is_a_run…` |
 | Mock interview | `/board/[jobId]/interview` | `/jobs/{id}/interview` (+ `start`, `answer`, `end`, `retry`, `rating`, `sessions`) | API: `test_api_interview` (5); browser: `interview.spec.ts` |
-| Copilot chat: threads, send, approval, retry | `/chat?thread=<id>` | `/chat/threads`, `/chat/threads/{id}/messages`, `…/approval`, `…/retry`, `GET /chat/config` | API: `test_api_chat` (13); browser: `chat.spec.ts` |
+| Copilot chat: threads, send, approval, retry, "I don't know your profile yet" notice | `/chat?thread=<id>` | `/chat/threads`, `/chat/threads/{id}/messages`, `…/approval`, `…/retry`, `GET /chat/config`, `GET /profile/onboarding` | API: `test_api_chat` (13); web: `ChatView.test.tsx`; browser: `chat.spec.ts`, `core.spec.ts` |
 | Memory: profile, preferences, facts, style rules, documents | `/memory` | `GET /insights/memory`, `/profile`, `PATCH/DELETE /insights/facts/{key}`, `/insights/style-rules`, `DELETE /documents/{id}` | API: `test_api_insights` (6), `test_api_documents`; browser: `core.spec.ts` |
 | Delete all my data | `/memory` | `POST /insights/delete-all` (requires a typed confirmation, checked on the server) | API: `test_api_insights::test_delete_all_needs_the_confirmation_word_and_spares_other_users` |
 | Help bot | `/help` | `GET /help`, `POST /help/ask` (a run) | API: `test_api_settings::test_help_bot_answers_from_the_guide_as_a_run` |
-| Developer settings | not migrated (below) | `GET /settings/model` (read only) | – |
+| Developer settings | removed (section 3) | `GET /settings/model` (read only) | `test_api_settings::test_an_old_developer_override_file_is_ignored_and_reported` |
 
 New in the web app (no Streamlit equivalent): **Jobs** (`/jobs`, `/jobs/sources`;
 `discovery.spec.ts`), **CV** (`/cv`, `/cv/[documentId]`; `ats.spec.ts`), **Gmail**
@@ -65,12 +69,39 @@ Streamlit kept a lot in `st.session_state`, which a refresh lost. In the web app
 | Tool toggles | per user on the server |
 | Developer unlock | not needed: there is no developer page |
 
-## 3. Deliberately not migrated
+## 3. Deliberately not migrated, and small differences
 
 - **Developer settings** (model, temperature and max-token overrides, prompt viewer, raw
   graph state). They changed process-wide settings for every user, which is wrong for a
   multi-user server. The model is set in `.env`; prompts are in `app/prompts/templates/`;
-  `GET /settings/model` shows the configuration read-only.
+  `GET /settings/model` shows the configuration read-only. The overrides file the page wrote
+  (`dev_settings.json` in the data folder) is ignored; the API logs a warning at startup
+  while it exists.
 - **Token streaming in the chat.** A chat turn is a run with progress; the answer appears when
   the turn is finished.
 - **Editing the posting text after adding a job.**
+- **Small differences found in the removal check** (cosmetic, or one more click; not built):
+  - Fit review: no "must-have only" filter (All / Gaps only) and no "Must-have met X / Y"
+    line; the review says how many must-haves are not fully met.
+  - Claim check: no "N claims · X backed" summary line, and unconfirmed claims are not grouped
+    first; each claim carries its own "No evidence found" badge.
+  - Board cards: one "Needs your review" badge instead of the stage (fit / claims / drafts),
+    no "not a fit" badge, and the salary shows the typical figure, not the range.
+  - Letter editor: no note that the sender's name and contact block come from the profile.
+  - No job switcher on the job page (back to the board instead), no one-time "Setup
+    complete!" message, and the demo persona is offered on `/welcome`, not on the board.
+  - Tone has no quick switch outside Memory → Preferences; `PUT /profile/preferences/tone`
+    exists but the web app doesn't call it.
+  - Usage and cost: on Memory → Usage only (not on every page), by period rather than per
+    browser session; the budget warning shows for a chosen period, not the all-time view.
+  - Settings shows whether tracing is on, not the LangSmith project name.
+
+## 4. Gaps closed before the removal
+
+| Streamlit behaviour | Web app now | Verified by |
+|---|---|---|
+| Salary "not enough data": how many usable figures, whether the posting's salary was missing or unreadable, the Entgeltatlas link, ask the recruiter, sources, date and disclaimer | the same in the job's Salary panel; the full estimate also shows the data-point count, role and place per source, a "Same role and place" mark, the search queries and the method | web: `SalaryPanel.test.tsx` |
+| Key missing or rejected → a banner on every page | `AiKeyBanner` above every app page, linking to Settings; never in offline mode | web: `AiKeyBanner.test.tsx`; browser: `core.spec.ts` |
+| Chat before setup → "I don't know your profile yet" with Get started | a setup notice in the chat linking to the next `/welcome` step; the chat stays usable | web: `ChatView.test.tsx`; browser: `core.spec.ts`, `chat.spec.ts` |
+| A newly learned style rule → a notice and **Undo** next to the draft | each learned rule in the draft panel has Undo (also on Memory); a notification when a new rule is learned | web: `DraftPanel.test.tsx` |
+| Letter preview beside the editor, updating while typing | live preview (updates 700 ms after typing stops, stale answers dropped), beside the editor on wide screens, stacked on narrow ones; manual refresh kept | web: `DraftPanel.test.tsx`; browser: `workspace.spec.ts` |

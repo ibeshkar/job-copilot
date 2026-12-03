@@ -2,8 +2,8 @@
 # Why: every stored record (jobs, documents, memory, knowledge base, chats, mailbox data)
 #      belongs to one user. Storage code asks this module for the owner instead of receiving
 #      it from the browser, so a client can never name another user's id. The web API sets the
-#      user from the session cookie; the legacy Streamlit app and scripts act as the single
-#      local user that owned all data before accounts existed.
+#      user from the session cookie; scripts and the CLI act as the single local user that
+#      owned all data before accounts existed.
 # Used by: app/db/repo.py, app/memory/store.py, app/rag/ingest.py, app/api/deps.py,
 #          app/services/runs.py (copies the context into worker threads).
 
@@ -41,7 +41,7 @@ _strict = False
 
 def set_strict_identity(strict: bool) -> None:
     """In strict mode (the web API) code without a signed-in user fails instead of silently
-    acting as the local user. Streamlit, scripts and unit tests run non-strict."""
+    acting as the local user. Scripts and unit tests run non-strict."""
     global _strict
     _strict = strict
 

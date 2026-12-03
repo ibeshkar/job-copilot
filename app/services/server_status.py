@@ -2,10 +2,10 @@
 #       are configured (booleans only), whether offline mode is on, the model in use and the
 #       models on offer (read-only), the cached check of the AI key, and the few settings that
 #       belong to one user (which copilot tools start switched on).
-# Why: the Streamlit sidebar read keys and settings directly. A browser must never see key
-#      material, and a multi-user server must not let one user change what every user's
-#      requests run on. So this module answers with booleans and public model names, and
-#      stores per-user choices in that user's own memory namespace.
+# Why: a browser must never see key material, and a multi-user server must not let one
+#      user change what every user's requests run on. So this module answers with booleans
+#      and public model names, and stores per-user choices in that user's own memory
+#      namespace.
 # Used by: app/api/routers/settings.py, app/api/routers/chat.py, tests.
 
 import threading
@@ -19,7 +19,7 @@ from app import config as C
 from app.config import get_settings
 from app.identity import current_namespace
 from app.memory.store import get_store
-from app.services import dev_settings, observability
+from app.services import observability
 from app.services.observability import KeyStatus
 from app.tools.registry import TOOL_REGISTRY, default_toggles, missing_keys
 from app.utils.errors import InvalidInputError
@@ -125,7 +125,6 @@ class ModelInfo:
     model: str
     temperature: float
     max_tokens: int
-    overridden: bool  # an administrator's override is active (developer settings)
     choices: list[ModelChoice]
 
 
@@ -145,7 +144,6 @@ def model_info() -> ModelInfo:
         model=settings.default_model,
         temperature=settings.temperature,
         max_tokens=settings.max_tokens,
-        overridden=dev_settings.has_overrides(),
         choices=choices,
     )
 

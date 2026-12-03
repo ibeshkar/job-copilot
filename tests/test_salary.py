@@ -20,7 +20,7 @@ from app.agent.state import (
 from app.config import get_settings
 from app.db import repo
 from app.memory import store
-from app.services import applications
+from app.services import applications, workspace_views
 from app.services import salary as salary_service
 from app.tools import registry, salary
 from app.tools.company import WebResult
@@ -386,7 +386,7 @@ def test_board_badge_and_deleting_the_job(salary_job, fake_app) -> None:
     llm = FakeStructuredLLM({SalaryExtraction: EXTRACTION, SalaryExplanation: EXPLANATION})
     salary.estimate_for_job(job_id, llm=llm)
 
-    card = applications.list_board()["saved"][0]
+    card = workspace_views.list_cards("saved")[0]
     assert card.salary is not None and card.salary.typical == 65000
 
     applications.delete_job(job_id)

@@ -8813,10 +8813,6 @@
             "title": "Model",
             "type": "string"
           },
-          "overridden": {
-            "title": "Overridden",
-            "type": "boolean"
-          },
           "temperature": {
             "title": "Temperature",
             "type": "number"
@@ -8826,7 +8822,6 @@
           "model",
           "temperature",
           "max_tokens",
-          "overridden",
           "choices"
         ],
         "title": "ModelOut",

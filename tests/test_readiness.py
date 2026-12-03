@@ -1,5 +1,4 @@
-# What: tests for the setup check (app/services/readiness.py), the checklist steps built from
-#       it (app/ui/components.setup_steps) and the demo quick start.
+# What: tests for the setup check (app/services/readiness.py) and the demo quick start.
 # Why: the Board, the "Add a job" dialog, the graph's input guard and the chat all trust this
 #      one answer. No profile / profile without documents / ready are the three states a new
 #      user moves through.
@@ -16,7 +15,6 @@ from app.services.readiness import (
     get_setup_status,
     setup_status,
 )
-from app.ui.components import setup_steps
 
 
 def _add_document(chunks: int = 7) -> None:
@@ -67,29 +65,6 @@ def test_setup_status_from_graph_values() -> None:
     assert setup_status(None, 5).message == NO_PROFILE_MESSAGE
     assert setup_status(Profile(name="Alex"), 0).message == NO_DOCUMENTS_MESSAGE
     assert setup_status(Profile(name="Alex"), 5).is_ready
-
-
-def _states(status: SetupStatus) -> list[str]:
-    return [step.state for step in setup_steps(status)]
-
-
-def test_checklist_has_exactly_one_next_step_and_locks_the_job() -> None:
-    fresh = SetupStatus(False, False)
-    profile_only = SetupStatus(True, False)
-    docs_only = SetupStatus(False, True, 7)
-
-    assert _states(fresh) == ["next", "todo", "locked"]
-    assert _states(profile_only) == ["done", "next", "locked"]
-    assert _states(docs_only) == ["next", "done", "locked"]
-    for status in (fresh, profile_only, docs_only):
-        assert len([s for s in setup_steps(status) if s.button]) == 1
-
-
-def test_checklist_shows_the_chunk_count_once_documents_exist() -> None:
-    docs_step = setup_steps(SetupStatus(True, True, 42))[1]
-
-    assert docs_step.state == "done"
-    assert "42 chunks" in docs_step.detail
 
 
 def test_demo_quick_start_keeps_an_existing_profile_and_documents(app_db) -> None:

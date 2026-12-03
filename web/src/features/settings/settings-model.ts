@@ -102,7 +102,7 @@ export function integrationRows(status: ServerStatus): IntegrationRow[] {
   ];
 }
 
-/** Tool labels arrive with a leading emoji from the Streamlit app; the web app shows words. */
+/** Tool labels arrive with a leading emoji (app/tools/registry.py); the web app shows words. */
 export function toolLabel(label: string): string {
   const firstWord = label.search(/[\p{L}\p{N}]/u);
   return firstWord > 0 ? label.slice(firstWord).trim() : label.trim();

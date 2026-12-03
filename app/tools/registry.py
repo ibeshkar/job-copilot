@@ -4,7 +4,8 @@
 #       keys it needs.
 # Why: one place decides what the copilot can do. The sidebar toggles, the chat graph's dynamic
 #      tool binding, the approval step and the tool step's outbound checks all read from here.
-# Used by: app/main.py (sidebar toggles), app/services/copilot.py, app/agent/copilot_graph.py.
+# Used by: app/services/server_status.py (tool switches), app/services/copilot.py,
+#          app/agent/copilot_graph.py.
 
 from collections.abc import Iterable
 from dataclasses import dataclass
