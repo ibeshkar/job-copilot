@@ -9,16 +9,13 @@
 # Used by: app/services/applications.py, scripts/analyse_sample_jobs.py,
 #          tests/test_application_graph.py.
 
-import sqlite3
 from functools import lru_cache, partial
-from pathlib import Path
 
 from langgraph.checkpoint.base import BaseCheckpointSaver
-from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
-from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 
+from app.agent.checkpoint import get_checkpointer, make_checkpointer
 from app.agent.deps import GraphDeps, default_deps
 from app.agent.nodes.claims import claim_check, plan_claims, remember_confirmed_facts
 from app.agent.nodes.drafting import draft_materials, draft_review, needs_redraft, output_guard
@@ -28,8 +25,14 @@ from app.agent.nodes.ingest import ingest_job, input_guard
 from app.agent.nodes.learning import learn_from_edits
 from app.agent.nodes.requirements import extract_requirements
 from app.agent.nodes.review import fit_review, save_to_tracker
-from app.agent.state import CHECKPOINT_TYPES, ApplicationState
-from app.config import get_settings
+from app.agent.state import ApplicationState, as_regenerate, as_review_action
+
+__all__ = [
+    "build_application_graph",
+    "get_application_graph",
+    "make_checkpointer",  # lives in app/agent/checkpoint.py; kept importable from here
+    "thread_config",
+]
 
 
 def _stop_on_errors(next_node: str):
@@ -47,7 +50,7 @@ def _after_retrieval(state: ApplicationState) -> str:
 
 
 def _after_fit_review(state: ApplicationState) -> str:
-    action = state.get("review_action")
+    action = as_review_action(state.get("review_action"))
     if action == "add_context":
         return "retrieve_evidence"
     if action == "stop":
@@ -61,7 +64,9 @@ def _after_guard(state: ApplicationState) -> str:
 
 
 def _after_draft_review(state: ApplicationState) -> str:
-    return "draft_materials" if state.get("regenerate") else "learn_from_edits"
+    # `regenerate` is a RegenerateRequest (a plain dict in checkpoints of older versions).
+    regenerate = as_regenerate(state.get("regenerate"))
+    return "draft_materials" if regenerate is not None else "learn_from_edits"
 
 
 def build_application_graph(
@@ -126,24 +131,12 @@ def build_application_graph(
     return graph.compile(checkpointer=checkpointer)
 
 
-def make_checkpointer(db_path: Path) -> SqliteSaver:
-    """A SQLite checkpointer that only loads our own state types back from disk.
-
-    The default serializer can rebuild any Python class named in a checkpoint. An allowlist
-    means a tampered checkpoint file can't make the app create unexpected objects.
-    """
-    conn = sqlite3.connect(db_path, check_same_thread=False)
-    serde = JsonPlusSerializer(allowed_msgpack_modules=CHECKPOINT_TYPES)
-    return SqliteSaver(conn, serde=serde)
-
-
 @lru_cache
 def get_application_graph() -> CompiledStateGraph:
-    """The app's graph with real services and the checkpointer in data/runtime/checkpoints.db."""
-    settings = get_settings()
-    return build_application_graph(
-        default_deps(), make_checkpointer(settings.runtime_dir / "checkpoints.db")
-    )
+    """The app's graph with real services. It saves its runs in data/runtime/checkpoints.db
+    through the one checkpointer all graphs of this process share (app/agent/checkpoint.py;
+    `make_checkpointer` is re-exported from there for tests and scripts)."""
+    return build_application_graph(default_deps(), get_checkpointer())
 
 
 def thread_config(thread_id: str) -> dict:

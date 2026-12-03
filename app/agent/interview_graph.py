@@ -238,7 +238,7 @@ def default_interview_deps() -> InterviewDeps:
             repo.add_interview_session(session, job_id, qa, score)
 
     return InterviewDeps(
-        llm=get_llm() if get_settings().has_llm_key else None,
+        llm=get_llm() if get_settings().ai_available else None,
         search=lambda query, k: search_evidence(query, k=k),
         get_preferences=get_preferences,
         save_session=save_session,
@@ -247,14 +247,12 @@ def default_interview_deps() -> InterviewDeps:
 
 @lru_cache
 def get_interview_graph() -> CompiledStateGraph:
-    """The app's interview graph. It shares data/runtime/checkpoints.db with the job runs and
-    chats, so "Delete all my data" and deleting a job remove interviews too."""
-    from app.agent.application_graph import make_checkpointer
-    from app.config import get_settings
+    """The app's interview graph. It shares data/runtime/checkpoints.db (and the one
+    checkpointer of this process, app/agent/checkpoint.py) with the job runs and chats, so
+    "Delete all my data" and deleting a job remove interviews too."""
+    from app.agent.checkpoint import get_checkpointer
 
-    return build_interview_graph(
-        default_interview_deps(), make_checkpointer(get_settings().runtime_dir / "checkpoints.db")
-    )
+    return build_interview_graph(default_interview_deps(), get_checkpointer())
 
 
 def interview_thread_id(job_id: int) -> str:

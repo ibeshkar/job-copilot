@@ -11,10 +11,11 @@ import langsmith
 import pytest
 from pydantic import SecretStr
 
-from app.agent.prompts import PROMPT_VERSION
-from app.config import Settings
+from app.agent.prompts import PROMPT_VERSION, job_extraction_messages
+from app.config import Settings, get_settings
+from app.prompts import provenance, registry
 from app.services import observability
-from app.services.observability import check_llm_key, configure_tracing, track_run
+from app.services.observability import check_llm_key, configure_tracing, run_metadata, track_run
 
 
 def _settings(**values) -> Settings:
@@ -50,14 +51,54 @@ def test_runs_carry_prompt_version_and_action(app_db) -> None:
     """
     with track_run("draft", job_id=3):
         context = langsmith.get_tracing_context()
+        run = provenance.current_run()
 
     assert context["metadata"] == {
         "prompt_version": PROMPT_VERSION,
+        "prompt_versions": registry.prompt_versions(),
         "action": "draft",
+        "app_run_id": run.run_id,
+        "model": get_settings().default_model,
+        "provider": get_settings().default_model.split("/")[0],
         "job_id": 3,
     }
     assert context["tags"] == ["draft"]
     assert not langsmith.get_tracing_context()["metadata"]  # cleared after the block
+    assert provenance.current_run() is None
+
+
+def test_prompt_version_is_the_release_label_with_a_content_fingerprint() -> None:
+    label, _, fingerprint = PROMPT_VERSION.partition("+")
+
+    assert label == registry.load_lock()["release"]
+    assert fingerprint == registry.fingerprint()
+    assert set(run_metadata("chat")["prompt_versions"]) == set(registry.prompt_ids())
+    assert "app_run_id" not in run_metadata("chat")  # only inside track_run
+
+
+def test_track_run_records_the_prompts_an_action_renders(app_db) -> None:
+    with track_run("draft", job_id=3):
+        job_extraction_messages("A posting")
+        record = provenance.current_provenance()
+
+    assert record.action == "draft"
+    assert record.prompt_versions == {"job_extraction": registry.prompt_version("job_extraction")}
+    assert record.prompt_release == PROMPT_VERSION
+    assert (record.gateway, record.provider) == ("openrouter", record.model.split("/")[0])
+
+
+def test_offline_mode_is_recorded_as_offline_not_as_a_provider(app_db, monkeypatch) -> None:
+    monkeypatch.setenv("JOBCOPILOT_OFFLINE", "true")
+    get_settings.cache_clear()
+
+    with track_run("draft"):
+        record = provenance.current_provenance()
+
+    assert (record.model, record.provider, record.gateway) == (
+        "offline/fixture",
+        "offline",
+        "offline",
+    )
 
 
 def _fake_get(status: int | None):

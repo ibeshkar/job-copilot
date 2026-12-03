@@ -1,8 +1,9 @@
 # What: TOOL_REGISTRY, the list of the copilot's 6 tools with a user-friendly label, a
 #       description for the sidebar toggle, whether it's on by default, which tool calls need
-#       the user's approval, and which API keys it needs.
+#       the user's approval, which ones download a URL or send a web search, and which API
+#       keys it needs.
 # Why: one place decides what the copilot can do. The sidebar toggles, the chat graph's dynamic
-#      tool binding and the approval step all read from here.
+#      tool binding, the approval step and the tool step's outbound checks all read from here.
 # Used by: app/main.py (sidebar toggles), app/services/copilot.py, app/agent/copilot_graph.py.
 
 from collections.abc import Iterable
@@ -29,6 +30,11 @@ class ToolSpec:
     tools: tuple[BaseTool, ...]
     default_enabled: bool = True
     requires_approval: frozenset[str] = frozenset()  # names of tools that write data
+    # Tools that download a URL: only one the user pasted in their latest message, or one
+    # they approved, is fetched (app/guards/url_authorization.py).
+    fetches_urls: frozenset[str] = frozenset()
+    # Tools whose text arguments leave the app as a search query: checked for personal data.
+    sends_queries: frozenset[str] = frozenset()
     required_env_keys: tuple[str, ...] = ()
 
 
@@ -38,8 +44,9 @@ TOOL_REGISTRY: dict[str, ToolSpec] = {
         ToolSpec(
             name="job_posting",
             label="📄 Read job postings",
-            description="Read a job ad from a link or pasted text.",
+            description="Read a job ad from a link you paste or from pasted text.",
             tools=(fetch_job_posting,),
+            fetches_urls=frozenset({"fetch_job_posting"}),
         ),
         ToolSpec(
             name="experience",
@@ -52,6 +59,7 @@ TOOL_REGISTRY: dict[str, ToolSpec] = {
             label="🏢 Research companies",
             description="Web search about a company (Tavily).",
             tools=(research_company,),
+            sends_queries=frozenset({"research_company"}),
             required_env_keys=("TAVILY_API_KEY",),
         ),
         ToolSpec(
@@ -59,6 +67,7 @@ TOOL_REGISTRY: dict[str, ToolSpec] = {
             label="🌍 Search job ads",
             description="Find open roles on Arbeitnow (Germany/EU, no key needed).",
             tools=(search_jobs_tool,),
+            sends_queries=frozenset({"search_jobs"}),
             default_enabled=True,
         ),
         ToolSpec(
@@ -66,6 +75,7 @@ TOOL_REGISTRY: dict[str, ToolSpec] = {
             label="💰 Estimate salaries",
             description="Salary range for a job from web data (Tavily).",
             tools=(estimate_salary,),
+            sends_queries=frozenset({"estimate_salary"}),
             default_enabled=True,
             required_env_keys=("TAVILY_API_KEY",),
         ),
@@ -83,6 +93,12 @@ ALL_TOOLS: dict[str, BaseTool] = {t.name: t for spec in TOOL_REGISTRY.values() f
 APPROVAL_TOOLS: frozenset[str] = frozenset().union(
     *(spec.requires_approval for spec in TOOL_REGISTRY.values())
 )
+URL_FETCH_TOOLS: frozenset[str] = frozenset().union(
+    *(spec.fetches_urls for spec in TOOL_REGISTRY.values())
+)
+OUTBOUND_QUERY_TOOLS: frozenset[str] = frozenset().union(
+    *(spec.sends_queries for spec in TOOL_REGISTRY.values())
+)
 TOOL_LABELS: dict[str, str] = {
     t.name: spec.label for spec in TOOL_REGISTRY.values() for t in spec.tools
 }
@@ -91,6 +107,8 @@ TOOL_LABELS: dict[str, str] = {
 def missing_keys(spec: ToolSpec, settings: Settings | None = None) -> list[str]:
     """The env keys this tool needs that aren't set, e.g. ["TAVILY_API_KEY"]."""
     settings = settings or get_settings()
+    if settings.offline_mode:  # offline stand-ins replace the keyed services (app/offline/)
+        return []
     return [key for key in spec.required_env_keys if getattr(settings, key.lower()) is None]
 
 

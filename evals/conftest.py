@@ -31,9 +31,8 @@ def metrics():
     """The DeepEval metrics with the default judge model from run_evals.py."""
     if not get_settings().has_llm_key:
         pytest.skip("OPENROUTER_API_KEY not set")
-    from app.agent.llm import get_llm
-    from evals.judge import make_judge, make_metrics
+    from evals.judge import judge_llm, make_judge, make_metrics
     from evals.run_evals import DEFAULT_JUDGE
 
-    llm = get_llm(model=DEFAULT_JUDGE, temperature=0.0, max_tokens=4000)
-    return make_metrics(make_judge(llm, DEFAULT_JUDGE))
+    # `judge_llm` switches the SDK's retries on: DeepEval calls the judge directly.
+    return make_metrics(make_judge(judge_llm(DEFAULT_JUDGE), DEFAULT_JUDGE))

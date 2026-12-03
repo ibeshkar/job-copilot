@@ -1,0 +1,53 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--mantine-spacing-lg);
+  min-height: 100dvh;
+  padding: clamp(1.5rem, 8vh, 5rem) var(--mantine-spacing-md) var(--mantine-spacing-xl);
+  background: var(--jc-color-page);
+}
+
+.brandRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--mantine-spacing-sm);
+}
+
+.card {
+  width: 100%;
+  max-width: 25rem;
+  padding: var(--mantine-spacing-lg);
+  border: 1px solid var(--jc-color-border);
+  border-radius: var(--mantine-radius-md);
+  background: var(--jc-color-surface);
+}
+
+.title {
+  margin: 0 0 4px;
+}
+
+.lead {
+  margin: 0 0 var(--mantine-spacing-md);
+  color: var(--jc-color-text-muted);
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.5;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+}
+
+.footer {
+  margin: var(--mantine-spacing-md) 0 0;
+  color: var(--jc-color-text-muted);
+  font-size: var(--mantine-font-size-sm);
+}
+
+.footer a {
+  color: var(--jc-color-accent);
+}

@@ -10,6 +10,7 @@ from functools import lru_cache
 from pathlib import Path
 
 import chromadb
+import chromadb.errors
 import docx
 from langchain_chroma import Chroma
 from langchain_core.documents import Document as Chunk
@@ -24,7 +25,10 @@ from app.config import (
     UPLOAD_EXTENSIONS,
     get_settings,
 )
-from app.utils.errors import DocumentError
+from app.identity import LOCAL_USER, current_namespace
+from app.rag.lexical import forget_collection
+from app.utils.errors import DocumentError, EmbeddingMismatchError
+from app.utils.logging import safe_error_summary
 from app.validation.validators import clean_multiline
 
 COLLECTION_NAME = "knowledge_base"
@@ -140,15 +144,27 @@ def split_into_chunks(text: str, doc_name: str, doc_type: str) -> list[Chunk]:
 # ---------------------------------------------------------------- vector store
 
 
-def make_vectorstore(embeddings: Embeddings | None, persist_dir: Path) -> Chroma:
-    """Open (or create) the Chroma collection in `persist_dir`.
+def collection_name(namespace: str) -> str:
+    """The Chroma collection that holds one user's documents.
+
+    Each user has their own collection, so a search can never return another user's CV. The
+    local user keeps the original name, which is where pre-accounts data already lives.
+    Example: "local" → "knowledge_base"; "u7f3a…" → "kb_u7f3a…".
+    """
+    return COLLECTION_NAME if namespace == LOCAL_USER.namespace else f"kb_{namespace}"
+
+
+def make_vectorstore(
+    embeddings: Embeddings | None, persist_dir: Path, collection: str = COLLECTION_NAME
+) -> Chroma:
+    """Open (or create) a Chroma collection in `persist_dir`.
 
     Tests call this directly with fake embeddings and a temporary folder. `embeddings=None`
     gives a store that can only list and delete (used to clean up without an API key).
     """
     persist_dir.mkdir(parents=True, exist_ok=True)
     return Chroma(
-        collection_name=COLLECTION_NAME,
+        collection_name=collection,
         embedding_function=embeddings,
         persist_directory=str(persist_dir),
         client_settings=chromadb.config.Settings(anonymized_telemetry=False),
@@ -157,23 +173,33 @@ def make_vectorstore(embeddings: Embeddings | None, persist_dir: Path) -> Chroma
     )
 
 
-@lru_cache
+@lru_cache(maxsize=64)
+def _vectorstore_for(namespace: str) -> Chroma:
+    settings = get_settings()
+    return make_vectorstore(
+        get_embeddings(settings), settings.chroma_dir, collection_name(namespace)
+    )
+
+
 def get_vectorstore() -> Chroma:
-    """The app's knowledge base (opened once per process).
+    """The current user's knowledge base (each collection is opened once per process).
 
     Raises:
         ConfigError: no OpenRouter key, so texts can't be embedded.
     """
-    settings = get_settings()
-    return make_vectorstore(get_embeddings(settings), settings.chroma_dir)
+    return _vectorstore_for(current_namespace())
+
+
+# Callers (tests, "delete all my data") reset the cache through the public function.
+get_vectorstore.cache_clear = _vectorstore_for.cache_clear  # type: ignore[attr-defined]
 
 
 def _maintenance_store() -> Chroma:
     """The knowledge base for deleting: works without an API key (deleting needs no embeddings)."""
     settings = get_settings()
-    if settings.has_llm_key:
+    if settings.has_llm_key or settings.offline_mode:
         return get_vectorstore()
-    return make_vectorstore(None, settings.chroma_dir)
+    return make_vectorstore(None, settings.chroma_dir, collection_name(current_namespace()))
 
 
 def delete_document_chunks(doc_name: str, vectorstore: Chroma | None = None) -> int:
@@ -182,6 +208,8 @@ def delete_document_chunks(doc_name: str, vectorstore: Chroma | None = None) -> 
     ids = vectorstore.get(where={"doc_name": doc_name}, include=[])["ids"]
     if ids:
         vectorstore.delete(ids=ids)
+        # The exact-word index of this knowledge base held the deleted text (app/rag/lexical.py).
+        forget_collection(vectorstore)
     return len(ids)
 
 
@@ -205,6 +233,7 @@ def ingest_file(
     Raises:
         DocumentError: the file can't be used (see `load_text`).
         ConfigError: no API key for embeddings.
+        EmbeddingMismatchError: the knowledge base was built with another embedding model.
     """
     vectorstore = vectorstore or get_vectorstore()
     text = load_text(filename, data)
@@ -212,13 +241,20 @@ def ingest_file(
 
     # Delete first so a shorter new version doesn't leave old chunks (e.g. "cv.md#9") behind.
     delete_document_chunks(filename, vectorstore)
-    vectorstore.add_documents(chunks, ids=[c.metadata["chunk_id"] for c in chunks])
+    try:
+        vectorstore.add_documents(chunks, ids=[c.metadata["chunk_id"] for c in chunks])
+    except chromadb.errors.InvalidArgumentError as exc:  # vector length differs from the index
+        raise EmbeddingMismatchError(safe_error_summary(exc)) from exc
+    finally:
+        forget_collection(vectorstore)  # the next search builds its exact-word index again
     return len(chunks)
 
 
 def clear_knowledge_base(vectorstore: Chroma | None = None) -> None:
-    """Delete every chunk of every document ("Delete all my data")."""
-    (vectorstore or _maintenance_store()).delete_collection()
+    """Delete every chunk of the current user's documents ("Delete all my data")."""
+    vectorstore = vectorstore or _maintenance_store()
+    forget_collection(vectorstore)
+    vectorstore.delete_collection()
     # The cached store points at the deleted collection; the next use creates a fresh one.
     get_vectorstore.cache_clear()
 

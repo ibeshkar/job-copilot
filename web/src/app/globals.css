@@ -1,0 +1,57 @@
+/* Global styles: page background, focus ring, a few resets. Colours come from the `--jc-*`
+   variables defined in src/theme/theme.ts (generated from src/theme/tokens.ts). */
+
+html {
+  text-size-adjust: 100%;
+}
+
+body {
+  background: var(--jc-color-page);
+  color: var(--jc-color-text);
+  font-feature-settings: "kern", "liga", "calt";
+  text-rendering: optimizeLegibility;
+}
+
+/* One visible focus style for every interactive element, keyboard only. */
+:where(a, button, input, select, textarea, summary, [role="button"], [tabindex]):focus-visible {
+  outline: 2px solid var(--jc-color-focus);
+  outline-offset: 2px;
+}
+
+:where(main):focus {
+  outline: none;
+}
+
+/* Controls need a 3:1 outline against the surface (WCAG 1.4.11). */
+.mantine-Input-input:not([data-error]),
+.mantine-Checkbox-input,
+.mantine-Radio-radio,
+.mantine-Switch-track {
+  --input-bd: var(--jc-color-border-strong);
+  border-color: var(--jc-color-border-strong);
+}
+
+.mantine-Button-root[data-variant="default"] {
+  border-color: var(--jc-color-border-strong);
+}
+
+/* Numbers in tables and counters line up. */
+:where(table, [data-numeric]) {
+  font-variant-numeric: tabular-nums;
+}
+
+::selection {
+  background: var(--jc-tone-amber-bg);
+  color: var(--jc-tone-amber-fg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

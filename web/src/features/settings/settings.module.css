@@ -1,0 +1,121 @@
+.section {
+  max-width: 52rem;
+  margin-bottom: var(--mantine-spacing-lg);
+  padding: var(--mantine-spacing-lg);
+  border: 1px solid var(--jc-color-border);
+  border-radius: var(--mantine-radius-md);
+  background: var(--jc-color-surface);
+}
+
+.sectionTitle {
+  margin: 0;
+}
+
+.sectionLead {
+  max-width: var(--jc-prose-width);
+  margin: 4px 0 var(--mantine-spacing-md);
+  color: var(--jc-color-text-muted);
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.5;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: minmax(8rem, max-content) minmax(0, 1fr);
+  gap: 6px var(--mantine-spacing-lg);
+  margin: 0 0 var(--mantine-spacing-md);
+  font-size: var(--mantine-font-size-sm);
+}
+
+.facts dt {
+  color: var(--jc-color-text-muted);
+}
+
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+  padding: var(--mantine-spacing-sm) 0;
+  border-top: 1px solid var(--jc-color-border);
+}
+
+.rowText {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+.rowName {
+  margin: 0;
+  font-weight: 600;
+}
+
+.rowNote {
+  margin: 2px 0 0;
+  color: var(--jc-color-text-muted);
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.45;
+}
+
+.state {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 10px;
+  border-radius: var(--mantine-radius-xl);
+  background: var(--jc-tone-neutral-bg);
+  color: var(--jc-tone-neutral-fg);
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.state[data-state="ready"] {
+  background: var(--jc-tone-green-bg);
+  color: var(--jc-tone-green-fg);
+}
+
+.state[data-state="limited"] {
+  background: var(--jc-tone-amber-bg);
+  color: var(--jc-tone-amber-fg);
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-xs);
+}
+
+.numeric {
+  text-align: right;
+  white-space: nowrap;
+}
+
+@media (max-width: $mantine-breakpoint-sm) {
+  .section {
+    padding: var(--mantine-spacing-md);
+  }
+
+  .facts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .facts dd {
+    margin-bottom: 8px;
+  }
+}

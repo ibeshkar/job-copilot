@@ -13,6 +13,7 @@ from datetime import UTC, date, datetime, timedelta
 
 from langchain_core.language_models import BaseChatModel
 
+from app.agent.budget import workflow_budget
 from app.agent.llm import get_llm, invoke_structured
 from app.agent.prompts import company_brief_messages
 from app.agent.state import CompanyBrief
@@ -105,7 +106,7 @@ def run_research(job_id: int, focus: str | None = None) -> tuple[CompanyResearch
         return None, errors["focus"]
     focus = clean.focus
     try:
-        with track_run("company_research", job_id=job_id):
+        with track_run("company_research", job_id=job_id), workflow_budget("company_research"):
             return research_for_job(job_id, focus or None), ""
     except Exception as exc:
         log_exception(logger, "Company research failed", job_id=job_id)

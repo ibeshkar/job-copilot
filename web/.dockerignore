@@ -1,0 +1,15 @@
+# Build inside the image from the lock file; never copy local output or local secrets.
+node_modules
+.next
+out
+coverage
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+e2e
+test-results
+playwright-report
+blob-report
+Dockerfile
+.dockerignore

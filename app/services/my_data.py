@@ -6,6 +6,7 @@
 #      workflow runs, log file); one tested function makes sure none is forgotten.
 # Used by: app/ui/pages/4_memory.py, tests/test_my_data.py.
 
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from app.agent.state import StyleRule
@@ -148,40 +149,100 @@ def delete_document(filename: str) -> int:
 
 # ---------------------------------------------------------------- delete everything
 
+# Callables that delete a feature's data for the current user. Feature packages append here
+# when they are imported (app/gmail, app/ats, app/discovery), so this module needn't know them.
+DELETE_HOOKS: list[Callable[[], None]] = []
+
+
+def _delete_my_regression_candidates() -> None:
+    """Remove the anonymised case candidates made from the current user's ratings that wait
+    for review in the runtime folder (app/services/regression_cases.py)."""
+    from app.services import regression_cases
+
+    regression_cases.delete_candidates_for_current_user()
+
+
+DELETE_HOOKS.append(_delete_my_regression_candidates)
+
 
 def _checkpointer():
-    """The checkpointer holding all saved job runs and chats (both graphs share its file)."""
-    from app.agent.application_graph import get_application_graph
+    """The checkpointer holding all saved job runs, interviews and chats: the one connection
+    every graph of this process shares (app/agent/checkpoint.py)."""
+    from app.agent.checkpoint import get_checkpointer
 
-    return get_application_graph().checkpointer
+    return get_checkpointer()
 
 
-def _delete_all_threads() -> int:
-    """Delete every saved workflow run and chat (the checkpointer). Returns the thread count."""
+def _own_thread_ids(session) -> set[str]:
+    """Every checkpoint thread of the current user: job runs, mock interviews and chats."""
+    from sqlmodel import select
+
+    from app.agent.interview_graph import interview_thread_id
+    from app.db.models import ChatThread
+    from app.identity import LOCAL_USER, current_user_id
+
+    user_id = current_user_id()
+    threads: set[str] = set()
+    for job in repo.list_jobs(session):
+        if job.thread_id:
+            threads.add(job.thread_id)
+        threads.add(interview_thread_id(job.id))
+    owned_chats = session.exec(select(ChatThread)).all()
+    threads |= {chat.id for chat in owned_chats if chat.user_id == user_id}
+    if user_id == LOCAL_USER.id:
+        # Chats from before accounts existed have no owner row; they are the local user's.
+        checkpointer = _checkpointer()
+        known = {chat.id for chat in owned_chats}
+        if checkpointer is not None:
+            for item in checkpointer.list(None):
+                thread_id = item.config["configurable"]["thread_id"]
+                if thread_id.startswith("chat-") and thread_id not in known:
+                    threads.add(thread_id)
+    return threads
+
+
+def _delete_threads(thread_ids: set[str]) -> int:
+    """Delete saved workflow runs and chats from the checkpointer. Returns how many."""
     checkpointer = _checkpointer()
     if checkpointer is None:
         return 0
-    thread_ids = {c.config["configurable"]["thread_id"] for c in checkpointer.list(None)}
     for thread_id in thread_ids:
         checkpointer.delete_thread(thread_id)
     return len(thread_ids)
 
 
 def delete_all_data() -> None:
-    """Delete everything the app stores about the user ("Delete all my data").
+    """Delete everything the app stores about the current user ("Delete all my data").
 
     Removes: long-term memory (profile, preferences, facts, style rules, company research),
-    the knowledge base (all chunks), the app database (jobs, drafts, documents, usage,
-    feedback, interviews), every saved workflow run and chat, and the log file's contents.
-    Developer settings (model choice) are kept, because they are not about the user.
+    the knowledge base (all chunks), the user's database rows (jobs, drafts, documents, usage,
+    feedback, interviews, board history, chats, runs) and every saved workflow run and chat.
+    Other users' data is untouched. Developer settings (model choice) are kept, because they
+    are not about the user. The account itself stays; imported mailbox, CV-review and
+    discovery data is removed by the hooks those features register in `DELETE_HOOKS`.
     """
+    from sqlmodel import select
+
+    from app.db.models import ChatThread, Run, User
+    from app.identity import current_user_id
+
+    user_id = current_user_id()
+    with repo.session_scope() as session:
+        thread_ids = _own_thread_ids(session)
+    for hook in DELETE_HOOKS:
+        hook()
     store.delete_all_memories()
     clear_knowledge_base()
     with repo.session_scope() as session:
         repo.delete_all_rows(session)
-    threads = _delete_all_threads()
-    # The log can contain job titles and parts of AI answers, so it is emptied too.
+        for model in (ChatThread, Run):
+            for row in session.exec(select(model).where(model.user_id == user_id)).all():
+                session.delete(row)
+        other_users = session.exec(select(User).where(User.id != user_id)).first()
+    threads = _delete_threads(thread_ids)
+    # The log can contain job titles, so a single-user install empties it too. With several
+    # accounts the log is shared and stays; it never holds CV text or prompts (app/utils/logging).
     log_file = get_settings().runtime_dir / "app.log"
-    if log_file.exists():
+    if other_users is None and log_file.exists():
         log_file.write_text("")
-    logger.info("All user data deleted (%d saved threads)", threads)
+    logger.info("All data of user %d deleted (%d saved threads)", user_id, threads)

@@ -1,0 +1,38 @@
+{
+  "release": "2026-12-01.2",
+  "fingerprint": "81805038",
+  "encoding": "entity-v1",
+  "prompts": {
+    "answer_coach": "bab58b54473f",
+    "claim_planner": "56bb59efe133",
+    "claim_support": "ee6fe1d5b871",
+    "company_brief": "63a3c71a7bac",
+    "copilot_system": "e198eaa309f7",
+    "draft_writer": "6e596b5db434",
+    "evidence_grader": "cc2bafbc5375",
+    "feedback_learner": "31274f6d61f6",
+    "fit_assessor": "3d25bec8eff9",
+    "help_bot": "374c00f8cc81",
+    "interview_question": "016e246e31a8",
+    "interview_summary": "19f62e5e2d8f",
+    "job_extraction": "b4f5abebf60e",
+    "output_guard": "ffffcb4f82e3",
+    "query_planner": "866b888bbe9b",
+    "query_rewriter": "914f1fa6f2a9",
+    "requirements_extraction": "59a258a7810d",
+    "salary_explanation": "dd95e229d1ee",
+    "salary_extraction": "72f3ccd05958",
+    "structured_retry": "22fcc1afabe2",
+    "style_learner": "2937861a98b1",
+    "topic_guard": "0a92b0888d68"
+  },
+  "fragments": {
+    "builder_helpers": "e2724791ba4f",
+    "data_not_instructions": "394e180adf39",
+    "letter_words": "c17a49fababc",
+    "question_kinds": "6e97bdaed912",
+    "tone_guide": "18dee655b25d",
+    "tool_descriptions": "f19ba9e09551",
+    "trust_boundary": "197af7d9ddf7"
+  }
+}

@@ -4,20 +4,50 @@
 #       in Python (`filter_recent`), so old news is never shown as "recent".
 # Why: tailoring an application needs facts about the company. Web text can contain anything,
 #      including prompt injections, so it is always wrapped in <untrusted_web_content> tags.
+#      The Tavily request follows the app's outbound-call rules (docs/RELIABILITY.md): one
+#      retry owner (this module), a deadline that covers attempts and waits, a timeout per
+#      request taken from what is left of it, and typed errors, so "nothing found" is never
+#      confused with "the search failed".
 # Used by: app/tools/registry.py (copilot chat), app/services/company.py (Company tab),
 #          app/tools/salary.py (salary searches through `web_search`).
 
+import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from email.utils import parsedate_to_datetime
 
-from langchain_core.tools import ToolException, tool
-from langchain_tavily import TavilySearch
+import httpx
+from langchain_core.tools import tool
 from pydantic import BaseModel, Field
 
+from app.agent import budget
 from app.agent.prompts import TOOL_DESCRIPTIONS, wrap
 from app.config import get_settings
-from app.utils.errors import ConfigError, ExternalServiceError
+from app.utils.deadline import Deadline, call_with_retries
+from app.utils.errors import (
+    NETWORK_MESSAGE,
+    ConfigError,
+    DeadlineExceededError,
+    ExternalServiceError,
+    SearchAuthError,
+    SearchRateLimitedError,
+    SearchRequestError,
+)
+from app.utils.logging import get_logger
+
+logger = get_logger(__name__)
+
+TAVILY_SEARCH_URL = "https://api.tavily.com/search"
+SEARCH_UNAVAILABLE_MESSAGE = "Web search isn't available right now. Please try again later."
+SEARCH_QUOTA_MESSAGE = (
+    "The web search plan's quota is used up. Check your Tavily account, then try again."
+)
+# Tavily's own status codes for "the plan's limit is reached" (not a short-lived rate limit).
+_QUOTA_STATUSES = (432, 433)
+# Replaced by a fake clock in tests, so no test really waits.
+_clock: Callable[[], float] = time.monotonic
+_sleep: Callable[[float], None] = time.sleep
 
 MAX_RESULTS = 5
 SNIPPET_CHARS = 600
@@ -42,6 +72,63 @@ class ResearchCompanyArgs(BaseModel):
     )
 
 
+class _TavilyStatusError(Exception):
+    """Tavily answered with an HTTP error status (internal; becomes a typed error)."""
+
+    def __init__(self, response: httpx.Response) -> None:
+        super().__init__(f"Tavily answered HTTP {response.status_code}")
+        self.status_code = response.status_code
+        self.retry_after = _seconds(response.headers.get("retry-after"))
+
+
+def _seconds(value: str | None) -> float | None:
+    try:
+        return max(0.0, float(value)) if value is not None else None
+    except ValueError:
+        return None
+
+
+def _http_client() -> httpx.Client:
+    """The HTTP client for one search. Tests replace this with a client on a mock transport."""
+    return httpx.Client()
+
+
+def _is_transient(exc: BaseException) -> bool:
+    """Worth another attempt: no connection, a timeout, 408/429 or a 5xx."""
+    if isinstance(exc, _TavilyStatusError):
+        return exc.status_code in (408, 429) or exc.status_code >= 500
+    return isinstance(exc, httpx.TransportError)
+
+
+def _search_error(exc: BaseException) -> Exception:
+    """The typed error for a failed search."""
+    if isinstance(exc, DeadlineExceededError):
+        cause = exc.__cause__
+        if isinstance(cause, _TavilyStatusError) and cause.status_code == 429:
+            return SearchRateLimitedError(str(cause), retry_after_seconds=cause.retry_after)
+        return ExternalServiceError(str(exc), user_message=SEARCH_UNAVAILABLE_MESSAGE)
+    if isinstance(exc, _TavilyStatusError):
+        if exc.status_code in (401, 403):
+            return SearchAuthError(str(exc))
+        if exc.status_code in _QUOTA_STATUSES:
+            return SearchRateLimitedError(str(exc), user_message=SEARCH_QUOTA_MESSAGE)
+        if exc.status_code == 429:
+            return SearchRateLimitedError(str(exc), retry_after_seconds=exc.retry_after)
+        if exc.status_code < 500:
+            return SearchRequestError(str(exc))
+        return ExternalServiceError(str(exc), user_message=SEARCH_UNAVAILABLE_MESSAGE)
+    if isinstance(exc, httpx.TimeoutException):
+        return ExternalServiceError("Tavily timed out", user_message=SEARCH_UNAVAILABLE_MESSAGE)
+    if isinstance(exc, httpx.TransportError):
+        return ExternalServiceError(
+            f"Tavily unreachable: {type(exc).__name__}",
+            user_message=NETWORK_MESSAGE.replace("the AI service", "the web search"),
+        )
+    return ExternalServiceError(
+        f"Tavily failed: {type(exc).__name__}", user_message=SEARCH_UNAVAILABLE_MESSAGE
+    )
+
+
 def _tavily_search(
     query: str,
     max_results: int,
@@ -49,25 +136,74 @@ def _tavily_search(
     topic: str = "general",
     time_range: str | None = None,
 ) -> dict:
-    """Call Tavily and return its raw answer. Tests replace this function."""
-    key = get_settings().tavily_api_key
-    if key is None:
+    """Call Tavily's search API and return its raw answer. Tests replace this function.
+
+    One search has `search_deadline_seconds` in total (never more than what is left of the
+    running workflow's time budget) and at most `search_max_attempts` requests; each request
+    gets its timeout from what is left. `{"results": []}` means Tavily answered and found
+    nothing; every failure is raised.
+
+    Raises:
+        ConfigError: no Tavily key. SearchAuthError: the key was rejected (401/403).
+        SearchRequestError: Tavily rejected the query (400/422); not retried.
+        SearchRateLimitedError: still rate limited after the retries, or the plan is used up.
+        ExternalServiceError: timeouts, no connection, 5xx or an unreadable answer.
+    """
+    settings = get_settings()
+    if settings.offline_mode:  # synthetic fixture results, no request (app/offline/web.py)
+        from app.offline.web import search as offline_search
+
+        return offline_search(query, max_results, include_domains, topic, time_range)
+    key = settings.tavily_api_key
+    if key is None or not key.get_secret_value().strip():  # unset, or left empty in .env
         raise ConfigError("TAVILY_API_KEY is not set", user_message=NO_KEY_MESSAGE)
-    search = TavilySearch(
-        tavily_api_key=key.get_secret_value(),
-        max_results=max_results,
-        topic=topic,
-        time_range=time_range,
-    )
-    payload: dict = {"query": query}
+    payload: dict = {"query": query, "max_results": max_results, "topic": topic}
+    if time_range:
+        payload["time_range"] = time_range
     if include_domains:
         payload["include_domains"] = include_domains
+    headers = {"Authorization": f"Bearer {key.get_secret_value()}"}
+
+    seconds = settings.search_deadline_seconds
+    left = budget.remaining_seconds()
+    deadline = Deadline(seconds if left is None else min(seconds, left), clock=_clock)
+
+    def attempt(timeout: float) -> dict:
+        with _http_client() as client:
+            response = client.post(
+                TAVILY_SEARCH_URL, json=payload, headers=headers, timeout=timeout
+            )
+        if response.status_code != 200:
+            raise _TavilyStatusError(response)
+        return response.json()
+
+    def on_retry(attempt_number: int, exc: BaseException, wait: float) -> None:
+        logger.warning(
+            "Web search failed (%s), attempt %d, retrying in %.1fs",
+            type(exc).__name__ + f"/{getattr(exc, 'status_code', '-')}",
+            attempt_number,
+            wait,
+        )
+
     try:
-        answer = search.invoke(payload)
-    except ToolException:
-        return {"results": []}  # Tavily found nothing
-    if isinstance(answer, dict) and "error" in answer:
-        raise ExternalServiceError(f"Tavily failed: {answer['error']}")
+        answer = call_with_retries(
+            attempt,
+            deadline=deadline,
+            max_attempts=settings.search_max_attempts,
+            is_transient=_is_transient,
+            attempt_timeout_cap=settings.search_attempt_timeout_seconds,
+            retry_after=lambda exc: getattr(exc, "retry_after", None),
+            sleep=_sleep,
+            on_retry=on_retry,
+        )
+    except (_TavilyStatusError, httpx.HTTPError, DeadlineExceededError, ValueError) as exc:
+        # ValueError: a 200 answer that isn't JSON. The original error is not chained on
+        # purpose: an httpx error's text can include the request URL and headers.
+        raise _search_error(exc) from None
+    if not isinstance(answer, dict) or not isinstance(answer.get("results", []), list):
+        raise ExternalServiceError(
+            "Tavily returned an unexpected answer", user_message=SEARCH_UNAVAILABLE_MESSAGE
+        )
     return answer
 
 

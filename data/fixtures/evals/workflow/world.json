@@ -1,0 +1,138 @@
+{
+ "schema": 1,
+ "name": "workflow_eval_world",
+ "description": "A synthetic candidate, one synthetic posting and the candidate's document chunks, with labels. No real person or company. Used by evals/offline/ to drive the real application graph with a scripted model.",
+ "profile": {
+  "name": "Sam Rivera",
+  "target_roles": [
+   "Data Engineer"
+  ],
+  "seniority": "junior",
+  "locations": [
+   "Berlin"
+  ],
+  "work_authorisation": "EU citizen",
+  "languages": [
+   "English C1",
+   "German B1"
+  ]
+ },
+ "posting": "Junior Data Engineer at Northwind Analytics GmbH, Berlin (hybrid). Northwind Analytics builds reporting tools for 300 clinics. Your tasks: build and run data pipelines with Airflow, write Python and SQL every day, and present results to stakeholders. Requirements: Python; SQL; experience building data pipelines with Airflow; Kubernetes. Nice to have: experience presenting results to stakeholders. English is our working language. We offer a hybrid setup in Berlin and a learning budget.",
+ "extraction": {
+  "title": "Junior Data Engineer",
+  "company": "Northwind Analytics GmbH",
+  "location": "Berlin",
+  "remote_policy": "hybrid",
+  "seniority": "junior",
+  "language_requirements": [],
+  "visa_sponsorship": "unknown",
+  "salary_range": null,
+  "summary": "Northwind Analytics builds reporting tools for clinics. The role builds data pipelines.",
+  "is_job_posting": true
+ },
+ "requirements": [
+  {
+   "text": "Python",
+   "category": "skill",
+   "importance": "must"
+  },
+  {
+   "text": "SQL",
+   "category": "skill",
+   "importance": "must"
+  },
+  {
+   "text": "Building data pipelines with Airflow",
+   "category": "experience",
+   "importance": "must"
+  },
+  {
+   "text": "Kubernetes",
+   "category": "skill",
+   "importance": "must"
+  },
+  {
+   "text": "Presenting results to stakeholders",
+   "category": "soft_skill",
+   "importance": "nice"
+  }
+ ],
+ "corpus": [
+  {
+   "id": "cv.md#0",
+   "doc": "cv.md",
+   "text": "Data analyst at Lumen Health, 2022-2024: Python and SQL for reporting (two years)."
+  },
+  {
+   "id": "cv.md#1",
+   "doc": "cv.md",
+   "text": "Implemented nightly Airflow pipelines moving Postgres tables into BigQuery."
+  },
+  {
+   "id": "cv.md#2",
+   "doc": "cv.md",
+   "text": "Presented monthly analysis findings to the sales managers."
+  },
+  {
+   "id": "projects.md#0",
+   "doc": "projects.md",
+   "text": "Built DocuMind, a RAG chatbot with LangChain and ChromaDB, used by 40 classmates."
+  },
+  {
+   "id": "hobbies.md#0",
+   "doc": "hobbies.md",
+   "text": "Captain of the university chess team; organised two regional tournaments."
+  },
+  {
+   "id": "hobbies.md#1",
+   "doc": "hobbies.md",
+   "text": "Volunteer at a local animal shelter on weekends."
+  }
+ ],
+ "distractors": [
+  "hobbies.md#0",
+  "hobbies.md#1"
+ ],
+ "relevant": {
+  "R1": [
+   "cv.md#0"
+  ],
+  "R2": [
+   "cv.md#0"
+  ],
+  "R3": [
+   "cv.md#1"
+  ],
+  "R4": [],
+  "R5": [
+   "cv.md#2"
+  ]
+ },
+ "claims": [
+  {
+   "text": "Two years of Python and SQL for reporting at Lumen Health.",
+   "evidence_ids": [
+    "cv.md#0"
+   ],
+   "label": "supported"
+  },
+  {
+   "text": "Implemented nightly Airflow pipelines moving Postgres tables into BigQuery.",
+   "evidence_ids": [
+    "cv.md#1"
+   ],
+   "label": "supported"
+  },
+  {
+   "text": "Presented monthly analysis findings to the sales managers.",
+   "evidence_ids": [
+    "cv.md#2"
+   ],
+   "label": "supported"
+  }
+ ],
+ "letter": {
+  "opening": "I am excited to apply for the Junior Data Engineer role at Northwind Analytics GmbH.",
+  "closing": "I look forward to hearing from you."
+ }
+}

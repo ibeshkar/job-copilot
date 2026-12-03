@@ -1,0 +1,272 @@
+/* The interview practice page: one column of cards at a readable width. */
+
+.layout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-lg);
+  max-width: 46rem;
+}
+
+.card,
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+}
+
+.card {
+  padding: var(--mantine-spacing-md) var(--mantine-spacing-lg);
+  border: 1px solid var(--jc-color-border);
+  border-radius: var(--mantine-radius-md);
+  background: var(--jc-color-surface);
+}
+
+.card p {
+  margin: 0;
+  line-height: 1.55;
+}
+
+.cardHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px var(--mantine-spacing-sm);
+}
+
+.heading {
+  margin: 0;
+}
+
+.heading:focus-visible,
+.interruptedHeading:focus-visible {
+  outline: 2px solid var(--jc-color-focus);
+  outline-offset: 2px;
+}
+
+.interruptedHeading {
+  margin: 0;
+  font-family: var(--mantine-font-family-headings);
+  font-size: var(--mantine-h3-font-size);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.kind {
+  padding: 2px 8px;
+  border-radius: var(--mantine-radius-sm);
+  background: var(--jc-tone-neutral-bg);
+  color: var(--jc-tone-neutral-fg);
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 600;
+}
+
+.questionText {
+  max-width: var(--jc-prose-width);
+  font-family: var(--mantine-font-family-headings);
+  font-size: var(--mantine-font-size-lg);
+  line-height: 1.5;
+}
+
+.muted {
+  margin: 0;
+  color: var(--jc-color-text-muted);
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.5;
+}
+
+.strong {
+  font-weight: 700;
+}
+
+.capital {
+  text-transform: capitalize;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-xs);
+}
+
+.progress {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* ------------------------------------------------------------ feedback */
+
+.feedbackBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+}
+
+.score {
+  margin: 0;
+  font-size: var(--mantine-font-size-md);
+}
+
+.star {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.star li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: var(--mantine-radius-sm);
+  background: var(--jc-tone-neutral-bg);
+  color: var(--jc-tone-neutral-fg);
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 600;
+}
+
+.star li[data-found="true"] {
+  background: var(--jc-tone-green-bg);
+  color: var(--jc-tone-green-fg);
+}
+
+.starState {
+  font-weight: 400;
+}
+
+.points {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+  margin: 0;
+}
+
+.points dt,
+.fieldLabel {
+  margin: 0 0 2px;
+  color: var(--jc-color-text-muted);
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 700;
+}
+
+.points dd {
+  max-width: var(--jc-prose-width);
+  margin: 0;
+  line-height: 1.55;
+}
+
+.quoted,
+.improved {
+  max-width: var(--jc-prose-width);
+  margin: 0;
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  border-inline-start: 3px solid var(--jc-color-border-strong);
+  background: var(--jc-color-sunken);
+  line-height: 1.55;
+}
+
+.improved {
+  border-inline-start-color: var(--jc-color-accent);
+  margin-bottom: var(--mantine-spacing-sm);
+}
+
+.plainList {
+  max-width: var(--jc-prose-width);
+  margin: 0;
+  padding-inline-start: 1.3em;
+  line-height: 1.55;
+}
+
+.rating {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: var(--mantine-spacing-sm);
+  border-top: 1px solid var(--jc-color-border);
+}
+
+/* ------------------------------------------------------------ transcripts and past interviews */
+
+.transcript {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.turn > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--mantine-spacing-sm);
+  width: fit-content;
+  padding: 4px 6px;
+  border-radius: var(--mantine-radius-sm);
+  cursor: pointer;
+}
+
+.turnBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-xs) 0 var(--mantine-spacing-sm) var(--mantine-spacing-md);
+}
+
+.turnBody p {
+  margin: 0;
+}
+
+.pastList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pastItem {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  border: 1px solid var(--jc-color-border);
+  border-radius: var(--mantine-radius-md);
+  background: var(--jc-color-surface);
+}
+
+.pastItem p {
+  margin: 0;
+}
+
+.pastRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-sm);
+}
+
+.otherLink {
+  color: var(--jc-color-accent);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: $mantine-breakpoint-sm) {
+  .card {
+    padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  }
+}

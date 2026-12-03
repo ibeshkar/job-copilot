@@ -1,0 +1,1173 @@
+{
+  "version": 1,
+  "description": "Labelled retrieval cases over the fictional corpus in corpus/. See README.md in this folder.",
+  "categories": {
+    "exact_token": "The query is an exact token: a tool, version, certificate, level or id.",
+    "paraphrase": "The evidence uses other words than the query.",
+    "keyword_bag": "Written like the app's query planner writes: 3-10 keywords with synonyms and related tools.",
+    "cross_language": "The query is in English and the evidence in German, or the other way round.",
+    "no_evidence": "Nothing in the corpus supports the query. The right answer is no hit.",
+    "distractor": "Real evidence exists, and the same words also appear in an irrelevant context.",
+    "mentioned_not_held": "The words appear only as something the user does not have. The right answer is no hit."
+  },
+  "queries": [
+    {
+      "id": "x01",
+      "category": "exact_token",
+      "query": "C++17",
+      "relevant": [
+        {
+          "chunk_id": "lena_hartmann_cv_en.md#1",
+          "quote": "C++ (7 years, C++17 and C++20)"
+        },
+        {
+          "chunk_id": "lena_hartmann_cv_en.md#3",
+          "quote": "vehicle gateway in C++17"
+        },
+        {
+          "chunk_id": "project_fleetpulse_readme.md#1",
+          "quote": "vehicle gateway (C++17)"
+        }
+      ]
+    },
+    {
+      "id": "x02",
+      "category": "exact_token",
+      "query": "C#",
+      "relevant": [
+        {
+          "chunk_id": "lena_hartmann_cv_en.md#1",
+          "quote": "C# (4 years)"
+        },
+        {
+          "chunk_id": "lena_hartmann_cv_en.md#3",
+          "quote": "REST API in C# on ASP.NET Core"
+        },
+        {
+          "chunk_id": "project_fleetpulse_readme.md#1",
+          "quote": "customer API (C#, ASP.NET Core"
+        }
+      ],
+      "distractors": [
+        {
+          "chunk_id": "project_berthplanner_readme.md#3",
+          "quote": "written in C by a supplier"
+        }
+      ],
+      "note": "C# must not be confused with C or C++"
+    },
+    {
+      "id": "x03",
+      "category": "exact_token",
+      "query": ".NET 8",
+      "relevant": [
+        {
+          "chunk_id": "lena_hartmann_cv_en.md#1",
+          "quote": ".NET 8, ASP.NET Core"
+        },
+        {
+          "chunk_id": "project_fleetpulse_readme.md#1",
+          "quote": "ASP.NET Core on .NET 8"
+        }
+      ]
+    },
+    {
+      "id": "x04",
+      "category": "exact_token",
+      "query": "Node.js",
+      "relevant": [
+        {
+          "chunk_id": "lena_hartmann_cv_en.md#1",
+          "quote": "Node.js 20"
+        },
+        {
+          "chunk_id": "lena_hartmann_cv_en.md#4",
+          "quote": "with Node.js and PostgreSQL"
+        },
+        {
+          "chunk_id": "project_berthplanner_readme.md#1",
+          "quote": "planning service in Node.js"
+        }
+      ]
+    },
+    {
+      "id": "x05",
+      "category": "exact_token",
+      "query": "CI/CD pipeline",
+      "relevant": [
+        {
+          "chunk_id": "lena_hartmann_cv_en.md#1",
+          "quote": "CI/CD with GitLab CI"
+        },
+        {
+          "chunk_id": "lena_hartmann_cv_en.md#2",
+          "quote": "rebuilding the CI/CD pipeline"
+        }
+      ]
+    },
+    {
+      "id": "x06",
+      "category": "exact_token",
+      "query": "ISO 27001",
+      "relevant": [
+        {
+          "chunk_id": "certificates_and_training.md#1",
+          "quote": "ISO/IEC 27001 Lead Implementer"
+        },
+        {
+          "chunk_id": "brag_doc_2025.md#2",
+          "quote": "ISO 27001 certification audit"
+        }
+      ]
+    },
+    {
+      "id": "x07",
+      "category": "exact_token",
+      "query": "ISO27001 Lead Implementer",
+      "relevant": [
+        {
+          "chunk_id": "certificates_and_training.md#1",
+          "quote": "ISO/IEC 27001 Lead Implementer"
+        }
+      ],
+      "note": "glued spelling of the standard"
+    },
+    {
+      "id": "x08",
+      "category": "exact_token",
+      "query": "AWS Certified Solutions Architect",
+      "relevant": [
+        {
+          "chunk_id": "certificates_and_training.md#0",
+          "quote": "AWS Certified Solutions Architect"
+        }
+      ]
+    },
+    {
+      "id": "x09",
+      "category": "exact_token",
+      "query": "CKA",
+      "relevant": [
+        {
+          "chunk_id": "certificates_and_training.md#0",
+          "quote": "Certified Kubernetes Administrator (CKA)"
+        }
+      ]
+    },
+    {
+      "id": "x10",
+      "category": "exact_token",
+      "query": "REQ-2024-0815",
+      "relevant": [
+        {
+          "chunk_id": "application_notes.md#1",
+          "quote": "requisition REQ-2024-0815"
+        }
+      ]
+    },
+    {
+      "id": "x11",
+      "category": "exact_token",
+      "query": "job ID JR-10432",
+      "relevant": [
+        {
+          "chunk_id": "application_notes.md#1",
+          "quote": "job ID JR10432"
+        }
+      ],
+      "note": "the id is written JR10432 in the notes"
+    },
+    {
+      "id": "x12",
+      "category": "exact_token",
+      "query": "PostgreSQL 15",
+      "relevant": [
+        {
+          "chunk_id": "lena_hartmann_cv_en.md#1",
+          "quote": "PostgreSQL 15, Apache Kafka"
+        },
+        {
+          "chunk_id": "project_fleetpulse_readme.md#1",
+          "quote": "TimescaleDB on PostgreSQL 15"
+        }
+      ]
+    },
+    {
+      "id": "x13",
+      "category": "exact_token",
+      "query": "Professional Scrum Master PSM I",
+      "relevant": [
+        {
+          "chunk_id": "certificates_and_training.md#2",
+          "quote": "Professional Scrum Master I (PSM I)"
+        }
+      ],
+      "distractors": [
+        {
+          "chunk_id": "brag_doc_2025.md#3",
+          "quote": "Scrum Master of the neighbouring billing team"
+        }
+      ]
+    },
+    {
+      "id": "x14",
+      "category": "exact_token",
+      "query": "DELF B2",
+      "relevant": [
+        {
+          "chunk_id": "certificates_and_training.md#2",
+          "quote": "DELF B2 (French)"
+        },
+        {
+          "chunk_id": "lena_hartmann_cv_en.md#5",
+          "quote": "French: B2 (DELF B2, 2018)"
+        }
+      ],
+      "distractors": [
+        {
+          "chunk_id": "brag_doc_2025.md#3",
+          "quote": "12 B2B customer workshops"
+        }
+      ],
+      "note": "B2 is a language level, B2B is not"
+    },
+    {
+      "id": "x15",
+      "category": "exact_token",
+      "query": "AEVO",
+      "relevant": [
+        {
+          "chunk_id": "lebenslauf_lena_hartmann_de.md#2",
+          "quote": "Ausbildereignungsprüfung (AEVO)"
+        }
+      ]
+    },
+    {
+      "id": "x16",
+      "category": "exact_token",
+      "query": "Kubernetes 1.29",
+      "relevant": [
+        {
+          "chunk_id": "project_fleetpulse_readme.md#2",
+          "quote": "Kubernetes 1.29 (AWS EKS)"
+        }
+      ]
+    },
+    {
+      "id": "x17",
+      "category": "exact_token",
+      "query": "Terraform Associate",
+      "relevant": [
+        {
+          "chunk_id": "certificates_and_training.md#0",
+          "quote": "HashiCorp Terraform Associate (003)"
+        }
+      ]
+    },
+    {
+      "id": "p01",
+      "category": "paraphrase",
+      "query": "people management experience",
+      "relevant": [
+        {
+          "chunk_id": "lena_hartmann_cv_en.md#2",
+          "quote": "Led a team of 6 engineers"
+        },
+        {
+          "chunk_id": "lebenslauf_lena_hartmann_de.md#1",
+          "quote": "Jährliche Zielvereinbarungen und Gehaltsgespräche mit allen Teammitgliedern"
+        }
+      ]
+    },
+    {
+      "id": "p02",
+      "category": "paraphrase",
+      "query": "recruiting engineers",
+      "relevant": [
+        {
+          "chunk_id": "brag_doc_2025.md#0",
+          "quote": "Interviewed 40 candidates and hired 5 engineers"
+        },
+        {
+          "chunk_id": "lena_hartmann_cv_en.md#2",
+          "quote": "Led a team of 6 engineers: hiring"
+        }
+      ]
+    },
+    {
+      "id": "p03",
+      "category": "paraphrase",
+      "query": "cutting cloud costs",
+      "relevant": [
+        {
+          "chunk_id": "brag_doc_2025.md#1",
+          "quote": "Reduced the monthly AWS bill by 28%"
+        },
+        {
+          "chunk_id": "project_fleetpulse_readme.md#3",
+          "quote": "Storage cost per truck and month fell by 60%"
+        }
+      ]
+    },
+    {
+      "id": "p04",
+      "category": "paraphrase",
+      "query": "public speaking",
+      "relevant": [
+        {
+          "chunk_id": "brag_doc_2025.md#2",
+          "quote": "Gave a talk on zero-downtime deployments"
+        }
+      ]
+    },
+    {
+      "id": "p05",
+      "category": "paraphrase",
+      "query": "shipping software faster",
+      "relevant": [
+        {
+          "chunk_id": "lena_hartmann_cv_en.md#2",
+          "quote": "Cut the release cycle from monthly to twice a week"
+        }
+      ]
+    },
+    {
+      "id": "p06",
+      "category": "paraphrase",
+      "query": "high-throughput real-time data processing",
+      "relevant": [
+        {
+          "chunk_id": "lena_hartmann_cv_en.md#3",
+          "quote": "12,000 messages per second"
+        },
+        {
+          "chunk_id": "project_fleetpulse_readme.md#1",
+          "quote": "accepts binary frames over TCP and writes them to Apache Kafka"
+        }
+      ]
+    },
+    {
+      "id": "p07",
+      "category": "paraphrase",
+      "query": "coaching less experienced colleagues",
+      "relevant": [
+        {
+          "chunk_id": "lena_hartmann_cv_en.md#3",
+          "quote": "Mentored two junior developers"
+        },
+        {
+          "chunk_id": "lebenslauf_lena_hartmann_de.md#2",
+          "quote": "habe bisher zwei Auszubildende betreut"
+        },
+        {
+          "chunk_id": "arbeitszeugnis_hafenlogik_de.md#0",
+          "quote": "technische Einarbeitung neuer Kolleginnen und Kollegen"
+        }
+      ]
+    },
+    {
+      "id": "p08",
+      "category": "paraphrase",
+      "query": "dealing with production incidents",
+      "relevant": [
+        {
+          "chunk_id": "lena_hartmann_cv_en.md#2",
+          "quote": "Member of the on-call rotation"
+        },
+        {
+          "chunk_id": "brag_doc_2025.md#1",
+          "quote": "Introduced the incident postmortem template"
+        }
+      ]
+    },
+    {
+      "id": "p09",
+      "category": "paraphrase",
+      "query": "resolving disagreements between teams",
+      "relevant": [
+        {
+          "chunk_id": "brag_doc_2025.md#0",
+          "quote": "Settled a long dispute between the gateway and the API developers"
+        }
+      ]
+    },
+    {
+      "id": "p10",
+      "category": "paraphrase",
+      "query": "database query optimisation",
+      "relevant": [
+        {
+          "chunk_id": "project_fleetpulse_readme.md#3",
+          "quote": "rewrote the slowest PostgreSQL queries"
+        }
+      ]
+    },
+    {
+      "id": "p11",
+      "category": "paraphrase",
+      "query": "writing automated tests for legacy code",
+      "relevant": [
+        {
+          "chunk_id": "lena_hartmann_cv_en.md#4",
+          "quote": "Introduced automated tests in a codebase that had none"
+        },
+        {
+          "chunk_id": "project_berthplanner_readme.md#2",
+          "quote": "introduced unit and integration tests with Jest"
+        }
+      ]
+    },
+    {
+      "id": "p12",
+      "category": "paraphrase",
+      "query": "infrastructure as code",
+      "relevant": [
+        {
+          "chunk_id": "project_fleetpulse_readme.md#2",
+          "quote": "described in Terraform modules that I wrote"
+        },
+        {
+          "chunk_id": "certificates_and_training.md#0",
+          "quote": "HashiCorp Terraform Associate (003)"
+        },
+        {
+          "chunk_id": "lena_hartmann_cv_en.md#1",
+          "quote": "Kubernetes, Terraform, Docker"
+        }
+      ]
+    },
+    {
+      "id": "c01",
+      "category": "cross_language",
+      "query": "budget responsibility",
+      "relevant": [
+        {
+          "chunk_id": "lebenslauf_lena_hartmann_de.md#1",
+          "quote": "Budgetverantwortung von 450.000 EUR"
+        }
+      ]
+    },
+    {
+      "id": "c02",
+      "category": "cross_language",
+      "query": "driving licence",
+      "relevant": [
+        {
+          "chunk_id": "lebenslauf_lena_hartmann_de.md#3",
+          "quote": "Führerschein Klasse B"
+        }
+      ]
+    },
+    {
+      "id": "c03",
+      "category": "cross_language",
+      "query": "willingness to travel",
+      "relevant": [
+        {
+          "chunk_id": "lebenslauf_lena_hartmann_de.md#3",
+          "quote": "Reisebereitschaft: bis zu 20 Prozent"
+        }
+      ]
+    },
+    {
+      "id": "c04",
+      "category": "cross_language",
+      "query": "volunteer work teaching children to code",
+      "relevant": [
+        {
+          "chunk_id": "lebenslauf_lena_hartmann_de.md#3",
+          "quote": "ehrenamtliche Kursleiterin"
+        }
+      ]
+    },
+    {
+      "id": "c05",
+      "category": "cross_language",
+      "query": "data protection GDPR training",
+      "relevant": [
+        {
+          "chunk_id": "lebenslauf_lena_hartmann_de.md#2",
+          "quote": "Datenschutz-Grundverordnung (DSGVO)"
+        }
+      ]
+    },
+    {
+      "id": "c06",
+      "category": "cross_language",
+      "query": "trained customers",
+      "relevant": [
+        {
+          "chunk_id": "arbeitszeugnis_hafenlogik_de.md#2",
+          "quote": "mehrtägige Schulungen für die Mitarbeitenden unserer Kunden"
+        }
+      ]
+    },
+    {
+      "id": "c07",
+      "category": "cross_language",
+      "query": "works independently and reliably",
+      "relevant": [
+        {
+          "chunk_id": "arbeitszeugnis_hafenlogik_de.md#1",
+          "quote": "Sie arbeitete sehr selbstständig, sorgfältig und zuverlässig"
+        }
+      ]
+    },
+    {
+      "id": "c08",
+      "category": "cross_language",
+      "query": "licensed to train apprentices",
+      "relevant": [
+        {
+          "chunk_id": "lebenslauf_lena_hartmann_de.md#2",
+          "quote": "Ausbildereignungsprüfung (AEVO)"
+        }
+      ]
+    },
+    {
+      "id": "c09",
+      "category": "cross_language",
+      "query": "Testabdeckung erhöht",
+      "relevant": [
+        {
+          "chunk_id": "lena_hartmann_cv_en.md#4",
+          "quote": "line coverage went from 35% to 80%"
+        },
+        {
+          "chunk_id": "project_berthplanner_readme.md#2",
+          "quote": "introduced unit and integration tests with Jest"
+        }
+      ]
+    },
+    {
+      "id": "c10",
+      "category": "cross_language",
+      "query": "Erfahrung mit Rufbereitschaft",
+      "relevant": [
+        {
+          "chunk_id": "lena_hartmann_cv_en.md#2",
+          "quote": "Member of the on-call rotation"
+        }
+      ]
+    },
+    {
+      "id": "c11",
+      "category": "cross_language",
+      "query": "Kosten in der Cloud gesenkt",
+      "relevant": [
+        {
+          "chunk_id": "brag_doc_2025.md#1",
+          "quote": "Reduced the monthly AWS bill by 28%"
+        },
+        {
+          "chunk_id": "project_fleetpulse_readme.md#3",
+          "quote": "Storage cost per truck and month fell by 60%"
+        }
+      ]
+    },
+    {
+      "id": "c12",
+      "category": "cross_language",
+      "query": "Vortrag auf einer Konferenz gehalten",
+      "relevant": [
+        {
+          "chunk_id": "brag_doc_2025.md#2",
+          "quote": "Gave a talk on zero-downtime deployments"
+        }
+      ]
+    },
+    {
+      "id": "c13",
+      "category": "cross_language",
+      "query": "Französischkenntnisse",
+      "relevant": [
+        {
+          "chunk_id": "lena_hartmann_cv_en.md#5",
+          "quote": "French: B2 (DELF B2, 2018)"
+        },
+        {
+          "chunk_id": "certificates_and_training.md#2",
+          "quote": "DELF B2 (French)"
+        }
+      ]
+    },
+    {
+      "id": "k01",
+      "category": "keyword_bag",
+      "query": "Kubernetes container orchestration k8s Helm deployment",
+      "relevant": [
+        {
+          "chunk_id": "lena_hartmann_cv_en.md#1",
+          "quote": "AWS (EKS, S3, RDS), Kubernetes"
+        },
+        {
+          "chunk_id": "certificates_and_training.md#0",
+          "quote": "Certified Kubernetes Administrator (CKA)"
+        },
+        {
+          "chunk_id": "project_fleetpulse_readme.md#2",
+          "quote": "Kubernetes 1.29 (AWS EKS)"
+        }
+      ]
+    },
+    {
+      "id": "k02",
+      "category": "keyword_bag",
+      "query": "built REST API backend C# .NET ASP.NET Core",
+      "relevant": [
+        {
+          "chunk_id": "lena_hartmann_cv_en.md#3",
+          "quote": "REST API in C# on ASP.NET Core"
+        },
+        {
+          "chunk_id": "project_fleetpulse_readme.md#1",
+          "quote": "customer API (C#, ASP.NET Core on .NET 8)"
+        },
+        {
+          "chunk_id": "lena_hartmann_cv_en.md#1",
+          "quote": ".NET 8, ASP.NET Core"
+        }
+      ]
+    },
+    {
+      "id": "k03",
+      "category": "keyword_bag",
+      "query": "team leadership people management mentoring direct reports",
+      "relevant": [
+        {
+          "chunk_id": "lena_hartmann_cv_en.md#2",
+          "quote": "Led a team of 6 engineers"
+        },
+        {
+          "chunk_id": "lena_hartmann_cv_en.md#3",
+          "quote": "Mentored two junior developers"
+        },
+        {
+          "chunk_id": "lebenslauf_lena_hartmann_de.md#1",
+          "quote": "Jährliche Zielvereinbarungen und Gehaltsgespräche"
+        },
+        {
+          "chunk_id": "lebenslauf_lena_hartmann_de.md#0",
+          "quote": "in leitender Funktion"
+        },
+        {
+          "chunk_id": "lebenslauf_lena_hartmann_de.md#2",
+          "quote": "habe bisher zwei Auszubildende betreut"
+        }
+      ]
+    },
+    {
+      "id": "k04",
+      "category": "keyword_bag",
+      "query": "ISO 27001 information security ISMS compliance audit",
+      "relevant": [
+        {
+          "chunk_id": "certificates_and_training.md#1",
+          "quote": "ISO/IEC 27001 Lead Implementer"
+        },
+        {
+          "chunk_id": "brag_doc_2025.md#2",
+          "quote": "ISO 27001 certification audit"
+        }
+      ]
+    },
+    {
+      "id": "k05",
+      "category": "keyword_bag",
+      "query": "CI/CD pipeline GitLab Jenkins automated deployment release",
+      "relevant": [
+        {
+          "chunk_id": "lena_hartmann_cv_en.md#1",
+          "quote": "CI/CD with GitLab CI"
+        },
+        {
+          "chunk_id": "lena_hartmann_cv_en.md#2",
+          "quote": "rebuilding the CI/CD pipeline"
+        },
+        {
+          "chunk_id": "project_berthplanner_readme.md#2",
+          "quote": "first build server (Jenkins)"
+        },
+        {
+          "chunk_id": "project_fleetpulse_readme.md#5",
+          "quote": "Zero-downtime deployments with canary releases"
+        }
+      ]
+    },
+    {
+      "id": "k06",
+      "category": "keyword_bag",
+      "query": "AWS cloud infrastructure Terraform EKS S3",
+      "relevant": [
+        {
+          "chunk_id": "lena_hartmann_cv_en.md#1",
+          "quote": "AWS (EKS, S3, RDS)"
+        },
+        {
+          "chunk_id": "project_fleetpulse_readme.md#2",
+          "quote": "Kubernetes 1.29 (AWS EKS)"
+        },
+        {
+          "chunk_id": "certificates_and_training.md#0",
+          "quote": "AWS Certified Solutions Architect"
+        },
+        {
+          "chunk_id": "lena_hartmann_cv_en.md#2",
+          "quote": "Migrated 14 services from our own data centre to AWS"
+        },
+        {
+          "chunk_id": "brag_doc_2025.md#1",
+          "quote": "Reduced the monthly AWS bill"
+        }
+      ]
+    },
+    {
+      "id": "k07",
+      "category": "keyword_bag",
+      "query": "relational database PostgreSQL SQL query performance tuning",
+      "relevant": [
+        {
+          "chunk_id": "project_fleetpulse_readme.md#3",
+          "quote": "rewrote the slowest PostgreSQL queries"
+        },
+        {
+          "chunk_id": "lena_hartmann_cv_en.md#1",
+          "quote": "PostgreSQL 15, Apache Kafka"
+        },
+        {
+          "chunk_id": "project_berthplanner_readme.md#1",
+          "quote": "data model in PostgreSQL"
+        },
+        {
+          "chunk_id": "project_fleetpulse_readme.md#1",
+          "quote": "TimescaleDB on PostgreSQL 15"
+        },
+        {
+          "chunk_id": "lena_hartmann_cv_en.md#4",
+          "quote": "with Node.js and PostgreSQL"
+        }
+      ]
+    },
+    {
+      "id": "k08",
+      "category": "keyword_bag",
+      "query": "stream processing Kafka event-driven messaging real-time",
+      "relevant": [
+        {
+          "chunk_id": "project_fleetpulse_readme.md#1",
+          "quote": "writes them to Apache Kafka"
+        },
+        {
+          "chunk_id": "lena_hartmann_cv_en.md#1",
+          "quote": "PostgreSQL 15, Apache Kafka"
+        },
+        {
+          "chunk_id": "brag_doc_2025.md#2",
+          "quote": "blog about Kafka partitioning"
+        },
+        {
+          "chunk_id": "project_fleetpulse_readme.md#4",
+          "quote": "plain Kafka consumers were enough"
+        },
+        {
+          "chunk_id": "lena_hartmann_cv_en.md#3",
+          "quote": "12,000 messages per second"
+        }
+      ],
+      "distractors": [
+        {
+          "chunk_id": "application_notes.md#1",
+          "quote": "posting lists Kafka and Scala as requirements"
+        }
+      ]
+    },
+    {
+      "id": "n01",
+      "category": "no_evidence",
+      "query": "SAP ABAP development",
+      "relevant": []
+    },
+    {
+      "id": "n02",
+      "category": "no_evidence",
+      "query": "Salesforce administration",
+      "relevant": []
+    },
+    {
+      "id": "n03",
+      "category": "no_evidence",
+      "query": "ISO 13485 medical devices",
+      "relevant": [],
+      "note": "near miss: other ISO standards are in the corpus"
+    },
+    {
+      "id": "n04",
+      "category": "no_evidence",
+      "query": "Spanish language skills",
+      "relevant": []
+    },
+    {
+      "id": "n05",
+      "category": "no_evidence",
+      "query": "PhD in machine learning",
+      "relevant": []
+    },
+    {
+      "id": "n06",
+      "category": "no_evidence",
+      "query": "Rechnungswesen und DATEV",
+      "relevant": []
+    },
+    {
+      "id": "n07",
+      "category": "no_evidence",
+      "query": "requisition REQ-2023-0001",
+      "relevant": [],
+      "note": "near miss: REQ-2024-0815 is in the corpus"
+    },
+    {
+      "id": "n08",
+      "category": "no_evidence",
+      "query": "PyTorch deep learning models",
+      "relevant": []
+    },
+    {
+      "id": "n09",
+      "category": "no_evidence",
+      "query": "Certified Public Accountant CPA",
+      "relevant": []
+    },
+    {
+      "id": "n10",
+      "category": "no_evidence",
+      "query": "Go and gRPC microservices",
+      "relevant": []
+    },
+    {
+      "id": "n11",
+      "category": "no_evidence",
+      "query": "Oracle database administrator OCP",
+      "relevant": []
+    },
+    {
+      "id": "n12",
+      "category": "no_evidence",
+      "query": "Führerschein Klasse C",
+      "relevant": [],
+      "note": "near miss: the corpus has licence class B only"
+    },
+    {
+      "id": "n13",
+      "category": "no_evidence",
+      "query": "SAP ABAP ERP development S/4HANA",
+      "relevant": [],
+      "note": "written like a planner query"
+    },
+    {
+      "id": "n14",
+      "category": "no_evidence",
+      "query": "machine learning model training PyTorch TensorFlow scikit-learn",
+      "relevant": [],
+      "note": "written like a planner query"
+    },
+    {
+      "id": "n15",
+      "category": "no_evidence",
+      "query": "nursing patient care clinical experience hospital",
+      "relevant": [],
+      "note": "written like a planner query"
+    },
+    {
+      "id": "d01",
+      "category": "distractor",
+      "query": "Python data pipeline",
+      "relevant": [
+        {
+          "chunk_id": "project_fleetpulse_readme.md#1",
+          "quote": "Pipeline workers in Python 3.11"
+        },
+        {
+          "chunk_id": "lena_hartmann_cv_en.md#1",
+          "quote": "Python (5 years)"
+        }
+      ],
+      "distractors": [
+        {
+          "chunk_id": "project_fleetpulse_readme.md#4",
+          "quote": "data scientists' Python notebooks"
+        }
+      ]
+    },
+    {
+      "id": "d02",
+      "category": "distractor",
+      "query": "Scrum Master certification",
+      "relevant": [
+        {
+          "chunk_id": "certificates_and_training.md#2",
+          "quote": "Professional Scrum Master I (PSM I)"
+        }
+      ],
+      "distractors": [
+        {
+          "chunk_id": "brag_doc_2025.md#3",
+          "quote": "Scrum Master of the neighbouring billing team"
+        }
+      ]
+    },
+    {
+      "id": "d03",
+      "category": "distractor",
+      "query": "Kafka experience",
+      "relevant": [
+        {
+          "chunk_id": "project_fleetpulse_readme.md#1",
+          "quote": "writes them to Apache Kafka"
+        },
+        {
+          "chunk_id": "lena_hartmann_cv_en.md#1",
+          "quote": "PostgreSQL 15, Apache Kafka"
+        },
+        {
+          "chunk_id": "brag_doc_2025.md#2",
+          "quote": "blog about Kafka partitioning"
+        },
+        {
+          "chunk_id": "project_fleetpulse_readme.md#4",
+          "quote": "plain Kafka consumers were enough"
+        }
+      ],
+      "distractors": [
+        {
+          "chunk_id": "application_notes.md#1",
+          "quote": "posting lists Kafka and Scala as requirements"
+        }
+      ],
+      "note": "a posting's requirement is not the user's experience"
+    },
+    {
+      "id": "d04",
+      "category": "distractor",
+      "query": "Terraform",
+      "relevant": [
+        {
+          "chunk_id": "lena_hartmann_cv_en.md#1",
+          "quote": "Kubernetes, Terraform, Docker"
+        },
+        {
+          "chunk_id": "certificates_and_training.md#0",
+          "quote": "HashiCorp Terraform Associate (003)"
+        },
+        {
+          "chunk_id": "project_fleetpulse_readme.md#2",
+          "quote": "described in Terraform modules that I wrote"
+        }
+      ],
+      "distractors": [
+        {
+          "chunk_id": "application_notes.md#1",
+          "quote": "Posting asks for Terraform and Pulumi"
+        }
+      ]
+    },
+    {
+      "id": "d05",
+      "category": "distractor",
+      "query": "led a platform team",
+      "relevant": [
+        {
+          "chunk_id": "lena_hartmann_cv_en.md#2",
+          "quote": "Team Lead Platform Engineering, Nordwind"
+        },
+        {
+          "chunk_id": "lebenslauf_lena_hartmann_de.md#1",
+          "quote": "Teamleiterin Plattformentwicklung"
+        },
+        {
+          "chunk_id": "lebenslauf_lena_hartmann_de.md#0",
+          "quote": "in leitender Funktion"
+        }
+      ],
+      "distractors": [
+        {
+          "chunk_id": "application_notes.md#1",
+          "quote": "wants someone who has run a platform team before"
+        },
+        {
+          "chunk_id": "application_notes.md#3",
+          "quote": "lead role on a platform or infrastructure team"
+        }
+      ]
+    },
+    {
+      "id": "d06",
+      "category": "distractor",
+      "query": "German language skills",
+      "relevant": [
+        {
+          "chunk_id": "lena_hartmann_cv_en.md#5",
+          "quote": "German: native"
+        }
+      ],
+      "distractors": [
+        {
+          "chunk_id": "application_notes.md#2",
+          "quote": "Fully remote, German required"
+        }
+      ]
+    },
+    {
+      "id": "d07",
+      "category": "distractor",
+      "query": "Senior Software Engineer",
+      "relevant": [
+        {
+          "chunk_id": "lena_hartmann_cv_en.md#0",
+          "quote": "Senior Software Engineer · Hamburg"
+        },
+        {
+          "chunk_id": "lena_hartmann_cv_en.md#3",
+          "quote": "### Senior Software Engineer, Nordwind"
+        }
+      ],
+      "distractors": [
+        {
+          "chunk_id": "lena_hartmann_cv_en.md#4",
+          "quote": "### Software Engineer, Hafenlogik"
+        },
+        {
+          "chunk_id": "application_notes.md#1",
+          "quote": "Staff Engineer Platform"
+        },
+        {
+          "chunk_id": "application_notes.md#2",
+          "quote": "Principal Engineer"
+        }
+      ],
+      "note": "job titles: only the senior role counts"
+    },
+    {
+      "id": "d08",
+      "category": "distractor",
+      "query": "on-call experience",
+      "relevant": [
+        {
+          "chunk_id": "lena_hartmann_cv_en.md#2",
+          "quote": "Member of the on-call rotation"
+        }
+      ],
+      "distractors": [
+        {
+          "chunk_id": "application_notes.md#3",
+          "quote": "depending on on-call duties"
+        }
+      ]
+    },
+    {
+      "id": "m01",
+      "category": "mentioned_not_held",
+      "query": "React",
+      "relevant": [],
+      "distractors": [
+        {
+          "chunk_id": "project_fleetpulse_readme.md#4",
+          "quote": "wrote no React code"
+        }
+      ]
+    },
+    {
+      "id": "m02",
+      "category": "mentioned_not_held",
+      "query": "Java",
+      "relevant": [],
+      "distractors": [
+        {
+          "chunk_id": "project_fleetpulse_readme.md#4",
+          "quote": "team had no Java experience"
+        }
+      ]
+    },
+    {
+      "id": "m03",
+      "category": "mentioned_not_held",
+      "query": "Kotlin and Swift mobile development",
+      "relevant": [],
+      "distractors": [
+        {
+          "chunk_id": "project_berthplanner_readme.md#3",
+          "quote": "built by an agency in Kotlin and Swift"
+        }
+      ]
+    },
+    {
+      "id": "m04",
+      "category": "mentioned_not_held",
+      "query": "Scala",
+      "relevant": [],
+      "distractors": [
+        {
+          "chunk_id": "lena_hartmann_cv_en.md#1",
+          "quote": "**Not yet:** Scala"
+        },
+        {
+          "chunk_id": "application_notes.md#1",
+          "quote": "posting lists Kafka and Scala as requirements"
+        }
+      ]
+    },
+    {
+      "id": "m05",
+      "category": "mentioned_not_held",
+      "query": "ISO 9001 certificate",
+      "relevant": [],
+      "distractors": [
+        {
+          "chunk_id": "certificates_and_training.md#1",
+          "quote": "hold no ISO 9001"
+        }
+      ]
+    },
+    {
+      "id": "m06",
+      "category": "mentioned_not_held",
+      "query": "Principal Engineer",
+      "relevant": [],
+      "distractors": [
+        {
+          "chunk_id": "application_notes.md#2",
+          "quote": "Wattenmeer Energy, Principal Engineer"
+        }
+      ],
+      "note": "a role the user applied for and was rejected"
+    },
+    {
+      "id": "m07",
+      "category": "mentioned_not_held",
+      "query": "Pulumi",
+      "relevant": [],
+      "distractors": [
+        {
+          "chunk_id": "application_notes.md#1",
+          "quote": "Posting asks for Terraform and Pulumi"
+        }
+      ]
+    },
+    {
+      "id": "m08",
+      "category": "mentioned_not_held",
+      "query": "iOS Android mobile app development Flutter",
+      "relevant": [],
+      "distractors": [
+        {
+          "chunk_id": "lena_hartmann_cv_en.md#1",
+          "quote": "**Not yet:** Scala, Azure, mobile apps"
+        },
+        {
+          "chunk_id": "project_berthplanner_readme.md#3",
+          "quote": "mobile app for truck drivers was built by an agency"
+        }
+      ],
+      "note": "written like a planner query"
+    }
+  ]
+}

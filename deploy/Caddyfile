@@ -1,0 +1,43 @@
+# What: the HTTPS front door of the reference deployment (compose.yaml).
+# Why: one origin for the browser. Caddy gets and renews the certificate by itself:
+#      - SITE_ADDRESS=jobs.example.org  -> a public certificate (Let's Encrypt), needs ports
+#        80 and 443 reachable from the internet and a DNS record pointing at this host;
+#      - SITE_ADDRESS=localhost         -> a certificate from Caddy's own local authority
+#        (the browser warns until that authority is trusted; fine for a local test).
+#      docs/DEPLOYMENT.md, "HTTPS".
+
+{
+	# No usage reporting, no admin API inside the container.
+	admin off
+}
+
+{$SITE_ADDRESS:localhost} {
+	encode zstd gzip
+
+	# Uploads are at most 10 files of 5 MB (app/config.py); refuse anything far beyond that
+	# before it reaches the application.
+	request_body {
+		max_size 60MB
+	}
+
+	header {
+		# Default "max-age=0" pins nothing. On a real host name set
+		# HSTS_VALUE="max-age=31536000; includeSubDomains" once HTTPS works.
+		Strict-Transport-Security "{$HSTS_VALUE:max-age=0}"
+		-Server
+	}
+
+	# Everything goes to the web app; it forwards /api/* to the API on the internal network.
+	reverse_proxy web:3000 {
+		# Long uploads and slow first answers are allowed; AI work itself runs in the
+		# background and is polled, so no request waits for a model.
+		transport http {
+			response_header_timeout 130s
+		}
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}

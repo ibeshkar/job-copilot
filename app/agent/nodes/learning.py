@@ -16,7 +16,13 @@ from langchain_core.language_models import BaseChatModel
 from app.agent.deps import GraphDeps
 from app.agent.llm import invoke_structured
 from app.agent.prompts import feedback_learner_messages, style_learner_messages
-from app.agent.state import ApplicationState, Drafts, StyleRule, StyleRuleProposal
+from app.agent.state import (
+    ApplicationState,
+    Drafts,
+    LearnedRuleRef,
+    StyleRule,
+    StyleRuleProposal,
+)
 from app.utils.errors import AppError, InvalidInputError
 from app.utils.logging import get_logger
 
@@ -149,21 +155,23 @@ def rules_from_feedback(
 def learn_from_edits(state: ApplicationState, deps: GraphDeps) -> dict:
     """After "Accept & save": learn style rules from the user's edits and remember them.
 
-    Learning is a bonus, so a failed LLM call is logged and skipped: the drafts are still
-    saved and the workflow still finishes.
+    Learning is a bonus, so a failed LLM call never costs the user their accepted drafts: the
+    drafts are still saved and the workflow still finishes. It is not hidden either:
+    `learning_status` becomes "skipped" (the progress line and the API say so) and the log
+    names the error type.
     """
     drafts, edits = state.get("drafts"), state.get("user_edits")
     if drafts is None or edits is None or edits == drafts:
-        return {"learned_rules": []}
+        return {"learned_rules": [], "learning_status": "ok"}
     try:
         rules = propose_rules(deps.llm, drafts, edits, deps.list_style_rules())
     except AppError as exc:
-        logger.warning("Learning from edits skipped: %s", exc)
-        return {"learned_rules": []}
-    learned = []
+        logger.warning("Learning from edits skipped: %s (%s)", type(exc).__name__, exc.code)
+        return {"learned_rules": [], "learning_status": "skipped"}
+    learned: list[LearnedRuleRef] = []
     for rule in rules:
         try:
-            learned.append({"key": deps.add_style_rule(rule), "rule": rule.rule})
+            learned.append(LearnedRuleRef(key=deps.add_style_rule(rule), rule=rule.rule))
         except InvalidInputError as exc:  # e.g. a rule the LLM made far too long
-            logger.warning("Learned rule not saved: %s", exc)
-    return {"learned_rules": learned}
+            logger.warning("Learned rule not saved: %s", type(exc).__name__)
+    return {"learned_rules": learned, "learning_status": "ok"}

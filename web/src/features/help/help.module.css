@@ -1,0 +1,139 @@
+.section {
+  max-width: 52rem;
+  margin-bottom: var(--mantine-spacing-xl);
+}
+
+.sectionTitle {
+  margin: 0 0 var(--mantine-spacing-sm);
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--mantine-spacing-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: flex;
+  gap: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-md);
+  border: 1px solid var(--jc-color-border);
+  border-radius: var(--mantine-radius-md);
+  background: var(--jc-color-surface);
+}
+
+.stepNumber {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 1px solid var(--jc-color-border-strong);
+  border-radius: 50%;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+}
+
+.stepTitle {
+  margin: 0;
+}
+
+.stepText {
+  margin: 4px 0 6px;
+  color: var(--jc-color-text-muted);
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.5;
+}
+
+.bot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-md);
+  padding: var(--mantine-spacing-lg);
+  border: 1px solid var(--jc-color-border);
+  border-radius: var(--mantine-radius-md);
+  background: var(--jc-color-surface);
+}
+
+.exchanges {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.exchange {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+  padding-bottom: var(--mantine-spacing-md);
+  border-bottom: 1px solid var(--jc-color-border);
+}
+
+.question {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.speaker {
+  color: var(--jc-color-text-muted);
+  font-weight: 400;
+}
+
+.answer {
+  max-width: var(--jc-prose-width);
+  line-height: 1.55;
+}
+
+.sources {
+  margin: 0;
+  color: var(--jc-color-text-muted);
+  font-size: var(--mantine-font-size-xs);
+}
+
+.guide {
+  margin-top: var(--mantine-spacing-sm);
+  color: var(--jc-color-text-muted);
+  font-size: var(--mantine-font-size-sm);
+}
+
+.guide summary {
+  cursor: pointer;
+}
+
+.guide ul {
+  margin: var(--mantine-spacing-xs) 0 0;
+  padding-left: 1.2rem;
+}
+
+.faqAnswer {
+  margin: 0;
+  line-height: 1.55;
+}
+
+.privacy {
+  margin: 0 0 var(--mantine-spacing-sm);
+  padding-left: 1.2rem;
+  line-height: 1.55;
+}
+
+.privacy li + li {
+  margin-top: 6px;
+}
+
+@media (max-width: $mantine-breakpoint-sm) {
+  .steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .bot {
+    padding: var(--mantine-spacing-md);
+  }
+}

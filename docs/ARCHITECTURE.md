@@ -134,6 +134,20 @@ flowchart TD
 The routing functions are small and named after the decision: `_after_retrieval`,
 `_after_fit_review`, `_after_guard`, `_after_draft_review` in `application_graph.py`.
 
+**Grounding, the runtime judge and approval** (what keeps the writing half honest):
+
+| Step | Python decides | The model decides | Stored for the review screen |
+|---|---|---|---|
+| `assess_fit` | Drops cited ids that were not retrieved for that requirement; lowers a status the evidence can't carry (`ground_status`: `no_valid_evidence`, `profile_does_not_show_it`, `fewer_years_than_asked`, `evidence_shares_no_words`); computes the score; one gap question per must-have that is not met | met / partial / missing per requirement | `RequirementMatch.grounding_rule`, `claimed_status`; `FitReport.gap_questions` |
+| `plan_claims` | Keeps only real evidence ids; `judge.judge_claims`: numbers, names, level words, shared wording against the cited evidence; a claim for a missing requirement is never supported | the claims; the LLM judge only for claims the Python checks can't settle (one request, `purpose="judge"`) | `Claim.support` (`ClaimSupport`: verdict, method, evidence ids, rule, reason) |
+| `output_guard` | `judge.check_draft`: every sentence against the approved claims (removed claims, numbers, names, banned words); one rewrite if something is flagged, within `allow_regeneration()` | the LLM judge only for sentences the Python checks can't settle, within `judge_available()` | `fact_check` (`FactCheckReport`: status passed / issues / needs_review, judge not_needed / used / unavailable / capped, one `StatementCheck` per sentence with claim and evidence ids) |
+| accept, edit, approve | `draft_approval`: an approval names one immutable revision; an edit makes a new revision and the job "needs review"; export as final and "applied" call `require_approved` | nothing | `DraftApproval` row |
+
+The workflow snapshot of the web API carries the fact check per statement
+(`WorkflowSnapshot.fact_check.statements`, `judge`, `judge_reason`, `checked_section`, status
+`needs_review`). `evals/offline/` runs this whole path with a scripted model as a labelled
+evaluation (docs/EVALUATION.md §11).
+
 ### 3.2 Copilot chat agent (ReAct)
 
 ```mermaid
@@ -220,3 +234,72 @@ calls that need approval for each tool. A tool with missing keys is shown off an
 | Errors | `app/utils/errors.py` | `AppError` subclasses with a `user_message`; `friendly_message()` for unknown errors |
 | Logging | `app/utils/logging.py` | `data/runtime/app.log`, with job and thread ids |
 | Settings | `app/config.py` | `Settings` (pydantic-settings) + developer overrides + `MODEL_PRICING` |
+
+---
+
+## 7. Feedback loop: from a rating to a regression case
+
+A thumbs-down or a corrected draft is the best test case the app can get, and it is made of
+one person's CV and letter. Two rules follow, and the code enforces both:
+
+1. **What the app learns from a user stays with that user.** Learned style rules and
+   confirmed facts live in the memory store under the owner's namespace; ratings carry the
+   owner's id. The draft writer, the output guard and the learning services read the current
+   user's entries only (`tests/test_feedback_scoping.py` acts as two users).
+2. **Nothing derived from feedback enters shared prompts, shared rules or the shared
+   evaluation data without an operator's review.** The only way into the shared evaluation
+   data is `promote`, which a person runs from the command line. No service, graph node or
+   API route calls it (a test checks the imports), and there is no path at all from feedback
+   into the prompt templates.
+
+### The flow
+
+```mermaid
+flowchart LR
+    R["Rating (Feedback row)<br/>linked to a draft revision"] -->|"operator: candidate --feedback-id N --user EMAIL"| C
+    C["create_candidate()<br/>scrub + identifier check"] --> P["Pending candidate<br/>RUNTIME_DIR/regression_candidates/&lt;namespace&gt;/reg-….json<br/>(runtime data, gitignored)"]
+    P -->|"operator reads it: show ID"| D{Review}
+    D -->|"promote ID --reviewer NAME --flag …<br/>(identifier check again)"| S["Shared evaluation data<br/>data/fixtures/evals/regression/reg-….json"]
+    D -->|"reject ID --reviewer NAME"| X["Texts emptied, decision kept"]
+    S --> E["Offline evaluation replays the case"]
+```
+
+| Step | Code | What happens |
+|---|---|---|
+| Rate | `applications.rate_drafts` | Saves the rating with the exact draft revision (`Feedback.draft_id`). Creates no candidate. |
+| Make a candidate | `regression_cases.create_candidate(feedback_id)` | Runs as the rating's owner (another user's rating answers "not found"). Only a failure qualifies: a thumbs-down, or a draft the user corrected afterwards. Reads the rated revision, the correction if there is one, the claims with the user's decisions and the draft's provenance; scrubs every text; refuses to write if an identifier is still found. Repeating it returns the same candidate. |
+| Review | `python -m evals.regression list / show ID` | The operator reads the scrubbed case. |
+| Promote | `regression_cases.promote(id, reviewer=…, flagged_sentences=…)` | Requires a reviewer. Checks every text field again (shapes, plus salted hashes of what was scrubbed, so a name that comes back in a note is caught). Labels (`flagged_sentences`) must be sentences of the scrubbed draft. Writes the case, never over an existing file, and only the case: no source key, no hashes. |
+| Reject | `regression_cases.reject(id, reviewer)` | Empties the candidate's texts and keeps the decision, so the same rating is not offered again. |
+| Delete all my data | `my_data.DELETE_HOOKS` | Removes the user's candidates from the runtime folder. A promoted case stays: it is anonymised and no longer linked to anyone. |
+
+### What is removed and what is kept
+
+| Removed (replaced by a placeholder) | How it is found |
+|---|---|
+| E-mail addresses → `<EMAIL>` | Shape |
+| Phone numbers → `<PHONE>` | Shape: international (`+49 …`, `0049 …`), German national (`030 1234567`, `0151/12345678`, `(030) 123 45 67`), North American; the profile's own number in any spelling |
+| Links, bare domains, social handles → `<URL>` | Shape (`https://…`, `www.…`, `linkedin.com/in/…`, `name.de`, `@handle`) |
+| People → `<PERSON_n>` | Known names only: the profile name, the letter's sender and recipient. The whole name, and each part of it as a whole word ("Novak", not "Novakova") |
+| Employers → `<EMPLOYER_n>` | Known names (the job's company, the letter's recipient company), and any name with a legal form (GmbH, AG, SE, Inc, Ltd, LLC, Corp, B.V. …) found in the draft, the claims, their evidence or the posting; such a name is then also removed where it appears without the form |
+| Places → `<PLACE_n>` | Known only: the profile's city and locations, the job's location |
+
+The same entity gets the same placeholder in every field of a case. **Kept**, because a
+failure depends on them: numbers, years, ranges and amounts ("400 classmates", "2019-2023"),
+tools and skills ("LangChain", "Node.js"), sentence boundaries, the claim ids with the
+user's decisions, the model and prompt versions that wrote the draft. **Never in a case
+file**: user id, job id, draft or revision id, thread id, the letter's header fields, and any
+date finer than the month.
+
+### Limits
+
+- Scrubbing is pattern- and list-based. It is a filter, not a guarantee, which is why a person
+  reads every case before promoting it.
+- The scrubber never guesses that a capitalised word is a name (that would remove "Python"
+  and "LangChain"). An employer that nobody listed and that is written without a legal form
+  stays in the text; so does a person the profile and the letter headers don't name, and an
+  e-mail address written out in words.
+- It errs towards removing too much: a tool that is named like a domain ("socket.io"), a
+  capitalised verb in front of a company name at the start of a sentence, or a number written
+  like a phone number is replaced as well.
+- The promoted case keeps the reviewer's name (`review.reviewer`) on purpose.

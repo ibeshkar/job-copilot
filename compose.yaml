@@ -1,0 +1,92 @@
+# What: the reference deployment — one Linux host, three containers.
+#
+#   browser ──HTTPS──▶ proxy (Caddy, ports 80/443) ──▶ web (Next.js) ──▶ api (FastAPI)
+#
+# Why: the browser talks to ONE origin. Caddy terminates HTTPS, the web app serves the pages
+#      and forwards /api/* to the API on the internal network. Only the proxy publishes ports;
+#      the API is not reachable from outside.
+# Run: docker compose up -d --build            (docs/DEPLOYMENT.md has the full procedure)
+# Offline demo (no keys, synthetic data, nothing leaves the machine):
+#      docker compose -f compose.yaml -f compose.offline.yaml up -d --build
+
+name: jobcopilot
+
+x-hardening: &hardening
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "5" }
+
+services:
+  api:
+    <<: *hardening
+    build: .
+    image: jobcopilot-api:${APP_VERSION:-local}
+    # Keys and settings come from .env on the host (see .env.example). The file is optional so
+    # the offline demo starts without it.
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      RUNTIME_DIR: /data
+      # The proxy serves HTTPS, so the session cookie is HTTPS-only.
+      COOKIE_SECURE: "true"
+    volumes:
+      # Everything the app stores: SQLite databases, the knowledge base, logs, backups.
+      - data:/data
+    tmpfs:
+      - /tmp
+    networks: [internal, egress]
+    stop_grace_period: 30s
+
+  web:
+    <<: *hardening
+    build: ./web
+    image: jobcopilot-web:${APP_VERSION:-local}
+    environment:
+      API_ORIGIN: http://api:8000
+    depends_on:
+      api:
+        condition: service_healthy
+    tmpfs:
+      - /tmp
+      # Next writes its image/fetch cache here; it can be lost at any time.
+      - /web/.next/cache
+    networks: [internal]
+
+  proxy:
+    <<: *hardening
+    image: caddy:2.10-alpine
+    cap_add: [NET_BIND_SERVICE]
+    environment:
+      # A real host name gets a Let's Encrypt certificate automatically (ports 80 and 443 must
+      # be reachable from the internet). "localhost" gets a locally issued one.
+      SITE_ADDRESS: ${SITE_ADDRESS:-localhost}
+      HSTS_VALUE: ${HSTS_VALUE:-max-age=0}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      web:
+        condition: service_healthy
+    networks: [internal, egress]
+
+networks:
+  # Containers talk to each other here; nothing on it is published.
+  internal:
+    internal: true
+  # Outbound access: the API calls the model provider and job boards, the proxy fetches its
+  # certificate. The web container has none.
+  egress: {}
+
+volumes:
+  data:
+  caddy_data:
+  caddy_config:

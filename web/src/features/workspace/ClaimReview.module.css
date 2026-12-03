@@ -1,0 +1,90 @@
+.claim {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+  min-width: 0;
+  padding: var(--mantine-spacing-md);
+  border: 1px solid var(--jc-color-border);
+  border-inline-start: 4px solid var(--jc-color-border-strong);
+  border-radius: var(--mantine-radius-md);
+  background: var(--jc-color-surface);
+}
+
+.claim[data-action="approve"],
+.claim[data-decision="approved"] {
+  border-inline-start-color: var(--jc-tone-green-fg);
+}
+
+.claim[data-action="edit"],
+.claim[data-decision="edited"] {
+  border-inline-start-color: var(--jc-tone-blue-fg);
+}
+
+.claim[data-action="reject"],
+.claim[data-decision="removed"] {
+  border-inline-start-color: var(--jc-tone-red-fg);
+  background: var(--jc-color-sunken);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+}
+
+.number {
+  color: var(--jc-color-text-muted);
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.text {
+  max-width: var(--jc-prose-width);
+  margin: 0;
+  font-size: var(--mantine-font-size-md);
+  font-weight: 600;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* A rejected claim is struck through as well as greyed: not colour alone. */
+.text[data-struck="true"] {
+  color: var(--jc-color-text-muted);
+  font-weight: 400;
+  text-decoration: line-through;
+}
+
+.originalLabel {
+  color: var(--jc-color-text-muted);
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.decisionLabel {
+  margin-bottom: var(--mantine-spacing-xs);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+}
+
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-lg);
+}
+
+.fieldError {
+  margin: 0;
+  color: var(--jc-color-danger);
+  font-size: var(--mantine-font-size-sm);
+}
+
+@media (max-width: $mantine-breakpoint-sm) {
+  .claim {
+    padding: var(--mantine-spacing-sm);
+  }
+}

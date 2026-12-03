@@ -1,0 +1,17 @@
+.link {
+  color: var(--jc-color-accent);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  overflow-wrap: anywhere;
+}
+
+.icon {
+  display: inline-block;
+  margin-inline-start: 0.2em;
+  vertical-align: -0.1em;
+}
+
+.host {
+  color: var(--jc-color-text-muted);
+  font-size: 0.9em;
+}

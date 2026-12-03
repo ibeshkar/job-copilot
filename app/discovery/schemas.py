@@ -1,0 +1,301 @@
+# What: the typed shapes job discovery returns (and the API sends unchanged to the web app).
+# Why: one definition for the service, the router and the generated web client. Fields the
+#      source did not provide are `null` and listed by name in `not_provided`, so the page can
+#      print "not provided" instead of leaving a gap or inventing a value. All text fields are
+#      plain text from untrusted sources: the client renders them as text, never as HTML.
+# Used by: app/discovery/service.py, app/api/routers/discovery.py.
+
+from datetime import datetime
+from typing import Literal
+
+from pydantic import BaseModel, Field
+
+from app.discovery.matching import SearchCriteria
+
+SourceKindName = Literal["live_search", "imported_alert", "manual_entry"]
+DataOriginName = Literal["live", "fixture"]
+PortalName = Literal["linkedin", "stepstone", "xing"]
+# ok: a verified https link is stored. missing: the source gave none. rejected: not https or
+# not on the portal's own domain. unresolved: a tracking link that only a request could resolve.
+LinkStatusName = Literal["ok", "missing", "rejected", "unresolved"]
+# ok | partial (some pages) | rate_limited (cached data, if any) | stale (cached data after a
+# failure) | failed (nothing) | skipped (the search ran out of time before this source)
+SourceStatusName = Literal["ok", "partial", "rate_limited", "stale", "failed", "skipped"]
+# The origin of a whole result set: mixed = live and fixture rows; none = no data at all.
+ResultOriginName = Literal["live", "fixture", "mixed", "none"]
+
+
+class AttributionOut(BaseModel):
+    """How to credit a source wherever its listings are shown."""
+
+    name: str
+    url: str
+    text: str
+
+
+class SourceOut(BaseModel):
+    """One source in the source setup screen."""
+
+    id: str  # "arbeitnow", "greenhouse:<board>", "linkedin", "stepstone", "xing"
+    source: str
+    name: str
+    # live_search: an adapter fetches listings. alert_import: the user's alert emails only.
+    integration: Literal["live_search", "alert_import"]
+    access: Literal[
+        "open_api", "public_company_feed", "partner_credentials_required", "no_public_api"
+    ]
+    coverage: str
+    attribution: AttributionOut
+    permitted_use: str
+    docs_url: str
+    verified_on: str  # date the provider's access was checked (docs/DISCOVERY.md)
+    # False: the provider's own pages could not be opened on that date; `access` and
+    # `permitted_use` are then a cautious assumption, not a verified fact.
+    access_verified: bool = True
+    missing_credentials: str | None = None
+    data_origin: DataOriginName
+    # Live sources.
+    enabled: bool | None = None
+    board_token: str | None = None
+    company: str | None = None
+    last_success_at: datetime | None = None
+    last_result_count: int | None = None
+    last_error: str | None = None
+    last_error_at: datetime | None = None
+    backoff_until: datetime | None = None
+    # Portals: the independent opt-in to import that portal's job-alert emails.
+    alerts_opt_in: bool | None = None
+    alerts_opt_in_at: datetime | None = None
+    alert_listing_count: int | None = None
+    alert_help_url: str | None = None
+
+
+class GreenhouseSetupOut(BaseModel):
+    """What the "add a company board" form needs."""
+
+    docs_url: str
+    coverage: str
+    token_pattern: str
+    token_hint: str
+    fixture_boards: list[str]  # the boards that exist in offline mode
+
+
+class SourcesOut(BaseModel):
+    offline_mode: bool
+    data_origin: DataOriginName
+    sources: list[SourceOut]
+    greenhouse: GreenhouseSetupOut
+
+
+class ListingActionsOut(BaseModel):
+    """What the user did with a listing. None of these alone means "applied"."""
+
+    opened_at: datetime | None = None
+    apply_link_opened_at: datetime | None = None
+    saved_job_id: int | None = None
+    saved_at: datetime | None = None
+    applied_confirmed_at: datetime | None = None
+    board_status: str | None = None  # the card's current column, if it is on the board
+
+
+class GroupMemberOut(BaseModel):
+    """Another source's listing of the same role (a cross-posting)."""
+
+    listing_id: int
+    provider: str
+    provider_name: str
+    source_kind: SourceKindName
+    data_origin: DataOriginName
+    original_url: str | None
+    posted_at: datetime | None
+    last_seen_at: datetime
+
+
+class ListingOut(BaseModel):
+    """One role from one source, as a card."""
+
+    id: int
+    provider: str
+    provider_name: str
+    source_kind: SourceKindName
+    data_origin: DataOriginName
+    coverage_note: str | None = None  # Greenhouse: "Only jobs of <company> …"
+    attribution: AttributionOut
+    title: str
+    company: str | None
+    location: str | None
+    remote: Literal["remote", "hybrid", "onsite", "unknown"]
+    seniority: str | None
+    language: str | None
+    language_source: Literal["provider", "detected"] | None
+    posted_at: datetime | None
+    first_seen_at: datetime
+    last_seen_at: datetime
+    fetched_at: datetime | None
+    description_excerpt: str
+    has_description: bool
+    tags: list[str]
+    original_url: str | None
+    original_host: str | None
+    apply_url: str | None
+    link_status: LinkStatusName  # see docs/DISCOVERY.md "Links"
+    # Names of fields the source did not provide ("company", "posted_at", …).
+    not_provided: list[str]
+    group_id: int
+    group_size: int
+    other_sources: list[GroupMemberOut]
+    actions: ListingActionsOut
+
+
+class ListingDetailOut(ListingOut):
+    description: str
+
+
+class ListingPageOut(BaseModel):
+    items: list[ListingOut]
+    total: int
+    page: int
+    page_size: int
+    pages: int
+
+
+class SourceErrorOut(BaseModel):
+    """Why a source did not deliver fresh, complete data (same codes as the API's errors)."""
+
+    # provider_rate_limited | provider_unavailable | provider_bad_response |
+    # deadline_exceeded | board_not_found
+    code: str
+    message: str  # safe to show
+    retryable: bool
+    retry_at: datetime | None = None  # rate limited: no request before this time
+
+
+class SourceStatusOut(BaseModel):
+    """What one source contributed to a search, including a partial failure."""
+
+    source_id: str
+    source: str
+    name: str
+    status: SourceStatusName
+    message: str = ""
+    error: SourceErrorOut | None = None  # set whenever status is not "ok"
+    fetched_at: datetime | None = None  # age of the data used
+    last_success_at: datetime | None = None
+    from_cache: bool = False
+    backoff_until: datetime | None = None
+    fetched_count: int = 0
+    matched_count: int = 0
+    data_origin: DataOriginName | None = None
+    coverage: str
+    attribution: AttributionOut | None = None
+    filter_gaps: list[str] = Field(default_factory=list)  # filters it could not fully apply
+
+
+class InterpretedOut(BaseModel):
+    role_terms: list[str]
+    seniority: str | None
+
+
+class PortalLinkOut(BaseModel):
+    """A search on a portal for the user to open. Navigation only, never a result."""
+
+    portal: PortalName
+    name: str
+    url: str
+    note: str
+
+
+class SearchResultOut(BaseModel):
+    listing: ListingOut
+    score: int
+    matched: list[str]
+    unknown: list[str]  # filtered fields this listing does not state
+
+
+class SearchPageOut(BaseModel):
+    """One page of a search's results, with the query and every source's status."""
+
+    search_id: int
+    criteria: SearchCriteria
+    query: str
+    interpreted: InterpretedOut
+    ran_at: datetime
+    data_origin: ResultOriginName
+    partial: bool  # at least one enabled source did not deliver fresh, complete data
+    enabled_sources: list[str]
+    sources: list[SourceStatusOut]
+    results: list[SearchResultOut]
+    total: int
+    page: int
+    page_size: int
+    pages: int
+    portal_links: list[PortalLinkOut]
+    notes: list[str]
+
+
+class SearchSummaryOut(BaseModel):
+    id: int
+    criteria: SearchCriteria
+    query: str
+    total: int
+    data_origin: ResultOriginName
+    run_count: int
+    created_at: datetime
+    last_run_at: datetime
+
+
+class LinkOut(BaseModel):
+    """A validated link for the browser to open. The server did not and will not fetch it."""
+
+    url: str
+    host: str | None
+    kind: Literal["original", "apply"]
+    # True when the source has no separate application link and this is the posting page.
+    is_posting_page: bool
+    note: str
+    listing: ListingOut
+
+
+class SaveOut(BaseModel):
+    """The board card of a listing. `job_id` starts the fit workflow (CV review)."""
+
+    job_id: int
+    created: bool  # False: it was saved before; this is the same card
+    board_status: str
+    has_posting_text: bool  # False: paste the job text in the workflow before the analysis
+    posting_text_chars: int
+    listing: ListingOut
+
+
+class AppliedOut(BaseModel):
+    job_id: int
+    moved: bool
+    from_status: str
+    to_status: str
+    reason: str
+    event_id: int | None
+    listing: ListingOut
+
+
+class ManualEntryOut(BaseModel):
+    listing: ListingOut
+    created: bool  # False: the link matched an existing listing, which was updated
+
+
+class AlertFixtureResultOut(BaseModel):
+    portal: PortalName
+    message_id: str
+    subject: str
+    language: str
+    status: Literal["imported", "already_imported", "opt_in_required", "not_an_alert"]
+    created: int = 0
+    updated: int = 0
+    skipped: int = 0
+    flagged: int = 0  # cards kept without a usable link
+
+
+class AlertFixtureImportOut(BaseModel):
+    data_origin: Literal["fixture"] = "fixture"
+    results: list[AlertFixtureResultOut]
+    created: int
+    updated: int

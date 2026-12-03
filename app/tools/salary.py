@@ -18,6 +18,7 @@ from langchain_core.language_models import BaseChatModel
 from langchain_core.tools import tool
 from pydantic import BaseModel, Field
 
+from app.agent.budget import workflow_budget
 from app.agent.llm import get_llm, invoke_structured
 from app.agent.prompts import (
     TOOL_DESCRIPTIONS,
@@ -462,7 +463,7 @@ def estimate_for_job(job_id: int, llm: BaseChatModel | None = None) -> SalaryEst
         LLMServiceError / StructuredOutputError: an LLM step failed.
     """
     settings = get_settings()
-    if not settings.has_tavily_key:
+    if not settings.search_available:
         raise ConfigError("TAVILY_API_KEY is not set", user_message=NO_KEY_MESSAGE)
     job, company = _job_posting(job_id)
     llm = llm or get_llm(max_tokens=max(settings.max_tokens, SALARY_MIN_MAX_TOKENS))
@@ -577,7 +578,8 @@ def describe_estimate(job_id: int, estimate: SalaryEstimate) -> str:
 def estimate_salary(job_id: int, refresh: bool = False) -> str:
     estimate = None if refresh else saved_estimate(job_id)
     if estimate is None:
-        # Its own action in the usage log, also when it runs inside a chat turn.
-        with track_run("estimate_salary", job_id=job_id):
+        # Its own action in the usage log, also when it runs inside a chat turn. The budget
+        # joins the chat turn's budget when there is one (app/agent/budget.py).
+        with track_run("estimate_salary", job_id=job_id), workflow_budget("estimate_salary"):
             estimate = estimate_for_job(job_id)
     return describe_estimate(job_id, estimate)

@@ -1,0 +1,215 @@
+{
+  "description": "Synthetic mailbox for the offline Gmail demo and the acceptance tests. Every person, employer and message is invented; employer domains use the reserved .example TLD. Portal sender domains (linkedin.com, stepstone.de, xing.com, greenhouse-mail.io) are real so sender detection is exercised, but the content is made up. Dates are relative: `days_ago` counts back from the moment the demo mailbox is connected. `step` says when a message 'arrives': step 0 is the mailbox at connection time, later steps are delivered by 'simulate new mail' (POST /gmail/fixture/advance).",
+  "profile": {"emailAddress": "mira.sandhof@example.com"},
+  "history_floor": 1000,
+  "labels": [
+    {"id": "INBOX", "name": "INBOX", "type": "system"},
+    {"id": "SENT", "name": "SENT", "type": "system"},
+    {"id": "Label_jobsuche", "name": "Jobsuche", "type": "user"}
+  ],
+  "duplicate_history": ["m020"],
+  "messages": [
+    {
+      "id": "m001", "threadId": "t001", "step": 0, "days_ago": 80, "time": "09:12",
+      "labelIds": ["SENT", "Label_jobsuche"],
+      "from": "Mira Sandhof <mira.sandhof@example.com>",
+      "to": "jobs@nordlicht-robotics.example",
+      "subject": "Bewerbung als Machine Learning Engineer (m/w/d) – Referenz NR-2041",
+      "body": "Sehr geehrte Frau Albers,\n\nhiermit bewerbe ich mich als Machine Learning Engineer (m/w/d) bei der Nordlicht Robotics GmbH (Referenz NR-2041).\n\nAnbei finden Sie meinen Lebenslauf und meine Zeugnisse. Über eine Einladung zu einem persönlichen Gespräch freue ich mich.\n\nMit freundlichen Grüßen\nMira Sandhof",
+      "attachments": [{"filename": "Lebenslauf_Mira_Sandhof.pdf", "mimeType": "application/pdf", "size": 184320}]
+    },
+    {
+      "id": "m002", "threadId": "t001", "step": 0, "days_ago": 80, "time": "09:14",
+      "labelIds": ["INBOX", "Label_jobsuche"],
+      "from": "Nordlicht Robotics Karriere <jobs@nordlicht-robotics.example>",
+      "to": "mira.sandhof@example.com",
+      "subject": "Eingangsbestätigung: Ihre Bewerbung als Machine Learning Engineer (m/w/d)",
+      "body": "Sehr geehrte Frau Sandhof,\n\nvielen Dank für Ihre Bewerbung bei der Nordlicht Robotics GmbH. Ihre Unterlagen sind bei uns eingegangen (Referenz NR-2041).\n\nWir prüfen Ihre Unterlagen sorgfältig und melden uns bei Ihnen. Sollte Ihr Profil passen, laden wir Sie zu einem Gespräch ein.\n\nFreundliche Grüße\nIhr Recruiting-Team"
+    },
+    {
+      "id": "m003", "threadId": "t003", "step": 0, "days_ago": 72, "time": "14:03",
+      "labelIds": ["INBOX", "Label_jobsuche"],
+      "from": "Aurelia Health Recruiting <no-reply@greenhouse-mail.io>",
+      "to": "mira.sandhof@example.com",
+      "subject": "Thank you for applying to Aurelia Health",
+      "body": "Hi Mira,\n\nWe received your application for the Senior Data Engineer role (Job ID: AH-7731).\n\nOur team will review your application and get back to you. If your profile matches, we will invite you to an interview.\n\nBest regards,\nAurelia Health Recruiting",
+      "html": "<html><body><p>Hi Mira,</p><p>We received your application for the <b>Senior Data Engineer</b> role (Job ID: AH-7731).</p><p>Our team will review your application and get back to you. If your profile matches, we will invite you to an interview.</p></body></html>"
+    },
+    {
+      "id": "m004", "threadId": "t004", "step": 0, "days_ago": 65, "time": "18:40",
+      "labelIds": ["INBOX"],
+      "from": "LinkedIn <jobs-noreply@linkedin.com>",
+      "to": "mira.sandhof@example.com",
+      "subject": "Your application was sent to Kupferwerk Analytics",
+      "body": "Your application was sent to Kupferwerk Analytics\n\nData Scientist\nKupferwerk Analytics · Berlin\n\nSubmitted with your profile and one document."
+    },
+    {
+      "id": "m005", "threadId": "t005", "step": 0, "days_ago": 60, "time": "08:30",
+      "labelIds": ["SENT", "Label_jobsuche"],
+      "from": "Mira Sandhof <mira.sandhof@example.com>",
+      "to": "karriere@falkenberg-systems.example",
+      "subject": "Bewerbung als Backend Engineer (m/w/d)",
+      "body": "Guten Tag,\n\nhiermit bewerbe ich mich als Backend Engineer (m/w/d) bei Falkenberg Systems. Meine Unterlagen finden Sie im Anhang.\n\nViele Grüße\nMira Sandhof",
+      "attachments": [{"filename": "Lebenslauf_Mira_Sandhof.pdf", "mimeType": "application/pdf", "size": 184320}]
+    },
+    {
+      "id": "m006", "threadId": "t006", "step": 0, "days_ago": 58, "time": "08:45",
+      "labelIds": ["SENT", "Label_jobsuche"],
+      "from": "Mira Sandhof <mira.sandhof@example.com>",
+      "to": "karriere@falkenberg-systems.example",
+      "subject": "Bewerbung als Platform Engineer (m/w/d)",
+      "body": "Guten Tag,\n\nzusätzlich bewerbe ich mich als Platform Engineer (m/w/d) bei Falkenberg Systems. Meine Unterlagen finden Sie im Anhang.\n\nViele Grüße\nMira Sandhof",
+      "attachments": [{"filename": "Lebenslauf_Mira_Sandhof.pdf", "mimeType": "application/pdf", "size": 184320}]
+    },
+    {
+      "id": "m007", "threadId": "t007", "step": 0, "days_ago": 50, "time": "10:05",
+      "labelIds": ["SENT"],
+      "from": "Mira Sandhof <mira.sandhof@example.com>",
+      "to": "careers@tidewater-labs.example",
+      "subject": "Application for Data Analyst",
+      "body": "Dear hiring team,\n\nI am writing to apply for the Data Analyst position at Tidewater Labs. Please find attached my CV.\n\nKind regards,\nMira Sandhof",
+      "attachments": [{"filename": "CV_Mira_Sandhof.pdf", "mimeType": "application/pdf", "size": 162004}]
+    },
+    {
+      "id": "m008", "threadId": "t007", "step": 0, "days_ago": 50, "time": "10:09",
+      "labelIds": ["INBOX"],
+      "from": "Tidewater Labs Careers <careers@tidewater-labs.example>",
+      "to": "mira.sandhof@example.com",
+      "subject": "Re: Application for Data Analyst",
+      "body": "Hello Mira,\n\nThank you for applying to Tidewater Labs. We have received your application for the Data Analyst position and will be in touch.\n\nTidewater Labs Careers"
+    },
+    {
+      "id": "m009", "threadId": "t009", "step": 0, "days_ago": 45, "time": "11:20",
+      "labelIds": ["INBOX"],
+      "from": "Mara Lindqvist <mara.lindqvist@talentbruecke.example>",
+      "to": "mira.sandhof@example.com",
+      "subject": "Spannende Position als Data Engineer – Interesse?",
+      "body": "Hallo Frau Sandhof,\n\nich bin auf Ihr Profil aufmerksam geworden. Für einen Kunden in Hamburg suche ich eine Data Engineerin. Hätten Sie Interesse an einem kurzen Austausch?\n\nBeste Grüße\nMara Lindqvist"
+    },
+    {
+      "id": "m010", "threadId": "t010", "step": 0, "days_ago": 40, "time": "16:55",
+      "labelIds": ["INBOX"],
+      "from": "Jonas Petrak <jonas@hartwell-search.example>",
+      "to": "mira.sandhof@example.com",
+      "subject": "Exciting opportunity: Staff Engineer",
+      "body": "Hi Mira,\n\nI came across your profile and think you could be a great fit for a Staff Engineer role with my client. Would you be open to a quick call? The interview process is short.\n\nJonas"
+    },
+    {
+      "id": "m011", "threadId": "t011", "step": 0, "days_ago": 30, "time": "07:00",
+      "labelIds": ["INBOX"],
+      "from": "LinkedIn Job Alerts <jobalerts-noreply@linkedin.com>",
+      "to": "mira.sandhof@example.com",
+      "subject": "3 new jobs for “Data Engineer” in Berlin",
+      "body": "Your job alert for Data Engineer in Berlin\n\nData Engineer\nMorgenrot Logistics · Berlin\n\nAnalytics Engineer\nSilbersee Software · Berlin (Hybrid)\n\nSenior Data Engineer\nBrunnen Mobility · Berlin",
+      "html": "<html><body><h2>Your job alert for Data Engineer in Berlin</h2><table><tr><td><a href=\"https://www.linkedin.com/comm/jobs/view/900000001\">Data Engineer</a><br>Morgenrot Logistics · Berlin</td></tr><tr><td><a href=\"https://www.linkedin.com/comm/jobs/view/900000002\">Analytics Engineer</a><br>Silbersee Software · Berlin (Hybrid)</td></tr><tr><td><a href=\"https://www.linkedin.com/comm/jobs/view/900000003\">Senior Data Engineer</a><br>Brunnen Mobility · Berlin</td></tr></table></body></html>"
+    },
+    {
+      "id": "m012", "threadId": "t012", "step": 0, "days_ago": 28, "time": "06:30",
+      "labelIds": ["INBOX"],
+      "from": "StepStone JobAgent <jobagent@stepstone.de>",
+      "to": "mira.sandhof@example.com",
+      "subject": "Ihr JobAgent: 2 neue Jobs für Data Engineer",
+      "body": "Ihr JobAgent hat neue Jobs gefunden:\n\nData Engineer (m/w/d)\nHafenlicht Energie GmbH · Hamburg\n\nMachine Learning Engineer (m/w/d)\nWaldkante Medizintechnik AG · München",
+      "html": "<html><body><p>Ihr JobAgent hat neue Jobs gefunden:</p><div><a href=\"https://www.stepstone.de/stellenangebote--Data-Engineer-Hamburg--9000001-inline.html\">Data Engineer (m/w/d)</a><br>Hafenlicht Energie GmbH · Hamburg</div><div><a href=\"https://www.stepstone.de/stellenangebote--Machine-Learning-Engineer-Muenchen--9000002-inline.html\">Machine Learning Engineer (m/w/d)</a><br>Waldkante Medizintechnik AG · München</div></body></html>"
+    },
+    {
+      "id": "m013", "threadId": "t013", "step": 0, "days_ago": 26, "time": "06:45",
+      "labelIds": ["INBOX"],
+      "from": "XING Jobs <jobs@mail.xing.com>",
+      "to": "mira.sandhof@example.com",
+      "subject": "Neue Jobs für dich: Machine Learning Engineer",
+      "body": "Neue Jobs für dich\n\nMachine Learning Engineer\nSteinbach Optik · Jena\n\nData Scientist\nElbufer Versicherung · Dresden",
+      "html": "<html><body><h1>Neue Jobs für dich</h1><ul><li><a href=\"https://www.xing.com/jobs/jena-machine-learning-engineer-90000001\">Machine Learning Engineer</a> – Steinbach Optik · Jena</li><li><a href=\"https://www.xing.com/jobs/dresden-data-scientist-90000002\">Data Scientist</a> – Elbufer Versicherung · Dresden</li></ul></body></html>"
+    },
+    {
+      "id": "m014", "threadId": "t014", "step": 0, "days_ago": 25, "time": "12:00",
+      "labelIds": ["INBOX"],
+      "from": "Podcast Weekly <hello@podcast-weekly.example>",
+      "to": "mira.sandhof@example.com",
+      "subject": "This week: an interview with a marine biologist",
+      "body": "Unfortunately we had to postpone last week's episode. This week we talk about her position on deep-sea mining. Special offer for subscribers: two months free."
+    },
+    {
+      "id": "m015", "threadId": "t015", "step": 0, "days_ago": 24, "time": "08:00",
+      "labelIds": ["INBOX"],
+      "from": "Stadtwerke Lindenau <rechnung@stadtwerke-lindenau.example>",
+      "to": "mira.sandhof@example.com",
+      "subject": "Ihre Rechnung für Oktober",
+      "body": "Guten Tag, Ihre Rechnung für Oktober liegt in Ihrem Kundenportal bereit.",
+      "attachments": [{"filename": "Rechnung_Oktober.pdf", "mimeType": "application/pdf", "size": 90112}]
+    },
+    {
+      "id": "m016", "threadId": "t016", "step": 0, "days_ago": 22, "time": "20:15",
+      "labelIds": ["SENT"],
+      "from": "Mira Sandhof <mira.sandhof@example.com>",
+      "to": "lene.brandt@example.org",
+      "subject": "Re: Bewerbung als Trauzeugin ;)",
+      "body": "Haha, die Bewerbung als Trauzeugin nehme ich natürlich an. Bis Samstag!"
+    },
+    {
+      "id": "m017", "threadId": "t017", "step": 0, "days_ago": 21, "time": "09:30",
+      "labelIds": ["INBOX"],
+      "from": "LinkedIn <notifications-noreply@linkedin.com>",
+      "to": "mira.sandhof@example.com",
+      "subject": "Mara Lindqvist viewed your profile",
+      "body": "See who else viewed your profile this week."
+    },
+    {
+      "id": "m020", "threadId": "t001", "step": 1, "days_ago": 12, "time": "10:30",
+      "labelIds": ["INBOX", "Label_jobsuche"],
+      "from": "Katrin Albers <katrin.albers@nordlicht-robotics.example>",
+      "to": "mira.sandhof@example.com",
+      "subject": "Einladung zum Vorstellungsgespräch – Machine Learning Engineer (NR-2041)",
+      "body": "Sehr geehrte Frau Sandhof,\n\nIhre Unterlagen haben uns überzeugt. Wir möchten Sie gerne persönlich kennenlernen und laden Sie herzlich zu einem Vorstellungsgespräch ein. Bitte nennen Sie uns zwei Termine in der kommenden Woche.\n\nFreundliche Grüße\nKatrin Albers\nNordlicht Robotics GmbH"
+    },
+    {
+      "id": "m021", "threadId": "t021", "step": 1, "days_ago": 11, "time": "15:10",
+      "labelIds": ["INBOX"],
+      "from": "Falkenberg Systems HR <hr@falkenberg-systems.example>",
+      "to": "mira.sandhof@example.com",
+      "subject": "Ihre Bewerbung bei Falkenberg Systems",
+      "body": "Sehr geehrte Frau Sandhof,\n\nvielen Dank für Ihr Interesse an Falkenberg Systems. Ihre Unterlagen haben uns gut gefallen. Wir würden Sie gerne zu einem ersten Gespräch einladen. Wann passt es Ihnen?\n\nMit freundlichen Grüßen\nIhr HR-Team"
+    },
+    {
+      "id": "m022", "threadId": "t022", "step": 1, "days_ago": 10, "time": "09:00",
+      "labelIds": ["INBOX"],
+      "from": "Tidewater Labs Careers <careers@tidewater-labs.example>",
+      "to": "mira.sandhof@example.com",
+      "subject": "Update on your application to Tidewater Labs",
+      "body": "Hello Mira,\n\nThank you for the time you invested in your application for the Data Analyst position. Unfortunately, we have decided to move forward with other candidates whose experience more closely matches our needs.\n\nWe wish you all the best.\nTidewater Labs Careers"
+    },
+    {
+      "id": "m023", "threadId": "t023", "step": 1, "days_ago": 9, "time": "13:45",
+      "labelIds": ["INBOX", "Label_jobsuche"],
+      "from": "Aurelia Health Recruiting <no-reply@greenhouse-mail.io>",
+      "to": "mira.sandhof@example.com",
+      "subject": "Interview invitation: Senior Data Engineer at Aurelia Health",
+      "body": "Hi Mira,\n\nThank you again for your application to Aurelia Health. We would like to invite you to a video interview for the Senior Data Engineer role (Job ID: AH-7731). Please pick a slot in the scheduling link we will send separately.\n\nAurelia Health Recruiting"
+    },
+    {
+      "id": "m030", "threadId": "t030", "step": 2, "days_ago": 3, "time": "11:00",
+      "labelIds": ["INBOX", "Label_jobsuche"],
+      "from": "Aurelia Health People Team <no-reply@greenhouse-mail.io>",
+      "to": "mira.sandhof@example.com",
+      "subject": "Your offer from Aurelia Health – Senior Data Engineer (AH-7731)",
+      "body": "Hi Mira,\n\nWe are delighted to offer you the position of Senior Data Engineer. You will find the offer letter in your candidate portal.\n\nAurelia Health People Team",
+      "attachments": [{"filename": "Offer_Letter.pdf", "mimeType": "application/pdf", "size": 71000}]
+    },
+    {
+      "id": "m031", "threadId": "t001", "step": 2, "days_ago": 2, "time": "08:20",
+      "labelIds": ["SENT"],
+      "from": "Mira Sandhof <mira.sandhof@example.com>",
+      "to": "katrin.albers@nordlicht-robotics.example",
+      "subject": "AW: Einladung zum Vorstellungsgespräch – Machine Learning Engineer (NR-2041)",
+      "body": "Sehr geehrte Frau Albers,\n\nvielen Dank für das angenehme Gespräch gestern.\n\nMit freundlichen Grüßen\nMira Sandhof"
+    },
+    {
+      "id": "m032", "threadId": "t032", "step": 2, "days_ago": 1, "time": "17:25",
+      "labelIds": ["INBOX"],
+      "from": "Jonas Petrak <jonas@hartwell-search.example>",
+      "to": "mira.sandhof@example.com",
+      "subject": "Following up: Staff Engineer opportunity",
+      "body": "Hi Mira,\n\nI came across your profile again. My client would love to interview you for the Staff Engineer position and could make an offer quickly. Are you open to a call?\n\nJonas"
+    }
+  ]
+}

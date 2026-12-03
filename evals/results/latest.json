@@ -249,5 +249,26 @@
     "precision": 1.0,
     "recall": 0.9814814814814815,
     "f1": 0.9906542056074767
+  },
+  "schema": 1,
+  "artifact": "2026-10-29_1238_prompt-2026-10-29.9_extraction.json",
+  "parts": [
+    "extraction"
+  ],
+  "mode": "live",
+  "app_provider": "openai",
+  "judge_provider": "openai",
+  "gateway": "openrouter",
+  "app_temperature": null,
+  "prompt_versions": null,
+  "prompts_used": {},
+  "code_revision": null,
+  "configuration_note": {
+    "labelled_on": "2026-12-01",
+    "what_was_added": "The fields from 'schema' to 'configuration_note' were added on 2026-12-01 to label this artifact. Everything above them is the run's output as committed in 990e443 (evals/results/latest.json), unchanged.",
+    "prompt_release": "2026-10-29.9 was the hand-set PROMPT_VERSION in app/agent/prompts.py when the run was made (commit 990e443, 2026-10-29). Content-derived per-prompt versions did not exist yet, so 'prompt_versions' is null = not recorded.",
+    "derived_fields": "app_provider / judge_provider are the part before '/' of the model ids; gateway is OpenRouter, the only gateway the app has used. Temperature and code revision were not recorded.",
+    "evaluated_prompt": "This run measured requirements extraction only (prompt id requirements_extraction, then REQUIREMENTS_SYSTEM). That prompt's text was the same in release 2026-11-02.1 and changed in release 2026-12-01.1 (entity-encoded data blocks, longer data-not-instructions rule).",
+    "not_measured_here": "This run says nothing about prompt release 2026-12-01.1 or later. See docs/EVALUATION.md section 6."
   }
 }
