@@ -7,6 +7,7 @@
 #          app/services/company.py (research cache),
 #          the copilot's system prompt and the Memory page.
 
+import contextlib
 import sqlite3
 import uuid
 from datetime import UTC, datetime
@@ -19,6 +20,7 @@ from pydantic import BaseModel, Field
 
 from app.agent.state import StyleRule
 from app.config import get_settings
+from app.identity import current_namespace
 from app.validation.models import (
     FactInput,
     PreferencesInput,
@@ -28,8 +30,8 @@ from app.validation.models import (
     validate_input,
 )
 
-# Single local user for now. Every namespace starts with the user id, so supporting several
-# users later means passing a different id, not redesigning the storage.
+# Every namespace starts with the owner's namespace key (app/identity.py). "local" is the
+# user that owned all memories before accounts existed.
 DEFAULT_USER_ID = "local"
 _MAIN_KEY = "main"
 _SEARCH_LIMIT = 1000  # store.search() returns only 10 items by default
@@ -78,33 +80,51 @@ class Fact(BaseModel):
 
 @lru_cache
 def get_store() -> BaseStore:
-    """The app's long-term memory store (opened once per process)."""
-    conn = sqlite3.connect(
-        get_settings().memory_db_path,
-        check_same_thread=False,  # Streamlit may call from different threads
-        isolation_level=None,  # autocommit, as SqliteStore expects
-    )
-    store = SqliteStore(conn)
+    """The app's long-term memory store: one connection per process, shared by all threads.
+
+    The connection is opened like the checkpointer's (app/agent/checkpoint.py →
+    `connect_sqlite`: WAL, a bounded busy timeout, usable from any thread) and in autocommit
+    mode, as `SqliteStore` expects. `SqliteStore` runs every operation under its own lock,
+    which is what makes sharing the connection between threads safe. `close_store()` closes
+    it (API shutdown, between tests).
+    """
+    from app.agent.checkpoint import connect_sqlite
+
+    store = SqliteStore(connect_sqlite(get_settings().memory_db_path, autocommit=True))
     store.setup()  # creates the tables on first use
     return store
 
 
-def _ns(kind: str, user_id: str) -> tuple[str, ...]:
-    """Namespace for one kind of memory, e.g. ("local", "profile")."""
-    return (user_id, kind)
+def close_store() -> None:
+    """Close the memory store's connection, if one is open; the next `get_store()` reopens."""
+    if get_store.cache_info().currsize:
+        store = get_store()
+        # An error here means "already closed or broken": nothing is left to release.
+        with store.lock, contextlib.suppress(sqlite3.Error):
+            store.conn.close()
+    get_store.cache_clear()
+
+
+def _ns(kind: str, user_id: str | None) -> tuple[str, ...]:
+    """Namespace for one kind of memory, e.g. ("local", "profile").
+
+    Without an explicit `user_id` the namespace of the current user is used
+    (app/identity.py), so one user's memories are never read for another.
+    """
+    return (user_id or current_namespace(), kind)
 
 
 # ---------------------------------------------------------------- profile and preferences
 
 
-def get_profile(store: BaseStore | None = None, user_id: str = DEFAULT_USER_ID) -> Profile | None:
+def get_profile(store: BaseStore | None = None, user_id: str | None = None) -> Profile | None:
     """Return the saved profile, or None if onboarding hasn't been done yet."""
     item = (store or get_store()).get(_ns("profile", user_id), _MAIN_KEY)
     return Profile.model_validate(item.value) if item else None
 
 
 def save_profile(
-    profile: Profile, store: BaseStore | None = None, user_id: str = DEFAULT_USER_ID
+    profile: Profile, store: BaseStore | None = None, user_id: str | None = None
 ) -> Profile:
     """Validate, normalise and save (or overwrite) the user's profile.
 
@@ -126,19 +146,19 @@ def profile_problems(profile: Profile | None) -> dict[str, str]:
     return check_input(ProfileInput, profile.model_dump())[1]
 
 
-def delete_profile(store: BaseStore | None = None, user_id: str = DEFAULT_USER_ID) -> None:
+def delete_profile(store: BaseStore | None = None, user_id: str | None = None) -> None:
     """Forget the profile (the onboarding wizard is shown again)."""
     (store or get_store()).delete(_ns("profile", user_id), _MAIN_KEY)
 
 
-def get_preferences(store: BaseStore | None = None, user_id: str = DEFAULT_USER_ID) -> Preferences:
+def get_preferences(store: BaseStore | None = None, user_id: str | None = None) -> Preferences:
     """Return the saved preferences, or the defaults if none are saved."""
     item = (store or get_store()).get(_ns("preferences", user_id), _MAIN_KEY)
     return Preferences.model_validate(item.value) if item else Preferences()
 
 
 def save_preferences(
-    preferences: Preferences, store: BaseStore | None = None, user_id: str = DEFAULT_USER_ID
+    preferences: Preferences, store: BaseStore | None = None, user_id: str | None = None
 ) -> None:
     """Validate and save (or overwrite) the user's preferences.
 
@@ -151,7 +171,7 @@ def save_preferences(
     )
 
 
-def delete_preferences(store: BaseStore | None = None, user_id: str = DEFAULT_USER_ID) -> None:
+def delete_preferences(store: BaseStore | None = None, user_id: str | None = None) -> None:
     """Forget the preferences (the defaults apply again)."""
     (store or get_store()).delete(_ns("preferences", user_id), _MAIN_KEY)
 
@@ -159,20 +179,20 @@ def delete_preferences(store: BaseStore | None = None, user_id: str = DEFAULT_US
 # ---------------------------------------------------------------- facts and style rules
 
 
-def _add(kind: str, value: BaseModel, store: BaseStore | None, user_id: str) -> str:
+def _add(kind: str, value: BaseModel, store: BaseStore | None, user_id: str | None) -> str:
     key = str(uuid.uuid4())
     (store or get_store()).put(_ns(kind, user_id), key, value.model_dump(mode="json"))
     return key
 
 
-def _list(kind: str, model: type[M], store: BaseStore | None, user_id: str) -> dict[str, M]:
+def _list(kind: str, model: type[M], store: BaseStore | None, user_id: str | None) -> dict[str, M]:
     items = (store or get_store()).search(_ns(kind, user_id), limit=_SEARCH_LIMIT)
     parsed = {item.key: model.model_validate(item.value) for item in items}
     # Oldest first, so the Memory page shows them in the order they were learned.
     return dict(sorted(parsed.items(), key=lambda kv: kv[1].created_at))
 
 
-def add_fact(fact: Fact, store: BaseStore | None = None, user_id: str = DEFAULT_USER_ID) -> str:
+def add_fact(fact: Fact, store: BaseStore | None = None, user_id: str | None = None) -> str:
     """Remember a confirmed fact. Returns its key (needed to delete it).
 
     Raises:
@@ -182,13 +202,13 @@ def add_fact(fact: Fact, store: BaseStore | None = None, user_id: str = DEFAULT_
     return _add("facts", fact.model_copy(update={"text": text}), store, user_id)
 
 
-def list_facts(store: BaseStore | None = None, user_id: str = DEFAULT_USER_ID) -> dict[str, Fact]:
+def list_facts(store: BaseStore | None = None, user_id: str | None = None) -> dict[str, Fact]:
     """Return all confirmed facts as {key: Fact}, oldest first."""
     return _list("facts", Fact, store, user_id)
 
 
 def update_fact(
-    key: str, text: str, store: BaseStore | None = None, user_id: str = DEFAULT_USER_ID
+    key: str, text: str, store: BaseStore | None = None, user_id: str | None = None
 ) -> None:
     """Change the wording of a fact; keeps its job and date.
 
@@ -205,13 +225,13 @@ def update_fact(
     store.put(_ns("facts", user_id), key, fact.model_dump(mode="json"))
 
 
-def delete_fact(key: str, store: BaseStore | None = None, user_id: str = DEFAULT_USER_ID) -> None:
+def delete_fact(key: str, store: BaseStore | None = None, user_id: str | None = None) -> None:
     """Forget one fact."""
     (store or get_store()).delete(_ns("facts", user_id), key)
 
 
 def add_style_rule(
-    rule: StyleRule, store: BaseStore | None = None, user_id: str = DEFAULT_USER_ID
+    rule: StyleRule, store: BaseStore | None = None, user_id: str | None = None
 ) -> str:
     """Remember a writing style rule. Returns its key (needed to undo or delete it).
 
@@ -223,14 +243,14 @@ def add_style_rule(
 
 
 def list_style_rules(
-    store: BaseStore | None = None, user_id: str = DEFAULT_USER_ID
+    store: BaseStore | None = None, user_id: str | None = None
 ) -> dict[str, StyleRule]:
     """Return all style rules as {key: StyleRule}, oldest first."""
     return _list("style_rules", StyleRule, store, user_id)
 
 
 def update_style_rule(
-    key: str, text: str, store: BaseStore | None = None, user_id: str = DEFAULT_USER_ID
+    key: str, text: str, store: BaseStore | None = None, user_id: str | None = None
 ) -> None:
     """Change the wording of a style rule. Raises KeyError if it's gone.
 
@@ -248,17 +268,16 @@ def update_style_rule(
     store.put(_ns("style_rules", user_id), key, rule.model_dump(mode="json"))
 
 
-def delete_style_rule(
-    key: str, store: BaseStore | None = None, user_id: str = DEFAULT_USER_ID
-) -> None:
+def delete_style_rule(key: str, store: BaseStore | None = None, user_id: str | None = None) -> None:
     """Forget one style rule."""
     (store or get_store()).delete(_ns("style_rules", user_id), key)
 
 
-def delete_all_memories(store: BaseStore | None = None, user_id: str = DEFAULT_USER_ID) -> None:
+def delete_all_memories(store: BaseStore | None = None, user_id: str | None = None) -> None:
     """Delete everything remembered about the user ("Delete all my data")."""
     store = store or get_store()
-    while items := store.search((user_id,), limit=_SEARCH_LIMIT):
+    owner = user_id or current_namespace()
+    while items := store.search((owner,), limit=_SEARCH_LIMIT):
         for item in items:
             store.delete(item.namespace, item.key)
 
@@ -269,14 +288,14 @@ def delete_all_memories(store: BaseStore | None = None, user_id: str = DEFAULT_U
 
 
 def save_company_research(
-    job_id: int, research: dict, store: BaseStore | None = None, user_id: str = DEFAULT_USER_ID
+    job_id: int, research: dict, store: BaseStore | None = None, user_id: str | None = None
 ) -> None:
     """Remember the company research for one job (JSON-safe dict)."""
     (store or get_store()).put(_ns("company_research", user_id), str(job_id), research)
 
 
 def get_company_research(
-    job_id: int, store: BaseStore | None = None, user_id: str = DEFAULT_USER_ID
+    job_id: int, store: BaseStore | None = None, user_id: str | None = None
 ) -> dict | None:
     """The saved company research for one job, or None."""
     item = (store or get_store()).get(_ns("company_research", user_id), str(job_id))
@@ -284,7 +303,7 @@ def get_company_research(
 
 
 def delete_company_research(
-    job_id: int, store: BaseStore | None = None, user_id: str = DEFAULT_USER_ID
+    job_id: int, store: BaseStore | None = None, user_id: str | None = None
 ) -> None:
     """Forget the company research for one job (when the job is deleted)."""
     (store or get_store()).delete(_ns("company_research", user_id), str(job_id))

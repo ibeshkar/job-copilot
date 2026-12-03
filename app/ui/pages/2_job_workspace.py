@@ -560,6 +560,8 @@ def _draft_review(view: WorkflowView) -> None:
     prefix = f"{view.job_id}_{versions[0].version if versions else 0}"
     _learned_rules_box(view)
     guard_issues_box(view.guard_issues)
+    if view.guard_status == "unavailable":  # the AI fact check gave no verdict: say so
+        st.warning(applications.FACT_CHECK_UNAVAILABLE, icon="⚠️")
     edited = _draft_editors(view.job_id, view.drafts, prefix, view.drafts.used_claim_ids)
 
     if busy_button(

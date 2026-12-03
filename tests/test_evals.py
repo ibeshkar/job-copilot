@@ -1,11 +1,16 @@
 # What: offline tests for the evaluation suite in evals/: the datasets are valid, the plain-Python
 #       scoring (precision/recall, score spread, ranking) is right, the drafting case reaches
 #       the real drafting node with only approved claims, the DeepEval judge adapter works with
-#       a fake model, our faithfulness prompt is the one DeepEval uses, and the report keeps the
-#       hand-written parts of docs/EVALUATION.md.
+#       a fake model, our faithfulness prompt is the one DeepEval uses, the report keeps the
+#       hand-written parts of docs/EVALUATION.md, and every result artifact names the
+#       configuration that produced it (models, prompt release and versions, live or mocked).
 # Why: the real evaluation costs money and runs rarely (evals/run_evals.py). These checks make
 #      sure a broken dataset, formula or report template is caught by plain `pytest`.
 # Used by: pytest.
+
+import json
+import re
+from pathlib import Path
 
 import pytest
 from pydantic import BaseModel
@@ -19,7 +24,15 @@ from evals.data import (
     load_labelled_postings,
 )
 from evals.judge import CANDIDATE_CLAIMS_PROMPT, OpenRouterJudge, make_judge, make_metrics
-from evals.report import END_MARKER, START_MARKER, EvalRun, render_results, write_report
+from evals.report import (
+    END_MARKER,
+    START_MARKER,
+    EvalRun,
+    artifact_name,
+    render_results,
+    run_as_json,
+    write_report,
+)
 from evals.runners import (
     ChatResult,
     DraftResult,
@@ -295,3 +308,189 @@ def test_write_report_appends_without_markers(tmp_path) -> None:
     doc.write_text("# Evaluation\n")
     write_report(_sample_run(), doc, tmp_path / "latest.json")
     assert doc.read_text().count(START_MARKER) == 1
+
+
+# ---------------------------------------------------------------- which configuration?
+
+RESULTS_DIR = Path(__file__).resolve().parent.parent / "evals" / "results"
+
+
+def _configured_run() -> EvalRun:
+    run = _sample_run()
+    run.drafting = run.consistency = None
+    run.prompt_version = "2026-12-01.1+d824aadd"
+    run.app_provider = run.judge_provider = "openai"
+    run.gateway = "openrouter"
+    run.app_temperature = 0.2
+    run.prompt_versions = {"requirements_extraction": "59a258a7810d", "topic_guard": "0a92"}
+    run.prompts_used = {"extraction (app)": {"requirements_extraction": "59a258a7810d"}}
+    run.code_revision = "473dc85-dirty"
+    return run
+
+
+def test_the_report_names_the_configuration_that_produced_the_numbers() -> None:
+    text = render_results(_configured_run())
+
+    assert "### Configuration of this run" in text
+    assert "| Run | 2026-10-29 12:00, **live** |" in text
+    assert "| App model | `openai/gpt-4o-mini` (provider `openai`, via openrouter) |" in text
+    assert "| Prompt release | `2026-12-01.1+d824aadd` |" in text
+    assert "| Code revision | `473dc85-dirty` |" in text
+    assert (
+        "| Prompts rendered: extraction (app) | `requirements_extraction` `59a258a7810d` |" in text
+    )
+    assert (
+        "| Raw results | `evals/results/2026-10-29_1200_prompt-2026-12-01.1+d824aadd_"
+        "extraction+chat.json` |" in text
+    )
+
+
+def test_a_mocked_run_is_labelled_everywhere() -> None:
+    run = _configured_run()
+    run.mode = "mocked"
+
+    assert artifact_name(run).endswith("_extraction+chat_mocked.json")
+    text = render_results(run)
+    assert "**mocked** (stand-in answers: not a quality measurement)" in text
+    assert "Mode: mocked." in text
+    assert run_as_json(run)["mode"] == "mocked"
+
+
+def test_a_run_without_recorded_prompt_versions_says_so() -> None:
+    text = render_results(_sample_run())  # as artifacts from before the registry look
+
+    assert "| Per-prompt versions | not recorded for this run |" in text
+
+
+def test_the_artifact_holds_the_whole_configuration() -> None:
+    data = run_as_json(_configured_run())
+
+    assert data["schema"] == 2 and data["parts"] == ["extraction", "chat"]
+    assert data["artifact"] == artifact_name(_configured_run())
+    assert (data["mode"], data["app_provider"], data["gateway"]) == ("live", "openai", "openrouter")
+    assert data["prompt_version"] == "2026-12-01.1+d824aadd"
+    assert data["prompt_versions"]["requirements_extraction"] == "59a258a7810d"
+    assert data["prompts_used"] == {"extraction (app)": {"requirements_extraction": "59a258a7810d"}}
+    assert data["code_revision"] == "473dc85-dirty"
+    json.dumps(data)  # plain data
+
+
+def test_a_later_run_never_replaces_an_earlier_artifact(tmp_path) -> None:
+    doc = tmp_path / "EVALUATION.md"
+    latest = tmp_path / "results" / "latest.json"
+    full, partial = _configured_run(), _configured_run()
+    partial.chat = None
+    partial.started_at = "2026-10-29 12:20"
+
+    first = write_report(full, doc, latest)
+    second = write_report(partial, doc, latest)
+    again = write_report(partial, doc, latest)  # the same minute, the same parts
+
+    assert first.name == "2026-10-29_1200_prompt-2026-12-01.1+d824aadd_extraction+chat.json"
+    assert second.name == "2026-10-29_1220_prompt-2026-12-01.1+d824aadd_extraction.json"
+    assert again.name == second.name.replace(".json", "-2.json")
+    assert json.loads(first.read_text())["chat"] is not None  # the full run's output is kept
+    assert json.loads(latest.read_text())["artifact"] == again.name
+    assert json.loads(latest.read_text())["chat"] is None
+
+
+def test_run_mode_is_decided_from_the_model_object() -> None:
+    from langchain_openai import ChatOpenAI
+
+    from evals.run_evals import run_mode
+
+    real = ChatOpenAI(model="openai/gpt-4o-mini", api_key="test-key", base_url="http://localhost")
+    assert run_mode(real) == "live"
+    assert run_mode(FakeStructuredLLM({})) == "mocked"
+
+
+def test_committed_artifacts_name_their_configuration() -> None:
+    """Every file in evals/results/ says which prompt release produced it and how."""
+    artifacts = sorted(RESULTS_DIR.glob("*.json"))
+    assert artifacts
+    for path in artifacts:
+        data = json.loads(path.read_text())
+        assert data.get("prompt_version"), path.name
+        # "transcribed": summary numbers copied from the doc; the raw output was not kept.
+        # "deterministic": a judge calibration of the Python checks alone. No model was
+        # involved, so the artifact must name that judge and record zero model requests.
+        assert data.get("mode") in ("live", "mocked", "transcribed", "deterministic"), path.name
+        if data["mode"] == "deterministic":
+            from evals.judge_calibration import DETERMINISTIC_JUDGE
+
+            assert data.get("kind") == "judge_calibration", path.name
+            assert data.get("judge_model") == DETERMINISTIC_JUDGE, path.name
+            assert data.get("app_model") == DETERMINISTIC_JUDGE, path.name
+            assert data.get("model_calls") == 0, path.name
+            assert path.name.endswith("_deterministic.json"), path.name
+        assert data.get("app_model") and data.get("parts"), path.name
+        if path.name != "latest.json":
+            assert data["artifact"] == path.name
+            assert f"prompt-{data['prompt_version']}" in path.name
+    latest = json.loads((RESULTS_DIR / "latest.json").read_text())
+    assert (RESULTS_DIR / latest["artifact"]).exists()  # "latest" points at a named artifact
+
+
+def test_the_doc_admits_it_when_the_shipped_prompts_were_not_measured() -> None:
+    """The review finding this guards: results measured with one prompt version were quoted
+    for an app that shipped another. If no committed live artifact was produced with the
+    prompt release this code ships, docs/EVALUATION.md must say so in plain words."""
+    from app.prompts import registry
+
+    shipped = registry.release_label()
+    measured = [
+        path.name
+        for path in RESULTS_DIR.glob("*.json")
+        if (data := json.loads(path.read_text())).get("prompt_version") == shipped
+        and data.get("mode") == "live"
+    ]
+    doc = (RESULTS_DIR.parent.parent / "docs" / "EVALUATION.md").read_text()
+
+    if not measured:
+        assert "have NOT been re-measured" in doc
+    # Every artifact the doc names exists.
+    for name in set(re.findall(r"evals/results/([\w.+-]+\.json)", doc)):
+        assert (RESULTS_DIR / name).exists(), name
+
+
+# ---------------------------------------------------------------- the judge model's retries
+
+
+def test_judge_model_is_built_with_sdk_retries(monkeypatch) -> None:
+    """DeepEval calls the judge model directly, outside `invoke_structured`, which owns the
+    retries of the app's own calls. `get_llm()` defaults to no SDK retries, so the judge must
+    ask for them, or one 429 during an evaluation fails a whole metric."""
+    from langchain_openai import ChatOpenAI
+
+    from app.agent.llm import get_llm
+    from app.config import Settings
+    from evals.judge import JUDGE_MAX_RETRIES, judge_llm
+
+    settings = Settings(openrouter_api_key="sk-or-test-not-real", JOBCOPILOT_OFFLINE=False)
+
+    judge = judge_llm("openai/gpt-4.1-mini", settings)  # building a client sends nothing
+
+    assert isinstance(judge, ChatOpenAI)
+    assert JUDGE_MAX_RETRIES == 2 and judge.max_retries == 2
+    assert (judge.model_name, judge.temperature, judge.max_tokens) == (
+        "openai/gpt-4.1-mini",
+        0.0,
+        4000,
+    )
+    # The app's own model keeps the SDK's retries off: `invoke_*` are its one retry owner.
+    assert get_llm(settings).max_retries == 0
+
+
+def test_both_evaluation_entry_points_build_the_judge_through_judge_llm() -> None:
+    """`run_evals.py` and the `metrics` fixture of evals/conftest.py must not create the judge
+    with a bare `get_llm(...)` again (that is how the retries got lost)."""
+    evals_dir = RESULTS_DIR.parent
+    for name in ("run_evals.py", "conftest.py"):
+        source = (evals_dir / name).read_text()
+        assert "judge_llm(" in source, name
+        bare = [
+            line.strip()
+            for line in source.splitlines()
+            if "get_llm(" in line and "judge" in line.lower() and "judge_llm(" not in line
+        ]
+        assert bare == [], f"{name}: {bare}"

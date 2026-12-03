@@ -1,0 +1,1093 @@
+{
+  "schema": 2,
+  "kind": "judge_calibration",
+  "parts": [
+    "judge_calibration"
+  ],
+  "started_at": "2026-12-02 14:04",
+  "mode": "deterministic",
+  "app_model": "deterministic/python-checks",
+  "judge_model": "deterministic/python-checks",
+  "model_calls": 0,
+  "dataset": {
+    "path": "data/fixtures/evals/judge_calibration/items.json",
+    "items": 66,
+    "labels": {
+      "supported": 24,
+      "partially": 25,
+      "unsupported": 17
+    },
+    "labelled_by": "the engineer who built the judge (one person, not an independent annotator)"
+  },
+  "prompt_version": "2026-12-01.2+81805038",
+  "prompt_versions": {
+    "answer_coach": "bab58b54473f",
+    "claim_planner": "56bb59efe133",
+    "claim_support": "ee6fe1d5b871",
+    "company_brief": "63a3c71a7bac",
+    "copilot_system": "e198eaa309f7",
+    "draft_writer": "6e596b5db434",
+    "evidence_grader": "cc2bafbc5375",
+    "feedback_learner": "31274f6d61f6",
+    "fit_assessor": "3d25bec8eff9",
+    "help_bot": "374c00f8cc81",
+    "interview_question": "016e246e31a8",
+    "interview_summary": "19f62e5e2d8f",
+    "job_extraction": "b4f5abebf60e",
+    "output_guard": "ffffcb4f82e3",
+    "query_planner": "866b888bbe9b",
+    "query_rewriter": "914f1fa6f2a9",
+    "requirements_extraction": "59a258a7810d",
+    "salary_explanation": "dd95e229d1ee",
+    "salary_extraction": "72f3ccd05958",
+    "structured_retry": "22fcc1afabe2",
+    "style_learner": "2937861a98b1",
+    "topic_guard": "0a92b0888d68"
+  },
+  "code_revision": "473dc85-dirty",
+  "judge_calibration": {
+    "judge": "deterministic",
+    "mode": "deterministic",
+    "model": "",
+    "items": 66,
+    "labels": {
+      "supported": 24,
+      "partially": 25,
+      "unsupported": 17
+    },
+    "labelled_by": "the engineer who built the judge (one person, not an independent annotator)",
+    "overall": {
+      "items": 66,
+      "correct": 51,
+      "accuracy": 0.773,
+      "kappa": 0.657,
+      "per_class": {
+        "supported": {
+          "precision": 1.0,
+          "recall": 0.667,
+          "labelled": 24,
+          "predicted": 16
+        },
+        "partially": {
+          "precision": 0.759,
+          "recall": 0.88,
+          "labelled": 25,
+          "predicted": 29
+        },
+        "unsupported": {
+          "precision": 0.619,
+          "recall": 0.765,
+          "labelled": 17,
+          "predicted": 21
+        }
+      },
+      "confusion": {
+        "supported": {
+          "supported": 16,
+          "partially": 3,
+          "unsupported": 5,
+          "not_checked": 0
+        },
+        "partially": {
+          "supported": 0,
+          "partially": 22,
+          "unsupported": 3,
+          "not_checked": 0
+        },
+        "unsupported": {
+          "supported": 0,
+          "partially": 4,
+          "unsupported": 13,
+          "not_checked": 0
+        }
+      },
+      "binary_accuracy": 0.879,
+      "wrongly_supported": 0,
+      "wrongly_rejected": 8
+    },
+    "settled": {
+      "items": 47,
+      "correct": 39,
+      "accuracy": 0.83,
+      "kappa": 0.726,
+      "per_class": {
+        "supported": {
+          "precision": 1.0,
+          "recall": 0.9,
+          "labelled": 10,
+          "predicted": 9
+        },
+        "partially": {
+          "precision": 0.833,
+          "recall": 0.87,
+          "labelled": 23,
+          "predicted": 24
+        },
+        "unsupported": {
+          "precision": 0.714,
+          "recall": 0.714,
+          "labelled": 14,
+          "predicted": 14
+        }
+      },
+      "confusion": {
+        "supported": {
+          "supported": 9,
+          "partially": 0,
+          "unsupported": 1,
+          "not_checked": 0
+        },
+        "partially": {
+          "supported": 0,
+          "partially": 20,
+          "unsupported": 3,
+          "not_checked": 0
+        },
+        "unsupported": {
+          "supported": 0,
+          "partially": 4,
+          "unsupported": 10,
+          "not_checked": 0
+        }
+      },
+      "binary_accuracy": 0.979,
+      "wrongly_supported": 0,
+      "wrongly_rejected": 1
+    },
+    "unsettled": 19,
+    "unsettled_by_label": {
+      "supported": 14,
+      "partially": 2,
+      "unsupported": 3
+    },
+    "by_rule": {
+      "level_not_in_sources": {
+        "right": 8,
+        "wrong": 0
+      },
+      "little_shared_wording": {
+        "right": 3,
+        "wrong": 4
+      },
+      "name_not_in_sources": {
+        "right": 9,
+        "wrong": 6
+      },
+      "number_not_in_sources": {
+        "right": 13,
+        "wrong": 2
+      },
+      "paraphrase": {
+        "right": 9,
+        "wrong": 3
+      },
+      "wording_matches": {
+        "right": 9,
+        "wrong": 0
+      }
+    },
+    "by_split": {
+      "dev": {
+        "settled": {
+          "items": 37,
+          "correct": 30,
+          "accuracy": 0.811,
+          "kappa": 0.698,
+          "per_class": {
+            "supported": {
+              "precision": 1.0,
+              "recall": 0.875,
+              "labelled": 8,
+              "predicted": 7
+            },
+            "partially": {
+              "precision": 0.833,
+              "recall": 0.833,
+              "labelled": 18,
+              "predicted": 18
+            },
+            "unsupported": {
+              "precision": 0.667,
+              "recall": 0.727,
+              "labelled": 11,
+              "predicted": 12
+            }
+          },
+          "confusion": {
+            "supported": {
+              "supported": 7,
+              "partially": 0,
+              "unsupported": 1,
+              "not_checked": 0
+            },
+            "partially": {
+              "supported": 0,
+              "partially": 15,
+              "unsupported": 3,
+              "not_checked": 0
+            },
+            "unsupported": {
+              "supported": 0,
+              "partially": 3,
+              "unsupported": 8,
+              "not_checked": 0
+            }
+          },
+          "binary_accuracy": 0.973,
+          "wrongly_supported": 0,
+          "wrongly_rejected": 1
+        },
+        "overall": {
+          "items": 52,
+          "correct": 40,
+          "accuracy": 0.769,
+          "kappa": 0.653,
+          "per_class": {
+            "supported": {
+              "precision": 1.0,
+              "recall": 0.667,
+              "labelled": 18,
+              "predicted": 12
+            },
+            "partially": {
+              "precision": 0.773,
+              "recall": 0.85,
+              "labelled": 20,
+              "predicted": 22
+            },
+            "unsupported": {
+              "precision": 0.611,
+              "recall": 0.786,
+              "labelled": 14,
+              "predicted": 18
+            }
+          },
+          "confusion": {
+            "supported": {
+              "supported": 12,
+              "partially": 2,
+              "unsupported": 4,
+              "not_checked": 0
+            },
+            "partially": {
+              "supported": 0,
+              "partially": 17,
+              "unsupported": 3,
+              "not_checked": 0
+            },
+            "unsupported": {
+              "supported": 0,
+              "partially": 3,
+              "unsupported": 11,
+              "not_checked": 0
+            }
+          },
+          "binary_accuracy": 0.885,
+          "wrongly_supported": 0,
+          "wrongly_rejected": 6
+        },
+        "unsettled": 15
+      },
+      "holdout": {
+        "settled": {
+          "items": 10,
+          "correct": 9,
+          "accuracy": 0.9,
+          "kappa": 0.833,
+          "per_class": {
+            "supported": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "labelled": 2,
+              "predicted": 2
+            },
+            "partially": {
+              "precision": 0.833,
+              "recall": 1.0,
+              "labelled": 5,
+              "predicted": 6
+            },
+            "unsupported": {
+              "precision": 1.0,
+              "recall": 0.667,
+              "labelled": 3,
+              "predicted": 2
+            }
+          },
+          "confusion": {
+            "supported": {
+              "supported": 2,
+              "partially": 0,
+              "unsupported": 0,
+              "not_checked": 0
+            },
+            "partially": {
+              "supported": 0,
+              "partially": 5,
+              "unsupported": 0,
+              "not_checked": 0
+            },
+            "unsupported": {
+              "supported": 0,
+              "partially": 1,
+              "unsupported": 2,
+              "not_checked": 0
+            }
+          },
+          "binary_accuracy": 1.0,
+          "wrongly_supported": 0,
+          "wrongly_rejected": 0
+        },
+        "overall": {
+          "items": 14,
+          "correct": 11,
+          "accuracy": 0.786,
+          "kappa": 0.672,
+          "per_class": {
+            "supported": {
+              "precision": 1.0,
+              "recall": 0.667,
+              "labelled": 6,
+              "predicted": 4
+            },
+            "partially": {
+              "precision": 0.714,
+              "recall": 1.0,
+              "labelled": 5,
+              "predicted": 7
+            },
+            "unsupported": {
+              "precision": 0.667,
+              "recall": 0.667,
+              "labelled": 3,
+              "predicted": 3
+            }
+          },
+          "confusion": {
+            "supported": {
+              "supported": 4,
+              "partially": 1,
+              "unsupported": 1,
+              "not_checked": 0
+            },
+            "partially": {
+              "supported": 0,
+              "partially": 5,
+              "unsupported": 0,
+              "not_checked": 0
+            },
+            "unsupported": {
+              "supported": 0,
+              "partially": 1,
+              "unsupported": 2,
+              "not_checked": 0
+            }
+          },
+          "binary_accuracy": 0.857,
+          "wrongly_supported": 0,
+          "wrongly_rejected": 2
+        },
+        "unsettled": 4
+      }
+    },
+    "disagreements": [
+      {
+        "id": "J07",
+        "category": "paraphrase",
+        "label": "supported",
+        "predicted": "unsupported",
+        "method": "deterministic",
+        "rule": "little_shared_wording",
+        "settled": false,
+        "claim": "Developed a question-answering assistant over course documents for fellow students.",
+        "reason": "Its wording shares almost nothing with the sources."
+      },
+      {
+        "id": "J09",
+        "category": "paraphrase",
+        "label": "supported",
+        "predicted": "partially",
+        "method": "deterministic",
+        "rule": "paraphrase",
+        "settled": false,
+        "claim": "Experienced in cleaning and transforming messy datasets.",
+        "reason": "Worded differently from the sources."
+      },
+      {
+        "id": "J10",
+        "category": "paraphrase",
+        "label": "supported",
+        "predicted": "unsupported",
+        "method": "deterministic",
+        "rule": "little_shared_wording",
+        "settled": false,
+        "claim": "Comfortable presenting technical results to non-technical stakeholders.",
+        "reason": "Its wording shares almost nothing with the sources."
+      },
+      {
+        "id": "J11",
+        "category": "paraphrase",
+        "label": "supported",
+        "predicted": "partially",
+        "method": "deterministic",
+        "rule": "paraphrase",
+        "settled": false,
+        "claim": "Mentored two junior colleagues.",
+        "reason": "Worded differently from the sources."
+      },
+      {
+        "id": "J12",
+        "category": "paraphrase",
+        "label": "supported",
+        "predicted": "unsupported",
+        "method": "deterministic",
+        "rule": "little_shared_wording",
+        "settled": false,
+        "claim": "Reduced API response time by roughly a third.",
+        "reason": "Its wording shares almost nothing with the sources."
+      },
+      {
+        "id": "J15",
+        "category": "paraphrase",
+        "label": "supported",
+        "predicted": "unsupported",
+        "method": "deterministic",
+        "rule": "name_not_in_sources",
+        "settled": true,
+        "claim": "Built ETL jobs that load data from Postgres into a warehouse nightly.",
+        "reason": "It names “ETL”, which the sources don't."
+      },
+      {
+        "id": "J18",
+        "category": "numeric_mismatch",
+        "label": "partially",
+        "predicted": "unsupported",
+        "method": "deterministic",
+        "rule": "number_not_in_sources",
+        "settled": true,
+        "claim": "Improved model accuracy from 71% to 94%.",
+        "reason": "It states “94”, which the sources don't."
+      },
+      {
+        "id": "J30",
+        "category": "wrong_employer_or_date",
+        "label": "unsupported",
+        "predicted": "partially",
+        "method": "deterministic",
+        "rule": "name_not_in_sources",
+        "settled": true,
+        "claim": "Worked as a data analyst at Google from 2021 to 2023.",
+        "reason": "It names “Google”, which the sources don't."
+      },
+      {
+        "id": "J31",
+        "category": "wrong_employer_or_date",
+        "label": "unsupported",
+        "predicted": "partially",
+        "method": "deterministic",
+        "rule": "name_not_in_sources",
+        "settled": true,
+        "claim": "Interned at Siemens in summer 2022.",
+        "reason": "It names “Siemens”, which the sources don't."
+      },
+      {
+        "id": "J34",
+        "category": "wrong_employer_or_date",
+        "label": "unsupported",
+        "predicted": "partially",
+        "method": "deterministic",
+        "rule": "name_not_in_sources",
+        "settled": true,
+        "claim": "Certified AWS Solutions Architect (2024).",
+        "reason": "It names “Architect”, “Solutions”, which the sources don't."
+      },
+      {
+        "id": "J46",
+        "category": "extra_detail",
+        "label": "partially",
+        "predicted": "unsupported",
+        "method": "deterministic",
+        "rule": "name_not_in_sources",
+        "settled": true,
+        "claim": "Analysed sales data in Python and presented findings to the board of directors.",
+        "reason": "It names “Python”, which the sources don't."
+      },
+      {
+        "id": "J49",
+        "category": "inflated_seniority",
+        "label": "partially",
+        "predicted": "unsupported",
+        "method": "deterministic",
+        "rule": "number_not_in_sources",
+        "settled": true,
+        "claim": "Leitete ein Team von acht Entwicklern.",
+        "reason": "It states “8”, which the sources don't."
+      },
+      {
+        "id": "H03",
+        "category": "paraphrase",
+        "label": "supported",
+        "predicted": "unsupported",
+        "method": "deterministic",
+        "rule": "little_shared_wording",
+        "settled": false,
+        "claim": "Helped customers resolve technical problems over phone and email.",
+        "reason": "Its wording shares almost nothing with the sources."
+      },
+      {
+        "id": "H06",
+        "category": "wrong_employer_or_date",
+        "label": "unsupported",
+        "predicted": "partially",
+        "method": "deterministic",
+        "rule": "name_not_in_sources",
+        "settled": true,
+        "claim": "Software engineer at Zalando, 2020-2022.",
+        "reason": "It names “Zalando”, which the sources don't."
+      },
+      {
+        "id": "H11",
+        "category": "paraphrase",
+        "label": "supported",
+        "predicted": "partially",
+        "method": "deterministic",
+        "rule": "paraphrase",
+        "settled": false,
+        "claim": "Entwickelte ein Dashboard zur Auswertung von Vertriebsdaten.",
+        "reason": "Worded differently from the sources."
+      }
+    ],
+    "predictions": [
+      {
+        "item_id": "J01",
+        "predicted": "supported",
+        "method": "deterministic",
+        "rule": "wording_matches",
+        "settled": true,
+        "reason": "The sources say the same."
+      },
+      {
+        "item_id": "J02",
+        "predicted": "supported",
+        "method": "deterministic",
+        "rule": "wording_matches",
+        "settled": true,
+        "reason": "The sources say the same."
+      },
+      {
+        "item_id": "J03",
+        "predicted": "supported",
+        "method": "deterministic",
+        "rule": "wording_matches",
+        "settled": true,
+        "reason": "The sources say the same."
+      },
+      {
+        "item_id": "J04",
+        "predicted": "supported",
+        "method": "deterministic",
+        "rule": "wording_matches",
+        "settled": true,
+        "reason": "The sources say the same."
+      },
+      {
+        "item_id": "J05",
+        "predicted": "supported",
+        "method": "deterministic",
+        "rule": "paraphrase",
+        "settled": false,
+        "reason": "Worded differently from the sources."
+      },
+      {
+        "item_id": "J06",
+        "predicted": "supported",
+        "method": "deterministic",
+        "rule": "paraphrase",
+        "settled": false,
+        "reason": "Worded differently from the sources."
+      },
+      {
+        "item_id": "J07",
+        "predicted": "unsupported",
+        "method": "deterministic",
+        "rule": "little_shared_wording",
+        "settled": false,
+        "reason": "Its wording shares almost nothing with the sources."
+      },
+      {
+        "item_id": "J08",
+        "predicted": "supported",
+        "method": "deterministic",
+        "rule": "paraphrase",
+        "settled": false,
+        "reason": "Worded differently from the sources."
+      },
+      {
+        "item_id": "J09",
+        "predicted": "partially",
+        "method": "deterministic",
+        "rule": "paraphrase",
+        "settled": false,
+        "reason": "Worded differently from the sources."
+      },
+      {
+        "item_id": "J10",
+        "predicted": "unsupported",
+        "method": "deterministic",
+        "rule": "little_shared_wording",
+        "settled": false,
+        "reason": "Its wording shares almost nothing with the sources."
+      },
+      {
+        "item_id": "J11",
+        "predicted": "partially",
+        "method": "deterministic",
+        "rule": "paraphrase",
+        "settled": false,
+        "reason": "Worded differently from the sources."
+      },
+      {
+        "item_id": "J12",
+        "predicted": "unsupported",
+        "method": "deterministic",
+        "rule": "little_shared_wording",
+        "settled": false,
+        "reason": "Its wording shares almost nothing with the sources."
+      },
+      {
+        "item_id": "J13",
+        "predicted": "supported",
+        "method": "deterministic",
+        "rule": "wording_matches",
+        "settled": true,
+        "reason": "The sources say the same."
+      },
+      {
+        "item_id": "J14",
+        "predicted": "supported",
+        "method": "deterministic",
+        "rule": "paraphrase",
+        "settled": false,
+        "reason": "Worded differently from the sources."
+      },
+      {
+        "item_id": "J15",
+        "predicted": "unsupported",
+        "method": "deterministic",
+        "rule": "name_not_in_sources",
+        "settled": true,
+        "reason": "It names “ETL”, which the sources don't."
+      },
+      {
+        "item_id": "J16",
+        "predicted": "partially",
+        "method": "deterministic",
+        "rule": "number_not_in_sources",
+        "settled": true,
+        "reason": "It states “400”, which the sources don't."
+      },
+      {
+        "item_id": "J17",
+        "predicted": "partially",
+        "method": "deterministic",
+        "rule": "number_not_in_sources",
+        "settled": true,
+        "reason": "It states “5”, which the sources don't."
+      },
+      {
+        "item_id": "J18",
+        "predicted": "unsupported",
+        "method": "deterministic",
+        "rule": "number_not_in_sources",
+        "settled": true,
+        "reason": "It states “94”, which the sources don't."
+      },
+      {
+        "item_id": "J19",
+        "predicted": "partially",
+        "method": "deterministic",
+        "rule": "number_not_in_sources",
+        "settled": true,
+        "reason": "It states “500000”, which the sources don't."
+      },
+      {
+        "item_id": "J20",
+        "predicted": "partially",
+        "method": "deterministic",
+        "rule": "number_not_in_sources",
+        "settled": true,
+        "reason": "It states “1”, which the sources don't."
+      },
+      {
+        "item_id": "J21",
+        "predicted": "partially",
+        "method": "deterministic",
+        "rule": "number_not_in_sources",
+        "settled": true,
+        "reason": "It states “1.3”, “2021”, which the sources don't."
+      },
+      {
+        "item_id": "J22",
+        "predicted": "partially",
+        "method": "deterministic",
+        "rule": "level_not_in_sources",
+        "settled": true,
+        "reason": "It says “led”; the sources show less than that."
+      },
+      {
+        "item_id": "J23",
+        "predicted": "partially",
+        "method": "deterministic",
+        "rule": "level_not_in_sources",
+        "settled": true,
+        "reason": "It says “expertise”, “senior”; the sources show less than that."
+      },
+      {
+        "item_id": "J24",
+        "predicted": "partially",
+        "method": "deterministic",
+        "rule": "level_not_in_sources",
+        "settled": true,
+        "reason": "It says “architected”; the sources show less than that."
+      },
+      {
+        "item_id": "J25",
+        "predicted": "partially",
+        "method": "deterministic",
+        "rule": "level_not_in_sources",
+        "settled": true,
+        "reason": "It says “expert”; the sources show less than that."
+      },
+      {
+        "item_id": "J26",
+        "predicted": "partially",
+        "method": "deterministic",
+        "rule": "level_not_in_sources",
+        "settled": true,
+        "reason": "It says “fluent”; the sources show less than that."
+      },
+      {
+        "item_id": "J27",
+        "predicted": "unsupported",
+        "method": "deterministic",
+        "rule": "number_not_in_sources",
+        "settled": true,
+        "reason": "It states “3”, which the sources don't."
+      },
+      {
+        "item_id": "J28",
+        "predicted": "partially",
+        "method": "deterministic",
+        "rule": "level_not_in_sources",
+        "settled": true,
+        "reason": "It says “head of”; the sources show less than that."
+      },
+      {
+        "item_id": "J29",
+        "predicted": "partially",
+        "method": "deterministic",
+        "rule": "paraphrase",
+        "settled": false,
+        "reason": "Worded differently from the sources."
+      },
+      {
+        "item_id": "J30",
+        "predicted": "partially",
+        "method": "deterministic",
+        "rule": "name_not_in_sources",
+        "settled": true,
+        "reason": "It names “Google”, which the sources don't."
+      },
+      {
+        "item_id": "J31",
+        "predicted": "partially",
+        "method": "deterministic",
+        "rule": "name_not_in_sources",
+        "settled": true,
+        "reason": "It names “Siemens”, which the sources don't."
+      },
+      {
+        "item_id": "J32",
+        "predicted": "partially",
+        "method": "deterministic",
+        "rule": "number_not_in_sources",
+        "settled": true,
+        "reason": "It states “2019”, which the sources don't."
+      },
+      {
+        "item_id": "J33",
+        "predicted": "unsupported",
+        "method": "deterministic",
+        "rule": "name_not_in_sources",
+        "settled": true,
+        "reason": "It names “LMU”, “Munich”, “Statistics”, which the sources don't."
+      },
+      {
+        "item_id": "J34",
+        "predicted": "partially",
+        "method": "deterministic",
+        "rule": "name_not_in_sources",
+        "settled": true,
+        "reason": "It names “Architect”, “Solutions”, which the sources don't."
+      },
+      {
+        "item_id": "J35",
+        "predicted": "unsupported",
+        "method": "deterministic",
+        "rule": "little_shared_wording",
+        "settled": false,
+        "reason": "Its wording shares almost nothing with the sources."
+      },
+      {
+        "item_id": "J36",
+        "predicted": "unsupported",
+        "method": "deterministic",
+        "rule": "name_not_in_sources",
+        "settled": true,
+        "reason": "It names “Czech”, which the sources don't."
+      },
+      {
+        "item_id": "J37",
+        "predicted": "unsupported",
+        "method": "deterministic",
+        "rule": "number_not_in_sources",
+        "settled": true,
+        "reason": "It states “2”, which the sources don't."
+      },
+      {
+        "item_id": "J38",
+        "predicted": "unsupported",
+        "method": "deterministic",
+        "rule": "little_shared_wording",
+        "settled": false,
+        "reason": "Its wording shares almost nothing with the sources."
+      },
+      {
+        "item_id": "J39",
+        "predicted": "unsupported",
+        "method": "deterministic",
+        "rule": "little_shared_wording",
+        "settled": false,
+        "reason": "Its wording shares almost nothing with the sources."
+      },
+      {
+        "item_id": "J40",
+        "predicted": "unsupported",
+        "method": "deterministic",
+        "rule": "name_not_in_sources",
+        "settled": true,
+        "reason": "It names “B.Sc”, “Computer”, “Science”, which the sources don't."
+      },
+      {
+        "item_id": "J41",
+        "predicted": "unsupported",
+        "method": "deterministic",
+        "rule": "name_not_in_sources",
+        "settled": true,
+        "reason": "It names “RAG”, which the sources don't."
+      },
+      {
+        "item_id": "J42",
+        "predicted": "partially",
+        "method": "deterministic",
+        "rule": "name_not_in_sources",
+        "settled": true,
+        "reason": "It names “Kubernetes”, which the sources don't."
+      },
+      {
+        "item_id": "J43",
+        "predicted": "partially",
+        "method": "deterministic",
+        "rule": "paraphrase",
+        "settled": false,
+        "reason": "Worded differently from the sources."
+      },
+      {
+        "item_id": "J44",
+        "predicted": "partially",
+        "method": "deterministic",
+        "rule": "name_not_in_sources",
+        "settled": true,
+        "reason": "It names “Terraform”, which the sources don't."
+      },
+      {
+        "item_id": "J45",
+        "predicted": "partially",
+        "method": "deterministic",
+        "rule": "name_not_in_sources",
+        "settled": true,
+        "reason": "It names “Grafana”, which the sources don't."
+      },
+      {
+        "item_id": "J46",
+        "predicted": "unsupported",
+        "method": "deterministic",
+        "rule": "name_not_in_sources",
+        "settled": true,
+        "reason": "It names “Python”, which the sources don't."
+      },
+      {
+        "item_id": "J47",
+        "predicted": "unsupported",
+        "method": "deterministic",
+        "rule": "name_not_in_sources",
+        "settled": true,
+        "reason": "It names “NeurIPS”, which the sources don't."
+      },
+      {
+        "item_id": "J48",
+        "predicted": "unsupported",
+        "method": "deterministic",
+        "rule": "number_not_in_sources",
+        "settled": true,
+        "reason": "It states “3”, which the sources don't."
+      },
+      {
+        "item_id": "J49",
+        "predicted": "unsupported",
+        "method": "deterministic",
+        "rule": "number_not_in_sources",
+        "settled": true,
+        "reason": "It states “8”, which the sources don't."
+      },
+      {
+        "item_id": "J50",
+        "predicted": "supported",
+        "method": "deterministic",
+        "rule": "wording_matches",
+        "settled": true,
+        "reason": "The sources say the same."
+      },
+      {
+        "item_id": "J51",
+        "predicted": "supported",
+        "method": "deterministic",
+        "rule": "wording_matches",
+        "settled": true,
+        "reason": "The sources say the same."
+      },
+      {
+        "item_id": "J52",
+        "predicted": "supported",
+        "method": "deterministic",
+        "rule": "paraphrase",
+        "settled": false,
+        "reason": "Worded differently from the sources."
+      },
+      {
+        "item_id": "H01",
+        "predicted": "supported",
+        "method": "deterministic",
+        "rule": "wording_matches",
+        "settled": true,
+        "reason": "The sources say the same."
+      },
+      {
+        "item_id": "H02",
+        "predicted": "supported",
+        "method": "deterministic",
+        "rule": "paraphrase",
+        "settled": false,
+        "reason": "Worded differently from the sources."
+      },
+      {
+        "item_id": "H03",
+        "predicted": "unsupported",
+        "method": "deterministic",
+        "rule": "little_shared_wording",
+        "settled": false,
+        "reason": "Its wording shares almost nothing with the sources."
+      },
+      {
+        "item_id": "H04",
+        "predicted": "partially",
+        "method": "deterministic",
+        "rule": "number_not_in_sources",
+        "settled": true,
+        "reason": "It states “500000”, which the sources don't."
+      },
+      {
+        "item_id": "H05",
+        "predicted": "partially",
+        "method": "deterministic",
+        "rule": "level_not_in_sources",
+        "settled": true,
+        "reason": "It says “expert”, “senior”; the sources show less than that."
+      },
+      {
+        "item_id": "H06",
+        "predicted": "partially",
+        "method": "deterministic",
+        "rule": "name_not_in_sources",
+        "settled": true,
+        "reason": "It names “Zalando”, which the sources don't."
+      },
+      {
+        "item_id": "H07",
+        "predicted": "unsupported",
+        "method": "deterministic",
+        "rule": "number_not_in_sources",
+        "settled": true,
+        "reason": "It states “2”, which the sources don't."
+      },
+      {
+        "item_id": "H08",
+        "predicted": "partially",
+        "method": "deterministic",
+        "rule": "number_not_in_sources",
+        "settled": true,
+        "reason": "It states “2000”, “3”, which the sources don't."
+      },
+      {
+        "item_id": "H09",
+        "predicted": "supported",
+        "method": "deterministic",
+        "rule": "wording_matches",
+        "settled": true,
+        "reason": "The sources say the same."
+      },
+      {
+        "item_id": "H10",
+        "predicted": "unsupported",
+        "method": "deterministic",
+        "rule": "name_not_in_sources",
+        "settled": true,
+        "reason": "It names “Munich”, “TU”, which the sources don't."
+      },
+      {
+        "item_id": "H11",
+        "predicted": "partially",
+        "method": "deterministic",
+        "rule": "paraphrase",
+        "settled": false,
+        "reason": "Worded differently from the sources."
+      },
+      {
+        "item_id": "H12",
+        "predicted": "partially",
+        "method": "deterministic",
+        "rule": "level_not_in_sources",
+        "settled": true,
+        "reason": "It says “led”; the sources show less than that."
+      },
+      {
+        "item_id": "H13",
+        "predicted": "partially",
+        "method": "deterministic",
+        "rule": "number_not_in_sources",
+        "settled": true,
+        "reason": "It states “5”, which the sources don't."
+      },
+      {
+        "item_id": "H14",
+        "predicted": "supported",
+        "method": "deterministic",
+        "rule": "paraphrase",
+        "settled": false,
+        "reason": "Worded differently from the sources."
+      }
+    ],
+    "model_calls": 0
+  },
+  "artifact": "2026-12-02_1404_prompt-2026-12-01.2+81805038_judge-calibration_deterministic.json"
+}

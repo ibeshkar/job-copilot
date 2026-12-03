@@ -1,0 +1,74 @@
+{
+  "started_at": "2026-10-29 12:18",
+  "app_model": "openai/gpt-4o-mini",
+  "judge_model": "openai/gpt-4.1-mini",
+  "prompt_version": "2026-10-29.9",
+  "extraction": null,
+  "drafting": null,
+  "chat": null,
+  "consistency": null,
+  "costs": {},
+  "schema": 1,
+  "artifact": "2026-10-29_1218_prompt-2026-10-29.9_extraction+drafting+chat+consistency_transcribed.json",
+  "parts": [
+    "extraction",
+    "drafting",
+    "chat",
+    "consistency"
+  ],
+  "mode": "transcribed",
+  "app_provider": "openai",
+  "judge_provider": "openai",
+  "gateway": "openrouter",
+  "app_temperature": null,
+  "prompt_versions": null,
+  "prompts_used": {},
+  "code_revision": null,
+  "summary": {
+    "extraction": {
+      "postings": 10,
+      "precision": 1.0,
+      "recall": 1.0
+    },
+    "drafting": {
+      "cases": 5,
+      "faithfulness_mean": 0.89,
+      "letters_with_faithfulness_at_least_0_9": 3,
+      "tailoring_mean": 0.84,
+      "removed_claims_leaked": 0
+    },
+    "chat": {
+      "questions": 5,
+      "answer_relevancy_mean": 0.86
+    },
+    "consistency": {
+      "runs_per_job": 3,
+      "scores": {
+        "good_fit": [
+          94,
+          91,
+          91
+        ],
+        "partial_fit": [
+          36,
+          52,
+          45
+        ],
+        "poor_fit": [
+          14,
+          5,
+          14
+        ]
+      },
+      "worst_stdev": 6.5,
+      "worst_stdev_job": "partial_fit",
+      "ranking_held_in_every_run": true
+    }
+  },
+  "configuration_note": {
+    "labelled_on": "2026-12-01",
+    "source": "Summary numbers of the last full run ('run 2', 2026-10-29 12:18), transcribed from the hand-written table in docs/EVALUATION.md section 6 (commit c2af9a4). The raw per-case output of that run was not kept: the extraction-only run at 12:38 replaced evals/results/latest.json before it was committed. These numbers can therefore not be re-checked against raw data.",
+    "prompt_release": "2026-10-29.9, the hand-set PROMPT_VERSION of the time, as the doc states. Per-prompt versions, temperature and code revision were not recorded.",
+    "prompts_changed_since": "Before release 2026-11-02.1 the texts of draft_writer (drafting), copilot_system and the search_jobs tool description (chat) and job_extraction (first step of the fit analysis) changed; release 2026-12-01.1 changed every prompt (trust boundary). So these numbers describe release 2026-10-29.9 only."
+  }
+}

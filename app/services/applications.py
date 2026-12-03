@@ -19,6 +19,7 @@ from typing import Literal
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.types import Command
 
+from app.agent import budget
 from app.agent.application_graph import get_application_graph, thread_config
 from app.agent.interview_graph import interview_thread_id
 from app.agent.nodes.evidence import MAX_REWRITES
@@ -29,17 +30,23 @@ from app.agent.state import (
     CoverLetter,
     DraftReviewDecision,
     Drafts,
+    FactCheckReport,
     FitReport,
     FitReviewDecision,
     JobPosting,
+    LearnedRuleRef,
     Requirement,
+    ReviewAction,
     SalaryEstimate,
     UnsupportedStatement,
+    as_learned_rules,
+    as_review_action,
 )
 from app.config import PROJECT_ROOT, get_settings
 from app.db import repo
 from app.db.models import Draft, Job, JobStatus
 from app.memory.store import get_profile
+from app.prompts.provenance import current_provenance
 from app.services import export
 from app.services.company import forget_research
 from app.services.export import ExportFile, LetterBlock
@@ -47,6 +54,7 @@ from app.services.observability import track_run
 from app.utils.errors import (
     AppError,
     ConfigError,
+    GuardBlockedError,
     InvalidInputError,
     NotFoundError,
     friendly_message,
@@ -81,13 +89,60 @@ PLACEHOLDER_COMPANY = "Analysis not finished"
 # ---------------------------------------------------------------- data for the pages
 
 
+# What the user can do after a failed run without repeating a finished step or a saved output.
+RETRY_ACTIONS = {
+    # `retry_analysis(job_id)` (the 🔁 Retry button): continues from the last saved step.
+    "retry_analysis": (
+        "Use Retry to continue from the last saved step. Finished steps are not run again "
+        "and nothing is saved twice."
+    ),
+    # The review is still open: `submit_fit_review` / `submit_claim_review` / `submit_draft_review`.
+    "resubmit_review": "Your review is still open: submit it again. Nothing was saved twice.",
+    # `interview.retry(job_id)`: continues the interview from the last saved step.
+    "retry_interview": (
+        "Use Retry to continue the interview from the last saved step. Answers already "
+        "scored are kept."
+    ),
+}
+FACT_CHECK_UNAVAILABLE = (
+    "The AI fact check couldn't be completed for this draft, so it is **not fact-checked**. "
+    "Only the basic checks ran (removed claims, numbers, names, banned words). Please read "
+    "it carefully before using it."
+)
+
+
 @dataclass
 class RunResult:
-    """Outcome of starting or resuming a run. `message` is safe to show the user."""
+    """Outcome of starting or resuming a run. `message` is safe to show the user.
+
+    The fields after `message` describe a failure (they keep their defaults when `ok`):
+    which step was running, what is already saved, and which action continues from there.
+    """
 
     ok: bool
     job_id: int | None = None
     message: str = ""
+    code: str = ""  # the error's stable code, e.g. "ai_rate_limited" (AppError.code)
+    retryable: bool = False  # True: the same action can succeed without changing anything
+    failed_step: str = ""  # the step that was running, e.g. "Writing the drafts"
+    preserved: list[str] = field(default_factory=list)  # finished steps that are saved
+    retry_action: str = ""  # a key of RETRY_ACTIONS, or "" if there is nothing to continue
+
+    @property
+    def explanation(self) -> str:
+        """`message` plus where the run stopped, what is saved and what to do next.
+
+        Example: "The AI service is busy, please retry. Stopped while: Writing the drafts.
+        Saved so far: Posting read; 12 requirements extracted. Use Retry to continue …"
+        """
+        parts = [self.message]
+        if self.failed_step:
+            parts.append(f"Stopped while: {self.failed_step}.")
+        if self.preserved and "Saved so far" not in self.message:
+            parts.append(f"Saved so far: {'; '.join(self.preserved)}.")
+        if self.retry_action in RETRY_ACTIONS:
+            parts.append(RETRY_ACTIONS[self.retry_action])
+        return " ".join(part for part in parts if part)
 
 
 @dataclass
@@ -101,7 +156,7 @@ class WorkflowView:
     fit: FitReport | None = None
     warnings: list[str] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
-    review_action: str | None = None
+    review_action: ReviewAction | None = None
     extra_context: str | None = None
     rag_iterations: int = 0
     claims: list[Claim] = field(default_factory=list)
@@ -109,17 +164,48 @@ class WorkflowView:
     drafts: Drafts | None = None
     user_edits: Drafts | None = None
     guard_issues: list[UnsupportedStatement] = field(default_factory=list)
-    learned_rules: list[dict] = field(default_factory=list)  # [{"key", "rule"}] at acceptance
+    learned_rules: list[LearnedRuleRef] = field(default_factory=list)  # learned at acceptance
+    # "unavailable" = the AI fact check of the current draft gave no verdict: needs review.
+    guard_status: Literal["checked", "unavailable"] | None = None
+    # "skipped" = learning from the accepted edits failed (the drafts were saved anyway).
+    learning_status: Literal["ok", "skipped"] | None = None
+    # The runtime judge's result for the current draft: one verdict per statement with the
+    # claims and evidence it was checked against; `status` "needs_review" = not fact-checked.
+    # None for runs saved before it existed (then only `guard_status` is known).
+    fact_check: FactCheckReport | None = None
+    # True: a document search fell back to exact words only; evidence may be incomplete.
+    evidence_degraded: bool = False
 
 
 @dataclass
 class DraftVersion:
-    """One saved version of a job's drafts (a row of the Draft table)."""
+    """One saved version of a job's drafts (a row of the Draft table).
+
+    The fields after `created_at` say what produced it (docs/PROMPTS.md). They are None when
+    unknown: versions saved before provenance was recorded, and the model fields of a
+    user-edited version, which points at the AI draft it derives from (`parent_draft_id`).
+    """
 
     version: int
     drafts: Drafts
     is_user_edited: bool
     created_at: datetime
+    draft_id: int | None = None  # the row id; ratings reference it (Feedback.draft_id)
+    revision_id: str | None = None  # uuid hex, never changes
+    parent_draft_id: int | None = None
+    model: str | None = None  # e.g. "openai/gpt-4o-mini"
+    provider: str | None = None  # e.g. "openai"
+    gateway: str | None = None  # "openrouter" or "offline"
+    prompt_versions: dict[str, str] | None = None  # {"draft_writer": "713a…", …}
+    prompt_release: str | None = None
+    run_id: str | None = None  # LangSmith metadata `app_run_id` of the run that wrote it
+    run_action: str | None = None  # "draft", "redraft", …
+    generated_at: datetime | None = None
+
+    @property
+    def provenance_known(self) -> bool:
+        """True if this version records the model and prompts that produced it."""
+        return self.model is not None and self.prompt_versions is not None
 
 
 @dataclass
@@ -168,6 +254,20 @@ _RUNNING = {
     "learn_from_edits": "Learning from your edits…",
     "save_to_tracker": "Saving to your board…",
 }
+# Fixed labels of finished steps, for "what is already saved" after a stop. They hold no text
+# from the posting or the user, so they are safe to show anywhere.
+_STEP_DONE = {
+    "input_guard": "Input checked",
+    "ingest_job": "Posting read",
+    "extract_requirements": "Requirements extracted",
+    "retrieve_evidence": "Your documents searched",
+    "assess_fit": "Fit scored",
+    "plan_claims": "Claims planned",
+    "remember_confirmed_facts": "Confirmed facts saved",
+    "draft_materials": "Drafts written",
+    "output_guard": "Drafts checked and saved",
+    "save_to_tracker": "Saved to your board",
+}
 FIT_ANALYSIS_STEPS = 5  # input check, read posting, requirements, search documents, score
 RECHECK_STEPS = 2  # search documents, score
 
@@ -210,16 +310,26 @@ def _progress_message(node: str, update: dict | None, retries: int = 0) -> str |
     if node == "plan_claims":
         claims = update.get("claims", [])
         backed = sum(1 for c in claims if c.supported)
-        return f"Planned {len(claims)} claims about you ({backed} backed by your documents)"
+        unchecked = sum(1 for c in claims if c.support and c.support.verdict == "not_checked")
+        note = f"; {unchecked} could not be fact-checked, please review" if unchecked else ""
+        return f"Planned {len(claims)} claims about you ({backed} backed by your documents{note})"
     if node == "remember_confirmed_facts" and update.get("new_facts"):
         return f"Remembered {len(update['new_facts'])} fact(s) you confirmed"
     if node == "draft_materials":
         return "Wrote the drafts"
     if node == "output_guard":
         issues = update.get("guard_issues", [])
+        if update.get("guard_status") == "unavailable":
+            # Never reported as "passed": the AI check gave no verdict for this draft.
+            return (
+                "Fact check: the AI check wasn't available, so please review the draft "
+                f"yourself (the basic checks found {len(issues)} issue(s))"
+            )
         if not issues:
             return "Fact check: passed, every statement is backed by an approved claim"
         return f"Fact check: found {len(issues)} unsupported statement(s)"
+    if node == "learn_from_edits" and update.get("learning_status") == "skipped":
+        return "Learning from your edits was skipped (an AI problem); your drafts are saved"
     if node == "learn_from_edits" and update.get("learned_rules"):
         return f"Learned {len(update['learned_rules'])} style rule(s) from your edits"
     if node == "save_to_tracker":
@@ -227,19 +337,38 @@ def _progress_message(node: str, update: dict | None, retries: int = 0) -> str |
     return None
 
 
+@dataclass
+class _RunTrace:
+    """What a run was doing, so a failure can say which step was running."""
+
+    running: str | None = None  # the node that started last and has not finished
+
+
 def _stream(
-    payload: object, config: dict, on_progress: ProgressFn | None, action: str, job_id: int
+    payload: object,
+    config: dict,
+    on_progress: ProgressFn | None,
+    action: str,
+    job_id: int,
+    trace: _RunTrace | None = None,
 ) -> None:
     """Run the graph until it pauses or ends, reporting each step as it starts and finishes.
 
-    `action` names the run for cost tracking and LangSmith (e.g. "analyse_fit", "draft").
+    `action` names the run for cost tracking and LangSmith (e.g. "analyse_fit", "draft") and
+    selects its budget (app/agent/budget.py): model calls, tokens, cost, time, repairs,
+    fact-check requests and automatic rewrites of this one user action are limited. When a
+    limit is reached the run stops with `BudgetExceededError` before the next model request;
+    every finished step is in the checkpoint, so `retry_analysis` continues from there.
     """
+    trace = trace or _RunTrace()
     retries = 0  # search rewrites so far, shown on the "Searched your documents" line
-    with track_run(action, job_id=job_id):
+    with track_run(action, job_id=job_id), budget.workflow_budget(action) as running:
         for mode, chunk in get_graph().stream(payload, config, stream_mode=["tasks", "updates"]):
             if mode == "tasks":
                 # A task event with "input" is a step starting (the finish event has "result").
                 starting = "input" in chunk
+                if starting:
+                    trace.running = chunk["name"]
                 message = starting and _running_message(chunk["name"], chunk["input"] or {})
                 if message and on_progress:
                     on_progress(message)
@@ -247,6 +376,9 @@ def _stream(
             for node, values in chunk.items():
                 if node == "__interrupt__":
                     continue
+                if trace.running == node:
+                    trace.running = None
+                running.note_preserved(_STEP_DONE.get(node, ""))
                 if node == "rewrite_queries":
                     retries = (values or {}).get("rag_iterations", retries)
                 message = _progress_message(node, values, retries)
@@ -254,8 +386,76 @@ def _stream(
                     on_progress(message)
 
 
+def _step_label(node: str | None) -> str:
+    """A step's name for the user, e.g. "draft_materials" → "Writing the drafts"."""
+    if not node:
+        return ""
+    return _RUNNING.get(node, node.replace("_", " ").capitalize()).rstrip("…")
+
+
+def preserved_steps(values: dict) -> list[str]:
+    """The finished work a saved state holds, as short labels (counts only, no posting text).
+
+    Example: ["Posting read", "12 requirements extracted", "Fit scored (72/100)"].
+    """
+    done: list[str] = []
+    if values.get("job") is not None:
+        done.append("Posting read")
+    if values.get("requirements"):
+        done.append(f"{len(values['requirements'])} requirements extracted")
+    if values.get("evidence"):
+        done.append("Your documents searched")
+    if values.get("fit") is not None:
+        done.append(f"Fit scored ({values['fit'].score}/100)")
+    if as_review_action(values.get("review_action")) is not None:
+        done.append("Your fit decision")
+    claims = values.get("claims") or []
+    if claims:
+        done.append(f"{len(claims)} claims planned")
+    if any(getattr(c, "user_decision", "pending") != "pending" for c in claims):
+        done.append("Your claim decisions")
+    if values.get("drafts") is not None:
+        done.append("Drafts written")
+    if values.get("user_edits") is not None:
+        done.append("Your accepted drafts")
+    return done
+
+
+def _failure(exc: BaseException, job_id: int | None, trace: _RunTrace | None = None) -> RunResult:
+    """The result of a run that stopped with `exc`: the friendly message, the error's code,
+    the step that was running, what the checkpoint already holds and how to continue.
+
+    The retry action is read from the saved state, not guessed: a review that is still (or
+    again) waiting is submitted again; a run that stopped between steps is continued with
+    `retry_analysis`, which starts at the step that failed. Neither repeats a finished step.
+    """
+    result = RunResult(
+        ok=False,
+        job_id=job_id,
+        message=friendly_message(exc),
+        code=exc.code if isinstance(exc, AppError) else "internal_error",
+        # An unknown crash may be a passing problem; a typed error says so itself.
+        retryable=exc.retryable if isinstance(exc, AppError) else True,
+        failed_step=_step_label(trace.running if trace else None),
+    )
+    if job_id is None:
+        return result
+    try:
+        state = get_graph().get_state(job_config(job_id))
+        stage = get_workflow_view(job_id).stage
+    except Exception:  # reporting a failure must not hide it behind a second one
+        log_exception(logger, "Could not read the saved state after a failure", job_id=job_id)
+        return result
+    result.preserved = preserved_steps(state.values or {})
+    if stage in REVIEW_STAGES:
+        result.retry_action = "resubmit_review"
+    elif stage in ("interrupted", "not_started"):
+        result.retry_action = "retry_analysis"
+    return result
+
+
 def _require_llm_key() -> None:
-    if not get_settings().has_llm_key:
+    if not get_settings().ai_available:
         raise ConfigError("OPENROUTER_API_KEY is not set")
 
 
@@ -298,7 +498,9 @@ def get_workflow_view(job_id: int) -> WorkflowView:
         fit=values.get("fit"),
         warnings=values.get("warnings", []),
         errors=values.get("errors", []),
-        review_action=values.get("review_action"),
+        # Read through the tolerant readers: checkpoints written before these fields were
+        # typed hold plain strings and dicts.
+        review_action=as_review_action(values.get("review_action")),
         extra_context=values.get("extra_context"),
         rag_iterations=values.get("rag_iterations", 0),
         claims=values.get("claims", []),
@@ -306,7 +508,11 @@ def get_workflow_view(job_id: int) -> WorkflowView:
         drafts=values.get("drafts"),
         user_edits=values.get("user_edits"),
         guard_issues=values.get("guard_issues", []),
-        learned_rules=values.get("learned_rules", []),
+        learned_rules=as_learned_rules(values.get("learned_rules")),
+        guard_status=values.get("guard_status"),
+        learning_status=values.get("learning_status"),
+        fact_check=values.get("fact_check"),
+        evidence_degraded=bool(values.get("evidence_degraded", False)),
     )
 
 
@@ -358,11 +564,11 @@ def add_job(raw_input: str, on_progress: ProgressFn | None = None) -> RunResult:
     # when they're downloaded (app/guards/url_guard.py).
     job_input, errors = check_input(JobInput, {"raw_input": raw_input})
     if job_input is None:
-        return RunResult(ok=False, message=errors["raw_input"])
+        return RunResult(ok=False, message=errors["raw_input"], code=InvalidInputError.code)
     try:
         _require_llm_key()
     except ConfigError as exc:
-        return RunResult(ok=False, message=exc.user_message)
+        return RunResult(ok=False, message=exc.user_message, code=exc.code)
 
     raw = job_input.raw_input
     is_url = job_input.is_url
@@ -375,6 +581,7 @@ def add_job(raw_input: str, on_progress: ProgressFn | None = None) -> RunResult:
             raw_text="" if is_url else raw,
         )
 
+    trace = _RunTrace()
     try:
         _stream(
             {"raw_input": raw, "job_id": job.id},
@@ -382,21 +589,34 @@ def add_job(raw_input: str, on_progress: ProgressFn | None = None) -> RunResult:
             on_progress,
             "analyse_fit",
             job.id,
+            trace,
         )
     except Exception as exc:
         log_exception(logger, "Analysis failed", job_id=job.id, thread_id=job.thread_id)
-        return RunResult(ok=False, job_id=job.id, message=friendly_message(exc))
+        return _failure(exc, job.id, trace)
 
     view = get_workflow_view(job.id)
     if view.errors:
         delete_job(job.id)
-        return RunResult(ok=False, message=view.errors[0])
+        return RunResult(ok=False, message=view.errors[0], code=GuardBlockedError.code)
     _sync_job(job.id)
     return RunResult(ok=True, job_id=job.id)
 
 
 def retry_analysis(job_id: int, on_progress: ProgressFn | None = None) -> RunResult:
-    """Continue a run that broke mid-way, from the last saved step (or from the start)."""
+    """Continue a run that broke mid-way, from the last saved step (or from the start).
+
+    Finished steps are in the checkpoint and are not run again. The step that failed runs
+    again; the steps that write something (facts, draft versions, the board card) check
+    what is already saved, so nothing is stored twice (app/agent/nodes/).
+
+    A run with no saved step starts again from the card. A card the user added by pasting
+    a link is read from that link again. A card that came from a discovered listing
+    (`listing_id` set) is analysed from its stored text only: its link was written by a job
+    portal, the user never typed it, so it is never downloaded (same rule as
+    `start_analysis`).
+    """
+    trace = _RunTrace()
     try:
         _require_llm_key()
         config = job_config(job_id)
@@ -405,12 +625,75 @@ def retry_analysis(job_id: int, on_progress: ProgressFn | None = None) -> RunRes
         else:
             with repo.session_scope() as session:
                 row = repo.get_job(session, job_id)
-            payload = {"raw_input": row.url or row.raw_text, "job_id": job_id}
-        _stream(payload, config, on_progress, "retry", job_id)
+            # Only a link the user typed may be downloaded; a listing's link is the portal's.
+            typed_link = row.url if row.listing_id is None else None
+            raw = typed_link or row.raw_text.strip()
+            if not raw:
+                return RunResult(
+                    ok=False, job_id=job_id, message=NO_POSTING_MESSAGE, code=InvalidInputError.code
+                )
+            payload = {"raw_input": raw, "job_id": job_id}
+        _stream(payload, config, on_progress, "retry", job_id, trace)
     except Exception as exc:
         log_exception(logger, "Retry failed", job_id=job_id)
-        return RunResult(ok=False, job_id=job_id, message=friendly_message(exc))
+        return _failure(exc, job_id, trace)
     _sync_job(job_id)
+    return RunResult(ok=True, job_id=job_id)
+
+
+NO_POSTING_MESSAGE = (
+    "This job has no posting text yet. Please paste the job posting (title, tasks and "
+    "requirements)."
+)
+
+
+def start_analysis(
+    job_id: int, on_progress: ProgressFn | None = None, *, restart: bool = False
+) -> RunResult:
+    """Run the fit analysis for a card that already exists, until it pauses at the fit review.
+
+    The web API creates the card first and starts the analysis as a background run
+    (`add_job` does both in one call for the Streamlit dialog). What differs from `add_job`
+    and `retry_analysis`:
+
+    - The posting text on the card is analysed as it is, without any download. The card's
+      link is downloaded only when the card has no text and the user typed the link
+      themselves: a link that came with a discovered listing (`listing_id`) is never fetched.
+    - A rejected input (not a job posting, setup missing) keeps the card. The result is
+      `ok=False` and the stage is "failed"; `restart=True` forgets that attempt and starts
+      again from the first step.
+    - A run that already has saved steps is continued from the last one, like `retry_analysis`.
+    """
+    trace = _RunTrace()
+    try:
+        _require_llm_key()
+        with repo.session_scope() as session:
+            row = repo.get_job(session, job_id)
+        graph = get_graph()
+        config = thread_config(row.thread_id)
+        if restart and graph.checkpointer is not None:
+            graph.checkpointer.delete_thread(row.thread_id)
+        if graph.get_state(config).values:
+            payload: object = None  # continue from the last checkpoint
+            action = "retry"
+        else:
+            typed_link = row.url if row.listing_id is None else None
+            raw = row.raw_text.strip() or typed_link or ""
+            if not raw:
+                return RunResult(
+                    ok=False, job_id=job_id, message=NO_POSTING_MESSAGE, code=InvalidInputError.code
+                )
+            payload = {"raw_input": raw, "job_id": job_id}
+            action = "analyse_fit"
+        _stream(payload, config, on_progress, action, job_id, trace)
+    except Exception as exc:
+        log_exception(logger, "Analysis failed", job_id=job_id)
+        return _failure(exc, job_id, trace)
+    view = _sync_job(job_id)
+    if view.errors:
+        return RunResult(
+            ok=False, job_id=job_id, message=view.errors[0], code=GuardBlockedError.code
+        )
     return RunResult(ok=True, job_id=job_id)
 
 
@@ -426,19 +709,23 @@ def _resume(
     `make_payload` builds and validates the answer; a validation error becomes a failed result.
     `action` names the run for cost tracking, e.g. "draft".
     """
+    trace = _RunTrace()
     try:
         _require_llm_key()
         payload = make_payload()
         if get_workflow_view(job_id).stage != stage:
             return RunResult(
-                ok=False, job_id=job_id, message="This job isn't waiting for this review anymore."
+                ok=False,
+                job_id=job_id,
+                message="This job isn't waiting for this review anymore.",
+                code="review_not_waiting",
             )
-        _stream(Command(resume=payload), job_config(job_id), on_progress, action, job_id)
+        _stream(Command(resume=payload), job_config(job_id), on_progress, action, job_id, trace)
     except AppError as exc:
-        return RunResult(ok=False, job_id=job_id, message=exc.user_message)
+        return _failure(exc, job_id, trace)
     except Exception as exc:
         log_exception(logger, "Resume failed", job_id=job_id, stage=stage)
-        return RunResult(ok=False, job_id=job_id, message=friendly_message(exc))
+        return _failure(exc, job_id, trace)
     _sync_job(job_id)
     return RunResult(ok=True, job_id=job_id)
 
@@ -557,14 +844,30 @@ def validate_drafts(drafts: Drafts) -> Drafts:
 
 
 def save_draft_version(job_id: int, drafts: Drafts, is_user_edited: bool = False) -> None:
-    """Save drafts as the job's next version in the Draft table."""
+    """Save drafts as the job's next version in the Draft table, with its provenance.
+
+    An AI draft records the running action's model, provider, prompt versions and run id
+    (`track_run` collects them; unknown outside a run). A user-edited version records none of
+    that: it wasn't generated. It points at the AI draft it derives from instead. A draft
+    with one regenerated section ("redraft") points at the version it was regenerated from,
+    because its other section was carried over from there.
+    """
+    provenance = None if is_user_edited else current_provenance()
     with repo.session_scope() as session:
+        parent = None
+        if is_user_edited:
+            parent = repo.ai_source_draft_id(session, job_id)
+        elif provenance is not None and provenance.action == "redraft":
+            previous = repo.latest_draft(session, job_id)
+            parent = previous.id if previous else None
         repo.add_draft(
             session,
             job_id,
             drafts.cv_bullets,
             drafts.cover_letter.model_dump_json(),
             is_user_edited=is_user_edited,
+            provenance=provenance,
+            parent_draft_id=parent,
         )
 
 
@@ -578,6 +881,17 @@ def _version(row: Draft) -> DraftVersion:
         ),
         is_user_edited=row.is_user_edited,
         created_at=row.created_at,
+        draft_id=row.id,
+        revision_id=row.revision_id,
+        parent_draft_id=row.parent_draft_id,
+        model=row.model,
+        provider=row.provider,
+        gateway=row.gateway,
+        prompt_versions=json.loads(row.prompt_versions_json) if row.prompt_versions_json else None,
+        prompt_release=row.prompt_release,
+        run_id=row.run_id,
+        run_action=row.run_action,
+        generated_at=row.generated_at,
     )
 
 
@@ -611,10 +925,23 @@ def save_edited_drafts(job_id: int, drafts: Drafts) -> bool:
     return True
 
 
-def rate_drafts(job_id: int, target: str, rating: int, comment: str = "") -> None:
-    """Save a 👍 (+1) / 👎 (-1) rating for the "letter" or the "bullets"."""
+def rate_drafts(
+    job_id: int, target: str, rating: int, comment: str = "", draft_id: int | None = None
+) -> None:
+    """Save a 👍 (+1) / 👎 (-1) rating for the "letter" or the "bullets".
+
+    The rating is linked to the exact draft revision it is about: `draft_id` if given (a
+    `DraftVersion.draft_id` of this job), otherwise the job's newest saved version at this
+    moment. Through that revision the rating is traceable to model, prompts and run.
+
+    Raises:
+        NotFoundError: `draft_id` isn't a draft of this job.
+    """
     with repo.session_scope() as session:
-        repo.add_feedback(session, target, rating, comment, job_id=job_id)
+        if draft_id is None:
+            newest = repo.latest_draft(session, job_id)
+            draft_id = newest.id if newest else None
+        repo.add_feedback(session, target, rating, comment, job_id=job_id, draft_id=draft_id)
 
 
 def _complete_letter(job_id: int, letter: CoverLetter) -> CoverLetter:
@@ -690,9 +1017,13 @@ def get_job_summary(job_id: int) -> JobCard | None:
 
 
 def change_status(job_id: int, status: str) -> None:
-    """Move a job to another board column."""
-    with repo.session_scope() as session:
-        repo.update_job(session, job_id, status=status)
+    """Move a job to another board column (a manual move: it always applies and is recorded)."""
+    from app.services import board
+
+    try:
+        board.transition(job_id, status, source="manual", reason="Moved by you")
+    except InvalidInputError as exc:
+        raise ValueError(exc.user_message) from exc  # the pre-accounts contract of this call
 
 
 def rename_job(job_id: int, title: str, company: str) -> bool:

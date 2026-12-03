@@ -10,6 +10,7 @@ from functools import lru_cache
 
 from langchain_core.language_models import BaseChatModel
 
+from app.agent.budget import workflow_budget
 from app.agent.llm import get_llm, invoke_structured
 from app.agent.prompts import help_bot_messages
 from app.agent.state import HelpAnswer
@@ -17,7 +18,7 @@ from app.config import PROJECT_ROOT, get_settings
 from app.guards.input_guard import check_chat_message
 from app.memory.store import get_preferences
 from app.services.observability import track_run
-from app.utils.errors import AppError, friendly_message
+from app.utils.errors import AppError, ConfigError, friendly_message
 from app.utils.logging import get_logger, log_exception
 
 logger = get_logger(__name__)
@@ -42,8 +43,22 @@ class HelpReply:
 
 @lru_cache
 def load_guide() -> str:
-    """The user guide's text (read once per process)."""
-    return GUIDE_PATH.read_text(encoding="utf-8")
+    """The user guide's text (read once per process).
+
+    Raises:
+        ConfigError: the guide is not part of this installation (e.g. a container image
+            built without it), so the help bot has nothing to answer from.
+    """
+    try:
+        return GUIDE_PATH.read_text(encoding="utf-8")
+    except FileNotFoundError as exc:
+        raise ConfigError(
+            f"User guide not found at {GUIDE_PATH}",
+            user_message=(
+                "The help bot isn't available on this server: its user guide is missing. "
+                "The questions and answers on this page still apply."
+            ),
+        ) from exc
 
 
 def guide_headings() -> set[str]:
@@ -65,12 +80,12 @@ def ask(
     check = check_chat_message(question)
     if not check.allowed:
         return HelpReply(False, check.reason, [])
-    if llm is None and not get_settings().has_llm_key:
+    if llm is None and not get_settings().ai_available:
         return HelpReply(False, NO_KEY_MESSAGE, [])
 
     earlier = "\n".join(f"Q: {q}\nA: {a}" for q, a in (history or [])[-HISTORY_TURNS:])
     try:
-        with track_run("help_bot"):
+        with track_run("help_bot"), workflow_budget("help_bot"):
             reply = invoke_structured(
                 llm or get_llm(),
                 HelpAnswer,

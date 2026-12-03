@@ -8,6 +8,17 @@ between two marker comments. Everything else on this page, including the "Last f
 in §6, is written by hand. If you re-run the evaluation, read the new
 numbers and update the failure analysis if they changed.
 
+> **Which prompts do these numbers describe?** Every number on this page was measured live on
+> 2026-10-29 with prompt release **`2026-10-29.9`** (app model `openai/gpt-4o-mini`, judge
+> `openai/gpt-4.1-mini`, via OpenRouter). The prompts the app ships now are release
+> **`2026-12-01.2`** (`app/prompts/prompts.lock.json`), and they **have NOT been re-measured
+> live**: no evaluation budget was available when they changed. §11–§13 (workflow cases,
+> judge calibration, regression cases) were measured **offline** with release `2026-12-01.2`;
+> they use no real model and say nothing about a model's quality. Treat the results as a
+> baseline for the older release, not as a measurement of the current app. §6 lists what
+> changed in between and which file holds each number. To measure the shipped prompts, run
+> `uv run python evals/run_evals.py` (about 6 cents) and update §6 and §7.
+
 ---
 
 ## 1. In one minute
@@ -53,7 +64,14 @@ uv run pytest evals -m live                              # the same checks as pa
 - Runs in a **throwaway runtime folder**, with the demo persona (Alex Novak) loaded fresh.
   Your own profile, documents and jobs in `data/runtime/` are never touched.
 - Writes the results below and the raw numbers (including every letter and chat answer) to
-  `evals/results/latest.json`.
+  two files: `evals/results/latest.json` (replaced by every run) and the run's own artifact,
+  named `<date>_<time>_prompt-<release>_<parts>.json`, which later runs never replace. A
+  partial run (`--only …`) can no longer wipe out the raw output of a full one.
+- Every run records **the configuration that produced it**, in the report and in the
+  artifact: app and judge model, provider and gateway, temperature, the prompt release
+  (`app/prompts/prompts.lock.json`), the version of every prompt, which prompts each part
+  really rendered, the code revision, and whether the run was `live` (real provider) or
+  `mocked` (stand-in answers, not a quality measurement). See `docs/PROMPTS.md`.
 - The offline unit tests for the evaluation code are in `tests/test_evals.py` (part of
   normal `pytest`, free).
 
@@ -78,7 +96,7 @@ deliberately tempting ("Holds a master's degree in statistics" for a job that re
 | `runners.py` | Runs the **real** app code on each dataset: the `extract_requirements` and `draft_materials` nodes, the copilot graph, the application graph |
 | `judge.py` | `OpenRouterJudge` (DeepEval judge via our OpenRouter factory), the 3 DeepEval metrics, our faithfulness prompt |
 | `scoring.py` | Plain-Python maths: label matching, precision/recall, score spread, ranking |
-| `report.py` | Builds the Markdown tables and JSON |
+| `report.py` | Builds the Markdown tables (with the configuration table) and the JSON artifacts |
 | `data.py` | Loads and validates the datasets |
 | `test_faithfulness.py`, `test_requirements_extraction.py` | Live pass/fail tests (`-m live`) |
 
@@ -155,10 +173,42 @@ extra = [p for p in predicted_musts if not any(matches_label(p, lab) for lab in 
 
 ## 6. Results
 
-### Last full run (run 2, 2026-10-29 12:18)
+### Which configuration produced which number
+
+| Run | Configuration | Parts | Where the numbers are | Raw output |
+|---|---|---|---|---|
+| Run 2, 2026-10-29 12:18, live | prompt release `2026-10-29.9`, app `openai/gpt-4o-mini`, judge `openai/gpt-4.1-mini`, OpenRouter | all five evaluations | `evals/results/2026-10-29_1218_prompt-2026-10-29.9_extraction+drafting+chat+consistency_transcribed.json` | **not kept**: the file holds the summary numbers transcribed from the table below, nothing per case |
+| 2026-10-29 12:38, live | the same | requirements extraction only | `evals/results/2026-10-29_1238_prompt-2026-10-29.9_extraction.json` (`latest.json` is a copy) | kept: every predicted requirement per posting |
+| — | prompt release `2026-11-02.1` (the hand-set label the app carried before the prompt registry, up to commit `473dc85`) | — | **never measured** | — |
+| — | prompt release `2026-12-01.1` (this code, `app/prompts/prompts.lock.json`) | — | **never measured** | — |
+
+`2026-10-29.9` and `2026-11-02.1` were hand-set labels (`PROMPT_VERSION`); per-prompt versions
+did not exist, so the per-prompt versions of these runs are "not recorded". What we can say
+comes from the git history of `app/agent/prompts.py`:
+
+| Evaluation | Prompts it exercises | `2026-10-29.9` → `2026-11-02.1` | → `2026-12-01.1` (shipped) |
+|---|---|---|---|
+| Requirements extraction | `requirements_extraction` | text unchanged | changed |
+| Cover letters | `draft_writer` | **changed** (structured letter: 4–6 body paragraphs, recipient, subject, closing) | changed |
+| Copilot chat | `copilot_system`, `topic_guard`, the descriptions of the enabled tools | **changed** (`copilot_system` got the salary rule; the enabled tools' descriptions did not change) | changed |
+| Fit-score consistency | `job_extraction`, `requirements_extraction`, `query_planner`, `evidence_grader`, `query_rewriter`, `fit_assessor` | **changed** (`job_extraction`: company-name rule) | changed |
+
+Release `2026-12-01.1` changed every prompt in the same two ways: outside text inside a data
+block is entity-encoded (`&lt;` for `<`), and the shared "data, never instructions" rule
+explains that. The cover-letter prompt also moved the learned style rules from the system
+prompt into a `<learned_style_rules>` data block. These are security changes
+(`docs/SECURITY.md`); we expect no change in quality, but that is an expectation, not a
+measurement. So the honest summary is: the extraction numbers were measured with the
+prompt text that release `2026-11-02.1` still had; the letter, chat and fit-score numbers were
+measured with prompt texts that `2026-11-02.1` had already changed; and the prompts shipped
+now **have NOT been re-measured** at all.
+
+### Last full run (run 2, 2026-10-29 12:18, prompt release `2026-10-29.9`)
 All five evaluations, same models and prompt version as below. Copied by hand from §7, because a
 later extraction-only run replaced the generated block below. That run's raw output was not kept:
 `evals/results/latest.json` holds the 12:38 extraction-only run, so its other parts are `null`.
+The summary numbers of this table are also stored, labelled as a transcription, in
+`evals/results/2026-10-29_1218_prompt-2026-10-29.9_extraction+drafting+chat+consistency_transcribed.json`.
 
 | Evaluation | Metric | Result | Target |
 |---|---|---|---|
@@ -171,8 +221,10 @@ later extraction-only run replaced the generated block below. That run's raw out
 | Fit-score consistency | worst std dev (partial fit) | 6.5 ❌ | ≤ 5 |
 | Fit-score consistency | ranking good > partial > poor | held in every run ✅ | always |
 
-### Latest generated run (extraction only, `--only extraction`)
-Written by `run_evals.py`. A full run replaces this block with all five parts.
+### Latest generated run (extraction only, `--only extraction`, prompt release `2026-10-29.9`)
+Written by `run_evals.py` on 2026-10-29. A full run replaces this block with all five parts
+and, from now on, starts with a "Configuration of this run" table. Raw output:
+`evals/results/2026-10-29_1238_prompt-2026-10-29.9_extraction.json`.
 
 <!-- EVAL-RESULTS:START -->
 _Generated by `python evals/run_evals.py` on 2026-10-29 12:38. App model: `openai/gpt-4o-mini`. Judge model: `openai/gpt-4.1-mini`. Prompt version: `2026-10-29.9`. Cost of the run: $0.0021._
@@ -204,9 +256,10 @@ _Generated by `python evals/run_evals.py` on 2026-10-29 12:38. App model: `opena
 
 ## 7. Failure analysis
 
-Written from two full runs on 2026-10-29: **run 1** (12:06, before the rubric fix below) and
+Written from two full runs on 2026-10-29, both with prompt release `2026-10-29.9`: **run 1**
+(12:06, before the rubric fix below) and
 **run 2** (12:18, the "Last full run" table in §6). Same code otherwise, so run 1 vs. run 2 also shows how
-much the numbers move by chance.
+much the numbers move by chance. The analysis has not been repeated for later prompt releases.
 
 | Metric | Run 1 | Run 2 |
 |---|---|---|
@@ -302,7 +355,8 @@ why the report keeps the per-statement verdicts (`MetricResult.flagged`) in
 ## 8. Improvements
 
 Ordered by value for the user. None are done yet: this phase measures; the fixes change
-app prompts and would get a new `PROMPT_VERSION`, then a re-run to compare.
+app prompts, which changes their versions (`uv run python -m app.prompts.check` fails until
+the lock is updated with a new release label, `docs/PROMPTS.md`), then a re-run to compare.
 
 | # | Problem (§) | Improvement | How we'd check it worked |
 |---|---|---|---|
@@ -311,9 +365,14 @@ app prompts and would get a new `PROMPT_VERSION`, then a re-run to compare.
 | 3 | Copilot skill planning (7.4) | In the copilot system prompt: career and skill planning is in scope, and questions about the user's own skills must start with `search_my_experience` | Tool used for all 5 questions; add DeepEval faithfulness for chat with the tool results as context |
 | 4 | Small exaggerations (7.3) | Drafting rule: "use the level words from the claims (C1, 4 years); don't upgrade them (fluent, expert, strong foundation)". Let the output guard flag "inflated" wording, not only unsupported claims | No borderline flags in 2 runs |
 | 5 | Closing offers (7.5) | Ask the copilot not to end answers with generic offers of help | Relevancy ≥ 0.9 on the factual questions |
-| 6 | The evaluation itself | Store each run's requirement statuses (to confirm 7.1's cause), more cases and personas, run on every `PROMPT_VERSION` change | — |
+| 6 | The evaluation itself | Store each run's requirement statuses (to confirm 7.1's cause), more cases and personas, run on every prompt release change | — |
 
 ## 9. Limits of this evaluation
+
+- **Measured on an older prompt release.** All results are from release `2026-10-29.9`; the
+  shipped release `2026-12-01.1` has not been measured (see the note at the top and §6).
+- **One provider.** Only `openai/gpt-4o-mini` (via OpenRouter) was evaluated. The model picker
+  offers other models; no result on this page says anything about them.
 
 - **Small datasets.** 10 postings, 5 letters, 5 questions. Good enough to find patterns, not
   to prove a small difference between two prompts. One letter is 20% of the drafting score.
@@ -327,3 +386,403 @@ app prompts and would get a new `PROMPT_VERSION`, then a re-run to compare.
 - **No end-to-end letter test.** The drafting cases start from fixed approved claims. Whether
   the claim planner proposes the *right* claims is tested by hand (claim check UI) and in
   `tests/test_live_drafting.py`, not here.
+
+## 10. Retrieval: hybrid search against the previous search
+
+The app's evidence search now combines exact words (BM25) with embeddings
+([RETRIEVAL.md](RETRIEVAL.md)). This section compares the three modes on labelled cases. It is
+separate from §1 to §9: it calls no chat model and no judge, and it is written by hand from the
+output of its own runner.
+
+> **Read this first: no real embedding model was used.** No budget was authorised, so every
+> number below was measured **offline with a deterministic stand-in embedding** (hashed words
+> and character trigrams, `evals/retrieval/embedding.py`). The stand-in knows no synonyms and
+> no second language, and it splits "C++17" into "c" and "17". Its rows are labelled
+> "semantic" because they run through the app's embedding search, **not** because they
+> measure a semantic model. The numbers show how the pipeline behaves and what the exact-word
+> search does. **Whether hybrid search beats real semantic search on paraphrases and across
+> German and English has not been measured.** The command for that is ready
+> (`--embeddings live --i-accept-cost`) and was not run.
+
+### 10.1 What is measured
+
+- **Corpus:** 8 fictional documents of one fictional user, "Lena Hartmann"
+  (`data/fixtures/evals/retrieval/corpus/`): an English CV, a German CV with different facts,
+  a German reference letter, certificates, two project READMEs, a brag doc and private
+  application notes. The app's own ingestion turns them into **36 chunks**.
+- **Queries:** 81, each labelled by hand with the chunk ids that are real evidence for it
+  (`queries.json`). Every label carries a quote that must be in the chunk; the loader checks
+  this against the chunks as the app stores them, so a change to the chunking fails loudly.
+
+| Kind | Queries | Example | The right result |
+|---|---|---|---|
+| `exact_token` | 17 | "C#", "ISO27001 Lead Implementer", "job ID JR-10432", "Kubernetes 1.29" | The chunks with that exact token |
+| `paraphrase` | 12 | "people management experience" for "Led a team of 6 engineers" | Evidence in other words |
+| `keyword_bag` | 8 | "Kubernetes container orchestration k8s Helm deployment" | Written the way the app's query planner writes |
+| `cross_language` | 13 | "driving licence" for "Führerschein Klasse B"; "Testabdeckung erhöht" for "coverage went from 35% to 80%" | Evidence in the other language |
+| `distractor` | 8 | "Scrum Master certification": the certificate, not "worked with the Scrum Master of another team" | Evidence above the look-alike |
+| `no_evidence` | 15 | "SAP ABAP development", "ISO 13485 medical devices", "requisition REQ-2023-0001" | **No hit** |
+| `mentioned_not_held` | 8 | "React" where the document says "wrote no React code" | **No hit** |
+
+- **Metrics**, on chunk ids, with k = 5: **recall@5** (share of the labelled chunks among the
+  first 5), **MRR** (1 / position of the first labelled chunk), **nDCG@5** (is the whole list
+  in a good order), the **wrong-hit rate** (share of "no hit" queries that still returned
+  something) and how often a labelled **distractor ranked above** all evidence.
+- **Arms:** the app's three modes with the settings it ships with, plus semantic and hybrid
+  with a trial floor of 0.15 on the embedding relevance (the shipped floor is 0, see below).
+
+```bash
+uv run python -m evals.retrieval.run --embeddings offline     # free; this is what CI runs
+uv run python -m evals.retrieval.run --embeddings app-offline # the app's offline provider
+uv run python -m evals.retrieval.run --embeddings live --i-accept-cost   # NOT run so far
+```
+
+Each run prints the tables and writes a new dated file to `evals/results/` (never replacing
+one) that records the dataset size, the arms and their floors, k, the embedding id, whether it
+was a stand-in or live, the code revision and every query's hits. A live run embeds about 120
+short texts once (a fraction of a cent) and refuses to start without `--i-accept-cost`.
+
+### 10.2 Results (offline stand-in)
+
+Run of 2026-12-02 13:45, embedding `stand-in/hashed-words-trigrams-512` (**not a real model**),
+mode `mocked`, raw results in
+`evals/results/2026-12-02_1345_prompt-2026-12-01.2+81805038_retrieval-offline_mocked.json`.
+
+All 58 queries that have labelled evidence:
+
+| Search | recall@5 | MRR | nDCG@5 |
+|---|---|---|---|
+| semantic only (the previous search) | 0.61 | 0.58 | 0.55 |
+| lexical only (BM25) | 0.43 | 0.48 | 0.44 |
+| **hybrid (RRF of both), the default** | **0.62** | **0.59** | **0.57** |
+| semantic only + floor 0.15 | 0.43 | 0.53 | 0.44 |
+| hybrid + floor 0.15 | 0.48 | 0.55 | 0.49 |
+
+By kind of query, recall@5 / MRR (number of queries in brackets):
+
+| Search | exact_token (17) | paraphrase (12) | keyword_bag (8) | cross_language (13) | distractor (8) |
+|---|---|---|---|---|---|
+| semantic only (the previous search) | 1.00 / 0.94 | 0.44 / 0.36 | 0.55 / 0.78 | 0.15 / 0.04 | 0.84 / 0.81 |
+| lexical only (BM25) | 1.00 / 1.00 | 0.00 / 0.00 | 0.29 / 0.50 | 0.00 / 0.00 | 0.73 / 0.88 |
+| hybrid (RRF of both), the default | 1.00 / 1.00 | 0.44 / 0.32 | 0.55 / 0.78 | 0.15 / 0.04 | 0.89 / 0.84 |
+| semantic only + floor 0.15 | 0.86 / 0.91 | 0.11 / 0.25 | 0.45 / 0.75 | 0.00 / 0.00 | 0.64 / 0.75 |
+| hybrid + floor 0.15 | 1.00 / 1.00 | 0.11 / 0.21 | 0.45 / 0.75 | 0.00 / 0.00 | 0.76 / 0.78 |
+
+Queries whose right answer is no hit, and distractors:
+
+| Search | Floors (semantic relevance / lexical coverage) | Wrong hit: no_evidence (15) | Wrong hit: mentioned_not_held (8) | Distractor ranked above the evidence |
+|---|---|---|---|---|
+| semantic only (the previous search) | 0.00 / – | 100% (15/15) | 100% (8/8) | 8% of 12 |
+| lexical only (BM25) | – / 0.50 | 13% (2/15) | 88% (7/8) | 0% of 12 |
+| hybrid (RRF of both), the default | 0.00 / 0.50 | 100% (15/15) | 100% (8/8) | 8% of 12 |
+| semantic only + floor 0.15 | 0.15 / – | 20% (3/15) | 75% (6/8) | 8% of 12 |
+| hybrid + floor 0.15 | 0.15 / 0.50 | 20% (3/15) | 88% (7/8) | 8% of 12 |
+
+### 10.3 What these numbers do and do not show
+
+1. **Hybrid is not worse than the search it replaced, and not measurably better either.**
+   0.62 against 0.61 recall@5 is one query out of 58. With a stand-in that is itself a bag of
+   words, the two searches see almost the same thing; a difference can only show with a real
+   model.
+2. **Exact tokens: the exact-word search puts the right chunk first every time** (MRR 1.00,
+   17 of 17), and hybrid inherits that. The stand-in also finds them all within 5 results,
+   because 36 chunks are few; it ranks two of them second ("ISO27001 Lead Implementer" and
+   "job ID JR-10432", where the spelling differs from the document). This shows that our
+   tokenizer handles these spellings. It does **not** show that a real embedding model fails
+   on them.
+3. **Paraphrases and the other language are unsolved offline.** The exact-word search finds
+   none of them (0.00), as expected. The 0.44 and 0.15 of the stand-in are accidental word
+   overlaps, mostly at a relevance below 0.15. This is the question hybrid search exists for,
+   and it is exactly the part these numbers cannot answer.
+4. **Hybrid lost one position on one paraphrase** ("infrastructure as code": a chunk that
+   merely contains the word "code" was fused in above the right one; MRR 0.32 against 0.36)
+   and found one more distractor case ("led a platform team").
+5. **"Nothing found" works for exact words, not for the default hybrid search.**
+   - `lexical`: 13 of 15 no-evidence queries return nothing. The two wrong hits are near
+     misses: "requisition REQ-2023-0001" matched the chunk with "requisition REQ-2024-0815",
+     and "Führerschein Klasse C" matched "Führerschein Klasse B".
+   - `semantic` and the default `hybrid`: 15 of 15 return something, because the embedding
+     search has no floor and always returns its nearest chunks. This is how the search behaved
+     before; hybrid search did not fix it. The grader after retrieval remains the guard, and
+     such hits carry a low `relevance`.
+   - A floor of 0.15 cuts the wrong hits to 3 of 15 but costs a quarter of the recall
+     (0.62 → 0.48). With the stand-in, real evidence (median relevance 0.19) and the best
+     wrong hit (median 0.13) overlap, so no floor separates them. That is why the shipped
+     floor is 0 until it can be calibrated on the live model.
+6. **Negation defeats every mode.** For "React" where the text says "wrote no React code", 7
+   or 8 of 8 queries return the chunk. Retrieval matches words; only the grader reads "no".
+7. **The exact-word search never ranked a labelled distractor above the evidence** (0 of 12);
+   the stand-in and hybrid did once.
+
+**Cross-check with the app's offline provider** (`offline/hashed-terms-640`, written by
+another workstream; also not a real model; raw results in
+`evals/results/2026-12-02_1346_prompt-2026-12-01.2+81805038_retrieval-app-offline_mocked.json`):
+semantic 0.66 / 0.62 / 0.60 (recall@5 / MRR / nDCG@5), hybrid 0.66 / 0.64 / 0.62, exact tokens
+MRR 0.92 against 1.00. The picture is the same, and a floor of 0.15 would cost that provider a
+third of its recall (0.66 → 0.46).
+
+**The coverage floor of the exact-word search** was set to 0.5 before the first run and not
+tuned. For reference, what other values give on this set:
+
+| Coverage floor | lexical recall@5 | lexical wrong hits (no_evidence) | hybrid recall@5 |
+|---|---|---|---|
+| 0.00 (plain BM25) | 0.60 | 10/15 | 0.66 |
+| 0.20 | 0.54 | 5/15 | 0.64 |
+| 0.35 | 0.47 | 2/15 | 0.62 |
+| **0.50 (shipped)** | 0.43 | 2/15 | 0.62 |
+| 0.70 | 0.37 | 0/15 | 0.62 |
+
+A lower floor gives the stand-in's hybrid more recall, at five times the wrong hits when exact
+words are all there is (a provider outage). Whether a lower floor helps or hurts next to a
+real embedding model is not known.
+
+### 10.4 Not measured
+
+- **Any real embedding model.** Not `openai/text-embedding-3-small`, not any other. To
+  measure: `uv run python -m evals.retrieval.run --embeddings live --i-accept-cost`, then
+  replace §10.2 and §10.3 with what it shows. Decisions waiting for it: whether hybrid beats
+  semantic search on `paraphrase` and `cross_language`, the embedding floor
+  (`RETRIEVAL_MIN_SEMANTIC_RELEVANCE`, the run prints the two relevance distributions needed),
+  and the coverage floor.
+- **The effect on the fit analysis.** This compares search results with labels. What the LLM
+  grader does with the candidates, and whether the final evidence per requirement got better,
+  was not measured.
+- **Latency with a real provider.** Offline, a query takes under 1 ms on 36 chunks.
+
+### 10.5 Limits
+
+- One fictional person, 36 chunks. With so few chunks recall@5 is easy; a larger knowledge
+  base would separate the searches more.
+- 81 queries, labelled by one person. One query is 1.7 points of recall. Only 8 queries are
+  written in the query planner's style, the style the workflow uses most.
+- Labels are binary. A chunk that merely lists "PostgreSQL" counts as much as one that
+  describes tuning it.
+
+### 10.6 What CI checks
+
+`tests/test_retrieval_eval.py` re-runs the offline comparison and fails if a stated fact stops
+holding:
+
+| Fact | Bound |
+|---|---|
+| Exact-word search on `exact_token` | recall@5 = 1.00 and MRR = 1.00 |
+| Hybrid on `exact_token` | recall@5 and MRR not below the semantic arm, and ≥ 0.95 |
+| Hybrid against the previous search, overall | recall@5 and nDCG@5 at most 0.02 lower |
+| Hybrid against the previous search, per kind | recall@5 at most 0.05 lower |
+| Wrong hits on `no_evidence`, exact-word search | ≤ 20% (measured 13%) |
+| Wrong hits on `no_evidence`, hybrid with floor 0.15 | ≤ 25% (measured 20%) |
+| Distractor above the evidence, exact-word search | ≤ 10% (measured 0%) |
+| The committed artifact named above | the exact-word arm's hits equal a fresh run, query by query |
+
+CI also runs `uv run python -m evals.retrieval.run --embeddings offline` and keeps its
+artifact.
+
+---
+
+## 11. The workflow evaluation (offline, mocked)
+
+> **Mocked.** Every number in this section comes from a **scripted model** (`scripted/eval`,
+> answers written by the case's author) or the **offline stand-in** (`offline/fixture`, a rule
+> engine). No real model was called. The numbers measure the **code around the model**:
+> grounding rules, the runtime judge's Python checks, caps, review states, approvals and
+> failure handling. They say nothing about how well a real model extracts, writes or judges.
+
+### 11.1 What it does
+
+`uv run python -m evals.offline.run` runs every labelled case of
+`data/fixtures/evals/workflow/cases.json` through the **real** application graph and services
+(`app/services/applications.py`, `workspace.py`, `draft_approval.py`), the real runtime judge
+and the real approval checks, in a throwaway runtime folder in offline mode, with a fake clock.
+Only the model and the document search are stand-ins (`evals/offline/scripted.py`): the search
+returns the chunks of a synthetic candidate (`world.json`, no real person), and the model
+answers every structured request from that world, or fails as the case says (malformed answer,
+refusal, HTTP 503, 429, timeout). The evaluation imports nothing from `tests/`.
+
+```bash
+JOBCOPILOT_OFFLINE=true uv run python -m evals.offline.run       # what CI runs: 19 cases
+uv run python -m evals.offline.run --provider offline            # the offline stand-in: 4 cases
+uv run python -m evals.offline.run --case judge_capped --no-write
+```
+
+Each case lists the user's steps (add the job, fit review, claim review, accept, edit, approve,
+export as final, mark applied, a restart, a retry) and what must be true afterwards. Besides
+the expectations, four rules are checked for every case and both providers: a requirement is
+met or partial only with evidence retrieved for it; a claim marked supported cites evidence and
+no check called it partial or unsupported; a fact check "passed" contains no flagged or
+unchecked statement; a removed claim never appears in the draft. The command prints a table,
+saves a dated artifact (`…_workflow-offline_mocked.json`, never overwriting one) and **exits 1
+if any case regressed** (2 if nothing could run). `tests/test_offline_workflow_eval.py` runs
+the same set inside the test suite.
+
+### 11.2 The cases (19; labelled by the engineer who built it, synthetic data)
+
+| Category | Cases | What must happen |
+|---|---|---|
+| success | `success_full`, `success_paraphrase` | Grounded fit (77/100, Kubernetes a gap with a question to the user), 3 claims backed word for word, draft passes; a paraphrase goes to the LLM judge in exactly 1 request |
+| unsupported claim | `unsupported_claim_planned`, `unsupported_sentence_fixed`, `unsupported_sentence_persists` | An invented evidence id, an inflated number and an unretrieved citation are never "supported" and never drafted; an unbacked sentence in a draft is flagged, rewritten once; if it stays, the draft shows "issues" with that sentence, never "passed" |
+| missing evidence | `missing_evidence_gap` | A fit "met" for Kubernetes with a citation retrieved for another requirement is lowered to missing (`no_valid_evidence`); the score is not raised; a Kubernetes claim is not supported |
+| irrelevant retrieval | `irrelevant_retrieval`, `irrelevant_retrieval_wrong_grader` | Hobby chunks rejected by the grading → everything missing, score 0, no claims. If the grading wrongly accepts them and the model says "met", each "met" is lowered to partial (`evidence_shares_no_words`): score 50, not 100 |
+| invalid output | `invalid_output_repaired`, `invalid_output_rejected`, `refusal` | One malformed answer → one repair, then accepted; malformed twice → typed `ai_output_invalid`, nothing kept, Retry continues; a refusal → typed `ai_refused`, no repair |
+| runtime judge | `judge_unavailable` | The judge's answer is malformed twice → the draft is `needs_review` ("not fact-checked"), the paraphrase listed as not checked |
+| cost control | `judge_capped`, `budget_exhausted` | Judge cap 0 → `needs_review`, reason `cap_reached`, no judge request; a 4-call budget stops the fit analysis with typed `budget_exceeded`, naming what is saved; Retry continues without repeating the extraction |
+| interrupted approval | `interrupted_approval` | A restart at the claim check shows the same state with no model call; a repeated claim review changes nothing; export as final and "mark applied" refused before approval, allowed after accepting, refused for **both** revisions after an edit, allowed after approving the edited one |
+| unavailable provider | `provider_outage`, `rate_limited`, `deadline` | 3×503, 3×429, 3×60 s timeouts → typed, retryable `ai_service_unavailable` / `ai_rate_limited` / `deadline_exceeded`; finished steps preserved; Retry writes exactly one draft version |
+| degraded search | `degraded_search` | The search fell back to exact words: the state carries `evidence_degraded` and a warning |
+
+### 11.3 Results
+
+Run `2026-12-02 14:15`, mode **mocked**, provider **scripted** (`scripted/eval`), prompt
+release `2026-12-01.2+81805038`, code `473dc85-dirty`, 19 cases. Artifact:
+`evals/results/2026-12-02_1415_prompt-2026-12-01.2+81805038_workflow-offline_mocked.json`.
+
+| Metric | Value |
+|---|---|
+| Cases passed | **19 / 19** |
+| Claim support: precision of "supported" | **1.0** (39 supported claims, all labelled supported; 0 of 5 labelled partially/unsupported called supported; 44 labelled claims) |
+| Claim support: recall | 1.0 |
+| Unsupported draft sentences flagged | 1 / 1, 0 false alarms in the cases that label flagged sentences |
+| Schema-valid answers | 163 / 169 (0.964); the 6 invalid ones were scripted on purpose, **0 accepted** |
+| Approval enforcement | **pass**, 12 / 12 checks |
+| Model calls, tokens in / out | 178 calls, 84,943 / 16,493 tokens (estimated from text length, 4 characters per token) |
+| Cost | $0 (the scripted model has no price) |
+| Simulated latency (fake clock) | 697 s in total, median 28.4 s per case (1 s per request + 0.02 s per output token, timeouts as scripted) |
+
+Offline stand-in (`--provider offline`, `offline/fixture`, same run time, 4 cases:
+`success_full`, `irrelevant_retrieval`, `interrupted_approval`, `degraded_search`): **4 / 4
+passed**, approval enforcement 12 / 12, 41 calls, 21,234 / 6,800 tokens. Artifact:
+`evals/results/2026-12-02_1415_prompt-2026-12-01.2+81805038_workflow-offline-provider_mocked.json`.
+
+**Before and after.** The first run of the set (same day) failed nothing, but one case showed a
+gap: in `irrelevant_retrieval_wrong_grader` a wrong relevance grade let hobby chunks through
+and the fit score was **100** with every requirement "met" by a chess club. The grounding rule
+`evidence_shares_no_words` (`app/agent/nodes/fit.py` → `ground_status`) was added because of
+it; the same case now scores **50** (every "met" lowered to partial) and is labelled to stay
+there. The trade-off: a real paraphrase ("AWS" cited for "cloud platforms") also loses half a
+point, with a note asking the user to check it.
+
+### 11.4 What this does not show
+
+- **Precision 1.0 is not a model's precision.** The claim verdicts in these cases were settled
+  by the Python checks, and where the LLM judge was asked, its answer was scripted from the
+  labels. The number proves that the code keeps a wrong verdict from becoming "supported", not
+  that a real judge agrees with people (that is §12).
+- Tokens are estimates and latency is simulated; neither is a measurement of a provider.
+- One synthetic candidate and one posting. The cases cover the failure kinds the product
+  must handle, not the variety of real postings or CVs.
+
+## 12. Judge calibration (deterministic checks; the LLM judge is NOT calibrated)
+
+### 12.1 What it measures
+
+The runtime judge (`app/agent/judge.py`) first runs Python checks (numbers, names, level words,
+shared wording) and sends only what they cannot settle to the LLM judge. A judge is itself a
+classifier that can be wrong, so `uv run python -m evals.judge_calibration` compares its
+verdicts with **66 hand-labelled items** (`data/fixtures/evals/judge_calibration/items.json`:
+a claim, the evidence it cites, a label supported / partially / unsupported and a one-line
+rationale; synthetic persona; 52 `dev` + 14 `holdout`). Categories: paraphrase 15, inflated
+seniority 11, verbatim 9, numeric mismatch 8, wrong employer or date 7, true but uncited 7,
+extra detail 6, invented 3. Reported: accuracy, per-class precision and recall, Cohen's kappa,
+"supported or not" accuracy (the decision the product makes), and **every disagreement**.
+
+**The labels are mine** (the engineer who built the judge), not an independent annotator's.
+Agreement with them is a sanity check of the rules against my own reading, not proof of
+quality. The `holdout` items were written and labelled after the last rule change and before
+the judge ran on them.
+
+```bash
+uv run python -m evals.judge_calibration                    # Python checks only, free (default)
+uv run python -m evals.judge_calibration --judge offline    # + the offline stand-in, free
+uv run python -m evals.judge_calibration --judge live --accept-cost   # + the real model: paid
+```
+
+`--judge live` refuses to start without `--accept-cost` (exit 2, nothing built or sent).
+**It has not been run**: no evaluation budget was authorised. **The LLM judge has not been
+calibrated against the labelled set yet, and a judge score alone is not evidence of quality.**
+
+### 12.2 Results of the Python checks (mode `deterministic`, no model)
+
+Artifact: `evals/results/2026-12-02_1404_prompt-2026-12-01.2+81805038_judge-calibration_deterministic.json`
+(prompt release `2026-12-01.2+81805038`; the Python checks use no prompt, the release is
+recorded for traceability). 47 of 66 items were settled by the Python checks; 19 were left
+open for the LLM judge (14 labelled supported, 2 partially, 3 unsupported).
+
+| Items | n | Agree | Accuracy (3 classes) | Kappa | Supported-or-not | Wrongly supported | Wrongly rejected |
+|---|---|---|---|---|---|---|---|
+| Settled, all | 47 | 39 | 0.830 | 0.726 | 0.979 | **0** | 1 |
+| Settled, `dev` | 37 | 30 | 0.811 | 0.698 | 0.973 | 0 | 1 |
+| Settled, `holdout` | 10 | 9 | 0.900 | 0.833 | 1.000 | 0 | 0 |
+| All 66 (open items scored by their wording guess) | 66 | 51 | 0.773 | 0.657 | 0.879 | 0 | 8 |
+
+Per class (settled items): supported precision 1.000 / recall 0.900; partially 0.833 / 0.870;
+unsupported 0.714 / 0.714.
+
+**Before and after (the `dev` items).** The first run, before any rule was adjusted: 43 of 52
+settled, 31 agree (**0.721**), kappa **0.569**, supported-or-not 0.860, **1 wrongly
+supported**, 5 wrongly rejected. Three rules changed because of that run: little shared
+wording no longer settles "unsupported" by itself (it is left to the LLM judge); "head of" counts
+as a level phrase; a name that ends a compound word in the sources is known ("API" in
+"FastAPI"). After: 37 settled, 30 agree (**0.811**), kappa **0.698**, supported-or-not 0.973,
+**0 wrongly supported**, 1 wrongly rejected. Because the rules were tuned on `dev`, those
+numbers are optimistic; the `holdout` row is the fairer one, and it has only 10 settled items.
+(The first run's artifact was not kept; its numbers are from my notes of that run.)
+
+### 12.3 The disagreements, inspected
+
+The 8 settled disagreements:
+
+| Item | Label → Python verdict | Why | Harm |
+|---|---|---|---|
+| J15 | supported → unsupported (`name_not_in_sources`) | "ETL" is read as a name the evidence ("nightly Airflow DAGs moving Postgres tables into BigQuery") doesn't contain; it is the same work in other words | **Wrongly rejected** (the one case): the claim is shown as not backed, the user can still keep it |
+| J30, J31, J34, H06 | unsupported → partial (`name_not_in_sources`) | Wrong employer, credential or date: the rest of the claim is covered, so the mismatch is graded partial, not unsupported | None for the decision: both mean "not supported" |
+| J18 | partially → unsupported (`number_not_in_sources`) | "71% to 94%" where the evidence says 71% to 84%: a number no source has is graded unsupported; the label says the improvement itself is real | Stricter than the label; safe direction |
+| J46 | partially → unsupported (`name_not_in_sources`) | "the board of directors" is an extra detail read as a name | Stricter; safe |
+| J49 | partially → unsupported (`number_not_in_sources`) | German "Leitete ein Team von acht Entwicklern" against "Mitglied eines achtköpfigen Entwicklerteams": "acht" inside the compound is not recognised as the same number | Stricter; safe |
+
+The 7 remaining disagreements (J07, J09, J10, J11, J12, H03, H11) are all **paraphrases** the
+Python checks did **not** settle: in the product they go to the LLM judge, and if it gives no
+verdict they are shown as "not_checked", never as supported. Not one disagreement calls a claim supported that the
+label does not.
+
+**The offline stand-in on the product's path** (`--judge offline`, `offline/fixture`, a rule
+engine, not a model; no artifact kept): 66 items, 44 agree (0.667), kappa 0.504,
+supported-or-not 0.803, 0 wrongly supported, 13 wrongly rejected; on the 19 items it had to
+judge, it agreed 5 times. This shows the pipeline runs end to end without a key; it is not a
+measurement of any model.
+
+`tests/test_judge_calibration.py` pins the arithmetic, the set's size and variety, "0 wrongly
+supported", floors at the measured settled numbers, the artifact's configuration and the
+refusal of `--judge live` without `--accept-cost`.
+
+## 13. Regression cases from reviewed feedback
+
+- Where: `data/fixtures/evals/regression/reg-*.json` (shared, committed). Loader:
+  `app.services.regression_cases.load_promoted() -> list[RegressionCase]`.
+- What a case is: one reviewed failure (a thumbs-down, or a draft the user corrected),
+  anonymised. It holds the approved / removed claims with their ids, the draft (CV bullets,
+  letter body paragraphs), the user's corrected version if any, the scrubbed complaint, the
+  model and prompt versions of the draft, and the reviewer's labels
+  `expected.flagged_sentences` (draft sentences a check must flag). Identifiers are
+  placeholders: `<PERSON_n>`, `<EMPLOYER_n>`, `<PLACE_n>`, `<EMAIL>`, `<PHONE>`, `<URL>`.
+- How a case gets there: `uv run python -m evals.regression candidate --feedback-id N --user
+  EMAIL` writes a scrubbed candidate to `RUNTIME_DIR/regression_candidates/` (runtime data,
+  gitignored); an operator reads it (`show ID`) and runs `promote ID --reviewer NAME --flag
+  "sentence"` or `reject ID --reviewer NAME`. Promotion is never automatic and re-checks every
+  field for identifiers. See docs/ARCHITECTURE.md §7.
+- Dataset size today: **1 case, and it is synthetic** (`reg-example000001.json`, reviewer
+  "synthetic-example"): produced by running the real pipeline (create_candidate → promote) on
+  invented data in a throwaway runtime folder. It labels 4 sentences: an inflated number (400
+  vs 40 classmates, in the letter and in a bullet), inflated years (five vs two) and a removed
+  claim that came back. No case from a real user exists; none was created.
+- Not measured: how often the scrubber misses an identifier on real letters (no real data was
+  used). The scrubber's tests are synthetic.
+
+## 14. What CI checks for §11–§13
+
+- `uv run python -m evals.offline.run` (with `JOBCOPILOT_OFFLINE=true`): exits non-zero if
+  any workflow case regresses; its artifact (`evals/results/*offline*`) is uploaded.
+- `tests/test_offline_workflow_eval.py`: the same cases inside the test suite, plus "0
+  unsupported claims called supported", "0 invalid answers accepted", "approval enforcement
+  passes", and proof that a wrong expectation is reported and fails the command.
+- `tests/test_judge_calibration.py`: see §12.3.
+- `tests/test_regression_cases.py`: the scrubber, the candidate → promote/reject steps and the
+  promoted case's labels.

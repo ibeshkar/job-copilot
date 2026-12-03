@@ -13,15 +13,23 @@ from langgraph.types import Command
 
 from app.agent.copilot_graph import (
     DECLINED_MESSAGE,
+    GUARD_UNAVAILABLE_MESSAGE,
     OFF_TOPIC_MESSAGE,
     TOO_LONG_MESSAGE,
     build_copilot_graph,
     chat_config,
     recent_messages,
+    user_message_input,
 )
 from app.db import repo
 from app.guards.input_guard import INJECTION_CHAT
-from app.utils.errors import FetchError, StructuredOutputError
+from app.utils.errors import (
+    FetchError,
+    LLMRefusalError,
+    LLMServiceError,
+    OutputTruncatedError,
+    StructuredOutputError,
+)
 from tests.copilot_fakes import (
     ALL_ON,
     calls,
@@ -37,7 +45,8 @@ DONE_WHEN = "Research the company for my newest job and move it to Applied"
 def _chat(llm, text: str, enabled=ALL_ON, extra_tools=None):
     graph = build_copilot_graph(make_copilot_deps(llm, extra_tools), InMemorySaver())
     config = chat_config("chat-000000000001")
-    graph.invoke({"messages": [HumanMessage(text)], "enabled_tools": list(enabled)}, config)
+    # The same graph input the chat service builds for a message the user typed.
+    graph.invoke(user_message_input(text, enabled), config)
     return graph, config
 
 
@@ -143,8 +152,12 @@ def test_tool_errors_reach_the_model_as_friendly_text() -> None:
     llm = FakeToolLLM(
         [calls(("fetch_job_posting", {"url_or_text": "https://x"})), AIMessage("Sorry.")]
     )
+    # The link is in the user's own message, so the tool may run without an approval.
     graph, config = _chat(
-        llm, "read this", enabled=["fetch_job_posting"], extra_tools={"fetch_job_posting": broken}
+        llm,
+        "read this https://x",
+        enabled=["fetch_job_posting"],
+        extra_tools={"fetch_job_posting": broken},
     )
 
     result = graph.get_state(config).values["messages"][-2]
@@ -202,12 +215,70 @@ def test_injection_attempt_is_refused_without_any_llm_call() -> None:
     assert llm.topic_checks == 0 and llm.calls == []
 
 
-def test_topic_check_fails_open_when_its_answer_is_unusable() -> None:
-    llm = FakeToolLLM([AIMessage("Here you go.")], on_topic=StructuredOutputError("bad"))
+@pytest.mark.parametrize(
+    "failure",
+    [StructuredOutputError("bad"), LLMRefusalError("declined"), OutputTruncatedError("cut")],
+    ids=["malformed", "refused", "cut_off"],
+)
+def test_topic_check_without_a_verdict_does_not_let_the_message_through(failure) -> None:
+    """The guard fails closed: no verdict → a fixed, visible answer; the agent is not called."""
+    llm = FakeToolLLM([AIMessage("Here you go.")], on_topic=failure)
 
     graph, config = _chat(llm, "What should I apply to next?")
 
-    assert graph.get_state(config).values["messages"][-1].content == "Here you go."
+    state = graph.get_state(config)
+    assert state.values["messages"][-1].content == GUARD_UNAVAILABLE_MESSAGE
+    assert state.next == ()  # the turn is over; nothing is left half-done
+    assert llm.calls == [] and llm.bound == []  # the tool-using agent never saw the message
+
+
+def test_message_can_be_sent_again_after_the_topic_check_gave_no_verdict() -> None:
+    llm = FakeToolLLM([AIMessage("Here you go.")], on_topic=StructuredOutputError("bad"))
+    graph, config = _chat(llm, "What should I apply to next?")
+
+    llm.on_topic = True
+    graph.invoke(user_message_input("What should I apply to next?", ALL_ON), config)
+
+    contents = [m.content for m in graph.get_state(config).values["messages"]]
+    assert contents[-3:] == [
+        GUARD_UNAVAILABLE_MESSAGE,
+        "What should I apply to next?",
+        "Here you go.",
+    ]
+
+
+def test_malformed_topic_verdict_gets_one_repair_and_is_never_accepted() -> None:
+    """Through the real structured-output path: prose instead of a verdict, twice."""
+
+    class ProseTopicLLM(FakeToolLLM):
+        def with_structured_output(self, schema, include_raw: bool = False):
+            llm = self
+
+            class _Runnable:
+                def invoke(self, messages):
+                    llm.topic_checks += 1
+                    return {"raw": "sure!", "parsed": None, "parsing_error": ValueError("prose")}
+
+            return _Runnable()
+
+    llm = ProseTopicLLM([AIMessage("Here you go.")])
+
+    graph, config = _chat(llm, "What should I apply to next?")
+
+    assert graph.get_state(config).values["messages"][-1].content == GUARD_UNAVAILABLE_MESSAGE
+    assert llm.topic_checks == 2  # the first answer and one repair, then stop
+    assert llm.calls == []
+
+
+def test_provider_outage_in_the_topic_check_is_raised_not_swallowed() -> None:
+    """An outage is not a verdict either, but it has its own message and a Retry: it must
+    reach the chat service as the typed error it is."""
+    llm = FakeToolLLM([AIMessage("Here you go.")], on_topic=LLMServiceError("503"))
+
+    with pytest.raises(LLMServiceError):
+        _chat(llm, "What should I apply to next?")
+
+    assert llm.calls == []
 
 
 def test_topic_check_sees_the_previous_reply() -> None:

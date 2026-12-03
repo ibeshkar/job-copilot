@@ -1,0 +1,115 @@
+{
+  "data": [
+    {
+      "slug": "fixture-senior-android-engineer-berlin-900001",
+      "company_name": "Nordlicht Mobility GmbH",
+      "title": "Senior Android Engineer (m/w/d)",
+      "description": "<h2>About the role</h2><p>You will build and shape our Android app for shared e-bikes together with a team of six engineers. We write everything in <strong>Kotlin</strong> and have moved most of our screens to <strong>Jetpack Compose</strong>.</p><ul><li>You have shipped Android apps that people use every day</li><li>You care about tests and about the people who will read your code</li></ul><p>We offer flexible hours and a budget for your own learning.</p>",
+      "remote": false,
+      "url": "https://www.arbeitnow.com/jobs/companies/fixture-nordlicht-mobility-gmbh/fixture-senior-android-engineer-berlin-900001",
+      "tags": [
+        "Android",
+        "Kotlin"
+      ],
+      "job_types": [
+        "Full Time"
+      ],
+      "location": "Berlin",
+      "created_at": 1795687200
+    },
+    {
+      "slug": "fixture-senior-android-entwickler-mwd-900012",
+      "company_name": "Quellwasser Software GmbH",
+      "title": "Senior Android Entwickler (m/w/d)",
+      "description": "<h2>Deine Aufgaben</h2><p>Du entwickelst mit uns die Android-App für Wasserwerke und bist für die Architektur der App verantwortlich. Wir arbeiten mit <strong>Kotlin</strong> und Coroutines, und du bringst deine Erfahrung in das Team ein.</p><p>Wir bieten dir eine unbefristete Stelle, flexible Arbeitszeiten und ein Team, das sich auf dich freut. Deine Ideen sind bei uns willkommen, und wir nehmen uns Zeit für eine gute Einarbeitung. Du arbeitest eng mit dem Design und dem Produktmanagement zusammen und sorgst mit uns dafür, dass die App für alle Nutzerinnen und Nutzer zuverlässig ist.</p>",
+      "remote": false,
+      "url": "https://www.arbeitnow.com/jobs/companies/fixture-quellwasser-software-gmbh/fixture-senior-android-entwickler-mwd-900012",
+      "tags": [
+        "Android"
+      ],
+      "job_types": [
+        "Unbefristeter arbeitsvertrag",
+        "berufserfahren"
+      ],
+      "location": "Berlin, Germany",
+      "created_at": 1794988800
+    },
+    {
+      "slug": "fixture-werkstudent-android-mwd-900013",
+      "company_name": "Quellwasser Software GmbH",
+      "title": "Werkstudent Android (m/w/d)",
+      "description": "<h2>Deine Aufgaben</h2><p>Du entwickelst mit uns die Android-App für Wasserwerke und bist für die Architektur der App verantwortlich. Wir arbeiten mit <strong>Kotlin</strong> und Coroutines, und du bringst deine Erfahrung in das Team ein.</p><p>Wir bieten dir eine unbefristete Stelle, flexible Arbeitszeiten und ein Team, das sich auf dich freut. Deine Ideen sind bei uns willkommen, und wir nehmen uns Zeit für eine gute Einarbeitung. Du arbeitest eng mit dem Design und dem Produktmanagement zusammen und sorgst mit uns dafür, dass die App für alle Nutzerinnen und Nutzer zuverlässig ist.</p>",
+      "remote": false,
+      "url": "https://www.arbeitnow.com/jobs/companies/fixture-quellwasser-software-gmbh/fixture-werkstudent-android-mwd-900013",
+      "tags": [
+        "Android"
+      ],
+      "job_types": [
+        "Werkstudent"
+      ],
+      "location": "Berlin",
+      "created_at": 1794989400
+    },
+    {
+      "slug": "fixture-data-engineer-900014",
+      "company_name": "Kranich Health GmbH",
+      "title": "Data Engineer",
+      "description": "<p>You build data pipelines with Python and dbt.</p>",
+      "remote": false,
+      "url": "https://www.arbeitnow.com/jobs/companies/fixture-kranich-health-gmbh/fixture-data-engineer-900014",
+      "tags": [
+        "Data"
+      ],
+      "job_types": [
+        "Full Time"
+      ],
+      "location": "Cologne",
+      "created_at": 1795075200
+    },
+    {
+      "slug": "fixture-senior-android-engineer-900015",
+      "company_name": "Wolkenlos Travel GmbH",
+      "title": "Senior Android Engineer",
+      "description": "&lt;h2&gt;About the role&lt;/h2&gt;&lt;p&gt;You will build and shape our Android app for train &amp;amp; bus tickets together with a team of six engineers. We write everything in &lt;strong&gt;Kotlin&lt;/strong&gt; and have moved most of our screens to &lt;strong&gt;Jetpack Compose&lt;/strong&gt;.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;You have shipped Android apps that people use every day&lt;/li&gt;&lt;li&gt;You care about tests and about the people who will read your code&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;We offer flexible hours and a budget for your own learning.&lt;/p&gt;",
+      "remote": false,
+      "url": "https://www.arbeitnow.com/jobs/companies/fixture-wolkenlos-travel-gmbh/fixture-senior-android-engineer-900015",
+      "tags": [
+        "Android"
+      ],
+      "job_types": [
+        "Full Time"
+      ],
+      "location": "",
+      "created_at": 1795248000
+    },
+    {
+      "slug": "fixture-senior-android-engineer-900016",
+      "company_name": "Lumière Mobilité SAS",
+      "title": "Senior Android Engineer",
+      "description": "<h2>About the role</h2><p>You will build and shape our Android app for car sharing together with a team of six engineers. We write everything in <strong>Kotlin</strong> and have moved most of our screens to <strong>Jetpack Compose</strong>.</p><ul><li>You have shipped Android apps that people use every day</li><li>You care about tests and about the people who will read your code</li></ul><p>We offer flexible hours and a budget for your own learning.</p>",
+      "remote": true,
+      "url": "https://www.arbeitnow.fr/jobs/companies/fixture-lumiere-mobilite/fixture-senior-android-engineer-paris-900016",
+      "tags": [
+        "Remote",
+        "Android"
+      ],
+      "job_types": [
+        "Full Time"
+      ],
+      "location": "Paris",
+      "created_at": 1795334400
+    }
+  ],
+  "links": {
+    "first": "https://www.arbeitnow.com/api/job-board-api?page=1",
+    "last": null,
+    "prev": "https://www.arbeitnow.com/api/job-board-api?page=1",
+    "next": null
+  },
+  "meta": {
+    "current_page": 2,
+    "per_page": 6,
+    "terms": "SYNTHETIC FIXTURE: invented companies and jobs, not provider data.",
+    "info": "Same shape as Arbeitnow's job-board API on 2026-12-01."
+  }
+}

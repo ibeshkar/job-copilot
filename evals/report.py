@@ -1,11 +1,15 @@
 # What: turns one evaluation run into a Markdown report. It writes the results section of
 #       docs/EVALUATION.md (between two marker comments) and the raw numbers to
-#       evals/results/latest.json.
+#       evals/results/latest.json plus a dated artifact file that is never overwritten.
 # Why: `python evals/run_evals.py` should produce the report in one step (Phase 9 "done when"),
 #      while the hand-written parts of EVALUATION.md (setup, failure analysis) stay untouched.
+#      Every artifact names the configuration that produced it (models, provider, prompt
+#      release, per-prompt versions, live or mocked), so a number quoted in the README can be
+#      traced to one file and compared with the prompts the app ships (docs/PROMPTS.md).
 # Used by: evals/run_evals.py, tests/test_evals.py.
 
 import json
+import re
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
@@ -27,12 +31,33 @@ class EvalRun:
     started_at: str
     app_model: str
     judge_model: str
-    prompt_version: str
+    prompt_version: str  # the prompt release label, e.g. "2026-12-01.1+36f94205"
     extraction: list[ExtractionScore] | None = None
     drafting: list[DraftResult] | None = None
     chat: list[ChatResult] | None = None
     consistency: list[ScoreSpread] | None = None
     costs: dict[str, dict] = field(default_factory=dict)  # part → {"tokens": .., "cost_usd": ..}
+    # The configuration that produced the numbers. None = not recorded (older artifacts).
+    mode: str = "live"  # "live" = real provider calls; "mocked" = offline stand-ins, no quality
+    app_provider: str | None = None  # e.g. "openai"
+    judge_provider: str | None = None
+    gateway: str | None = None  # "openrouter"
+    app_temperature: float | None = None
+    prompt_versions: dict[str, str] | None = None  # every prompt id → version in this code
+    # part → the prompts it really rendered, e.g. {"extraction (app)": {"requirements_…": "…"}}
+    prompts_used: dict[str, dict[str, str]] = field(default_factory=dict)
+    code_revision: str | None = None  # git commit of the code that ran (+ "-dirty")
+
+    @property
+    def parts(self) -> list[str]:
+        """The parts this run measured, e.g. ["extraction", "chat"]."""
+        sections = {
+            "extraction": self.extraction,
+            "drafting": self.drafting,
+            "chat": self.chat,
+            "consistency": self.consistency,
+        }
+        return [name for name, data in sections.items() if data is not None]
 
 
 # ---------------------------------------------------------------- helpers
@@ -167,13 +192,59 @@ def _consistency(spreads: list[ScoreSpread]) -> list[str]:
     return rows
 
 
+def artifact_name(run: EvalRun) -> str:
+    """The file name of a run's own artifact: when, which prompt release, which parts.
+
+    Example: "2026-12-01_1405_prompt-2026-12-01.1+36f94205_extraction+chat.json"
+    (a run that didn't call the real provider ends in "_mocked.json").
+    """
+    stamp = re.sub(r"[^0-9_-]", "", run.started_at.replace(" ", "_").replace(":", ""))
+    release = re.sub(r"[^A-Za-z0-9.+_-]", "-", run.prompt_version)
+    parts = "+".join(run.parts) or "nothing"
+    mocked = "" if run.mode == "live" else f"_{run.mode}"
+    return f"{stamp or 'undated'}_prompt-{release}_{parts}{mocked}.json"
+
+
+def _configuration(run: EvalRun) -> list[str]:
+    """The table that says what produced the numbers below it."""
+
+    def model(name: str, provider: str | None) -> str:
+        via = f" (provider `{provider}`" + (f", via {run.gateway})" if run.gateway else ")")
+        return f"`{name}`" + (via if provider else "")
+
+    rows = [
+        "| Setting | Value |",
+        "|---|---|",
+        f"| Run | {run.started_at}, **{run.mode}**"
+        + ("" if run.mode == "live" else " (stand-in answers: not a quality measurement)")
+        + " |",
+        f"| App model | {model(run.app_model, run.app_provider)} |",
+        f"| Judge model | {model(run.judge_model, run.judge_provider)} |",
+        f"| Prompt release | `{run.prompt_version}` |",
+    ]
+    if run.app_temperature is not None:
+        rows.append(f"| App temperature | {run.app_temperature} |")
+    if run.code_revision:
+        rows.append(f"| Code revision | `{run.code_revision}` |")
+    for part, used in run.prompts_used.items():
+        versions = ", ".join(f"`{pid}` `{version}`" for pid, version in sorted(used.items()))
+        rows.append(f"| Prompts rendered: {part} | {versions or '–'} |")
+    if run.prompt_versions is None:
+        rows.append("| Per-prompt versions | not recorded for this run |")
+    rows.append(f"| Raw results | `evals/results/{artifact_name(run)}` |")
+    return rows
+
+
 def render_results(run: EvalRun) -> str:
     """The generated results section of docs/EVALUATION.md (without the markers)."""
     total_cost = sum(c["cost_usd"] for c in run.costs.values())
     lines = [
         f"_Generated by `python evals/run_evals.py` on {run.started_at}. App model: "
         f"`{run.app_model}`. Judge model: `{run.judge_model}`. Prompt version: "
-        f"`{run.prompt_version}`. Cost of the run: ${total_cost:.4f}._",
+        f"`{run.prompt_version}`. Mode: {run.mode}. Cost of the run: ${total_cost:.4f}._",
+        "",
+        "### Configuration of this run",
+        *_configuration(run),
         "",
         "### Summary",
         *_summary(run),
@@ -194,8 +265,27 @@ def render_results(run: EvalRun) -> str:
     return "\n".join(lines)
 
 
-def write_report(run: EvalRun, doc_path: Path, json_path: Path) -> None:
+def run_as_json(run: EvalRun) -> dict:
+    """The run as plain data for an artifact file, with its own file name inside."""
+    data = asdict(run)
+    data["schema"] = 2  # 1 = artifacts without the configuration fields
+    data["artifact"] = artifact_name(run)
+    data["parts"] = run.parts
+    if run.extraction is not None:
+        data["extraction_micro"] = dict(
+            zip(("precision", "recall", "f1"), micro_average(run.extraction), strict=True)
+        )
+    return data
+
+
+def write_report(run: EvalRun, doc_path: Path, json_path: Path) -> Path:
     """Replace the results section of the evaluation doc and save the raw results as JSON.
+
+    The JSON is written twice: to `json_path` ("the latest run", replaced every time) and to
+    the run's own artifact next to it (see `artifact_name`), which later runs never replace,
+    so a partial run can't wipe out the raw output of a full one. If a file of that name
+    exists already (a second run in the same minute), "-2", "-3"… is added. Returns the
+    artifact's path.
 
     If the doc has no markers yet, the section is appended at the end.
     """
@@ -210,9 +300,14 @@ def write_report(run: EvalRun, doc_path: Path, json_path: Path) -> None:
     doc_path.write_text(doc)
 
     json_path.parent.mkdir(parents=True, exist_ok=True)
-    data = asdict(run)
-    if run.extraction is not None:
-        data["extraction_micro"] = dict(
-            zip(("precision", "recall", "f1"), micro_average(run.extraction), strict=True)
-        )
-    json_path.write_text(json.dumps(data, indent=2, ensure_ascii=False))
+    data = run_as_json(run)
+    artifact = json_path.parent / data["artifact"]
+    number = 1
+    while artifact.exists():
+        number += 1
+        artifact = json_path.parent / f"{Path(data['artifact']).stem}-{number}.json"
+    data["artifact"] = artifact.name
+    text = json.dumps(data, indent=2, ensure_ascii=False)
+    json_path.write_text(text)
+    artifact.write_text(text)
+    return artifact

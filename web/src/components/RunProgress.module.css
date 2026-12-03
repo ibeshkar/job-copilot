@@ -1,0 +1,115 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-md);
+  border: 1px solid var(--jc-color-border);
+  border-radius: var(--mantine-radius-md);
+  background: var(--jc-color-surface);
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-xs);
+}
+
+.title {
+  margin: 0;
+}
+
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: grid;
+  grid-template-columns: 1.25rem 1fr;
+  gap: var(--mantine-spacing-xs);
+  align-items: start;
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.45;
+}
+
+.icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 1.3rem;
+  color: var(--jc-color-text-muted);
+}
+
+.step[data-state="done"] .icon {
+  color: var(--jc-tone-green-fg);
+}
+
+.step[data-state="failed"] .icon {
+  color: var(--jc-color-danger);
+}
+
+.step[data-state="interrupted"] .icon {
+  color: var(--jc-tone-orange-fg);
+}
+
+.step[data-state="running"] .label {
+  font-weight: 600;
+}
+
+.step[data-state="waiting"] .label {
+  color: var(--jc-color-text-muted);
+}
+
+.label {
+  overflow-wrap: anywhere;
+}
+
+.failure {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--mantine-spacing-xs);
+  margin-top: 4px;
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  border-inline-start: 3px solid var(--jc-color-danger);
+  background: var(--jc-tone-red-bg);
+  color: var(--jc-tone-red-fg);
+}
+
+.step[data-state="interrupted"] .failure {
+  border-inline-start-color: var(--jc-tone-orange-fg);
+  background: var(--jc-tone-orange-bg);
+  color: var(--jc-tone-orange-fg);
+}
+
+.failureMessage {
+  margin: 0;
+}
+
+.note {
+  margin: 0;
+  color: var(--jc-color-text-muted);
+  font-size: var(--mantine-font-size-xs);
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.spinner {
+  animation: spin 1s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+}

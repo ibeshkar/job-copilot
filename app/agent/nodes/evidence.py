@@ -23,6 +23,10 @@ MAX_REWRITES = 2  # stops runaway loops and cost (§9)
 MIN_GRADE_SCORE = 0.4  # a chunk must be graded relevant AND at least this strong
 USER_NOTE_CHUNK_ID = "user-note"
 GRADE_BATCH_PAIRS = 20  # (requirement, chunk) pairs per grading call; keeps answers short
+DEGRADED_SEARCH = (
+    "The search of your documents ran in a reduced mode (exact words only), so some evidence "
+    "may be missing. Check the gaps below and retry later for a complete search."
+)
 
 
 def _requirements_block(requirements: list[Requirement]) -> str:
@@ -132,7 +136,15 @@ def retrieve_evidence(state: ApplicationState, deps: GraphDeps) -> dict:
         )
         queries = _queries_for(todo, answer)
 
-    candidates = {rid: list(deps.search(query, TOP_K)) for rid, query in queries.items()}
+    candidates: dict[str, list[Evidence]] = {}
+    degraded_message: str | None = None
+    for rid, query in queries.items():
+        hits = deps.search(query, TOP_K)
+        # The hybrid search answers with exact words only when the embedding search fails
+        # and says so (app/rag/hybrid.py EvidenceList). A plain list has no such flag.
+        if getattr(hits, "degraded", False):
+            degraded_message = getattr(hits, "degraded_message", None) or DEGRADED_SEARCH
+        candidates[rid] = list(hits)
 
     note = state.get("extra_context")
     if note:
@@ -145,7 +157,12 @@ def retrieve_evidence(state: ApplicationState, deps: GraphDeps) -> dict:
     for rid, chunks in _grade(deps, requirements, candidates).items():
         evidence[rid] = _merge(evidence.get(rid, []), chunks)
 
-    return {"evidence": evidence, "search_queries": queries}
+    update: dict = {"evidence": evidence, "search_queries": queries}
+    if degraded_message:
+        update["evidence_degraded"] = True
+        if degraded_message not in (state.get("warnings") or []):
+            update["warnings"] = [degraded_message]  # appended to the list (a reducer)
+    return update
 
 
 def needs_rewrite(state: ApplicationState) -> bool:

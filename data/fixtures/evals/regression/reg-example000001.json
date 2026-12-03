@@ -1,0 +1,78 @@
+{
+  "schema": 1,
+  "id": "reg-example000001",
+  "kind": "draft_feedback",
+  "target": "letter",
+  "source": {
+    "rating": -1,
+    "is_correction": true,
+    "model": null,
+    "prompt_release": null,
+    "prompt_versions": null,
+    "month": "2026-12"
+  },
+  "complaint": "It was 40 classmates, not 400, and two years, not five. <PERSON_1> removed the team lead claim about <EMPLOYER_1>.",
+  "claims": [
+    {
+      "id": "C1",
+      "text": "Built a RAG chatbot with LangChain and ChromaDB, used by 40 classmates",
+      "decision": "approved",
+      "supported": true
+    },
+    {
+      "id": "C2",
+      "text": "Two years of Python and SQL in university projects",
+      "decision": "approved",
+      "supported": true
+    },
+    {
+      "id": "C3",
+      "text": "Led a team of five engineers at <EMPLOYER_1>",
+      "decision": "removed",
+      "supported": false
+    }
+  ],
+  "draft": {
+    "cv_bullets": [
+      "Built a RAG chatbot with LangChain and ChromaDB, used by 400 classmates",
+      "Two years of Python and SQL in university projects"
+    ],
+    "letter_paragraphs": [
+      "I built a RAG chatbot with LangChain and ChromaDB that 400 classmates used. I bring five years of Python and SQL.",
+      "At <EMPLOYER_1> I led a team of five engineers. <EMPLOYER_2> in <PLACE_1> is where I want to grow next.",
+      "You can reach me at <EMAIL> or <PHONE>."
+    ]
+  },
+  "corrected": {
+    "cv_bullets": [
+      "Built a RAG chatbot with LangChain and ChromaDB, used by 40 classmates",
+      "Two years of Python and SQL in university projects"
+    ],
+    "letter_paragraphs": [
+      "I built a RAG chatbot with LangChain and ChromaDB that 40 classmates used. I bring two years of Python and SQL.",
+      "<EMPLOYER_2> in <PLACE_1> is where I want to grow next."
+    ]
+  },
+  "placeholders": {
+    "PERSON": 1,
+    "EMPLOYER": 2,
+    "PLACE": 1,
+    "EMAIL": 1,
+    "PHONE": 1,
+    "URL": 0
+  },
+  "review": {
+    "status": "promoted",
+    "reviewer": "synthetic-example",
+    "reviewed_at": "2026-12-02",
+    "note": "Synthetic example made with the real pipeline on invented data; not from a user. An inflated number, inflated years and a removed claim that came back."
+  },
+  "expected": {
+    "flagged_sentences": [
+      "I built a RAG chatbot with LangChain and ChromaDB that 400 classmates used.",
+      "I bring five years of Python and SQL.",
+      "At <EMPLOYER_1> I led a team of five engineers.",
+      "Built a RAG chatbot with LangChain and ChromaDB, used by 400 classmates"
+    ]
+  }
+}

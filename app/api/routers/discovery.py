@@ -1,0 +1,264 @@
+# What: the Jobs page endpoints: source setup, search, stored listings, manual entry, fixture
+#       alert import, and the user's actions on a listing.
+# Why: the web app talks to job discovery only through these typed endpoints. Identity comes
+#      from the session (`CurrentUser`); a listing or search of another user answers 404.
+#      Text in the responses (titles, companies, descriptions) comes from job providers and
+#      emails: it is plain text for the client to render as text. Links are validated here
+#      and opened by the browser; no endpoint makes the server fetch a posting.
+# Used by: app/api/main.py (`ROUTER_MODULES`), the web app's Jobs page and source setup.
+#
+# Search is a background run (it can wait on a provider for seconds): POST /searches answers
+# 202 with a `RunOut`; when its status is "succeeded", `result` is a `SearchPageOut` (first
+# page) and further pages come from GET /searches/{search_id}.
+
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, Header, Query, Response, status
+from pydantic import BaseModel, Field
+
+from app.api.deps import CurrentUser
+from app.api.routers.runs import RunOut
+from app.discovery import service
+from app.discovery.matching import EXAMPLE_CRITERIA, SearchCriteria, describe
+from app.discovery.schemas import (
+    AlertFixtureImportOut,
+    AppliedOut,
+    LinkOut,
+    ListingDetailOut,
+    ListingOut,
+    ListingPageOut,
+    ManualEntryOut,
+    PortalLinkOut,
+    PortalName,
+    SaveOut,
+    SearchPageOut,
+    SearchSummaryOut,
+    SourceOut,
+    SourcesOut,
+)
+from app.services import runs
+
+router = APIRouter(prefix="/discovery", tags=["discovery"])
+
+PageNumber = Annotated[int, Query(ge=1, le=10_000)]
+PageSize = Annotated[int, Query(ge=1, le=service.MAX_PAGE_SIZE)]
+
+
+class EnabledRequest(BaseModel):
+    enabled: bool
+
+
+class BoardRequest(BaseModel):
+    board_token: str = Field(min_length=1, max_length=64)
+
+
+class SearchRequest(BaseModel):
+    criteria: SearchCriteria
+    page_size: int = Field(default=20, ge=1, le=service.MAX_PAGE_SIZE)
+
+
+class ExampleSearchOut(BaseModel):
+    """The reproducible example search, to pre-fill the form."""
+
+    criteria: SearchCriteria
+    query: str
+
+
+class PortalLinksRequest(BaseModel):
+    criteria: SearchCriteria
+
+
+class ManualEntryRequest(BaseModel):
+    title: str = Field(max_length=300)
+    company: str = Field(max_length=300)
+    url: str | None = Field(default=None, max_length=2_000)
+    apply_url: str | None = Field(default=None, max_length=2_000)
+    location: str | None = Field(default=None, max_length=300)
+    description: str | None = Field(default=None, max_length=60_000)
+
+
+class FixtureImportRequest(BaseModel):
+    portals: list[PortalName] | None = None  # default: all three
+
+
+class GroupRequest(BaseModel):
+    with_listing_id: int
+
+
+# ---------------------------------------------------------------- sources
+
+
+@router.get("/sources")
+def list_sources(_user: CurrentUser) -> SourcesOut:
+    """Every source: access status, coverage, attribution, last fetch, alert opt-ins."""
+    return service.list_sources()
+
+
+@router.patch("/sources/arbeitnow")
+def set_arbeitnow_enabled(body: EnabledRequest, _user: CurrentUser) -> SourceOut:
+    return service.set_source_enabled("arbeitnow", body.enabled)
+
+
+@router.post("/sources/greenhouse/boards", status_code=status.HTTP_201_CREATED)
+def add_greenhouse_board(body: BoardRequest, _user: CurrentUser) -> SourceOut:
+    """Add a company's Greenhouse board (checked against Greenhouse's fixed endpoint)."""
+    return service.add_greenhouse_board(body.board_token)
+
+
+@router.patch("/sources/greenhouse/boards/{board_token}")
+def set_greenhouse_board_enabled(
+    board_token: str, body: EnabledRequest, _user: CurrentUser
+) -> SourceOut:
+    return service.set_board_enabled(board_token, body.enabled)
+
+
+@router.delete("/sources/greenhouse/boards/{board_token}", status_code=status.HTTP_204_NO_CONTENT)
+def remove_greenhouse_board(board_token: str, _user: CurrentUser) -> Response:
+    service.remove_greenhouse_board(board_token)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.put("/sources/{portal}/alerts")
+def set_alert_opt_in(portal: PortalName, body: EnabledRequest, _user: CurrentUser) -> SourceOut:
+    """Switch the import of one portal's job-alert emails on or off (independent opt-in)."""
+    return service.set_alert_opt_in(portal, body.enabled)
+
+
+# ---------------------------------------------------------------- search
+
+
+@router.get("/example-search")
+def example_search(_user: CurrentUser) -> ExampleSearchOut:
+    return ExampleSearchOut(criteria=EXAMPLE_CRITERIA, query=describe(EXAMPLE_CRITERIA))
+
+
+@router.post("/portal-links")
+def portal_links(body: PortalLinksRequest, _user: CurrentUser) -> list[PortalLinkOut]:
+    """Links to continue the search on LinkedIn, Stepstone and XING. For the user to open;
+    they are not search results and the server never requests them."""
+    return service.portal_links(body.criteria)
+
+
+@router.post("/searches", status_code=status.HTTP_202_ACCEPTED)
+def start_search(
+    body: SearchRequest,
+    _user: CurrentUser,
+    idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
+) -> RunOut:
+    """Start a search as a background run. Poll GET /runs/{id}; on success its `result` is a
+    `SearchPageOut` (first page). The same criteria never run twice at the same time."""
+    criteria, page_size = body.criteria, body.page_size
+    run = runs.start(
+        "job_search",
+        service.search_subject(criteria),
+        lambda progress: service.run_search(criteria, progress, page_size=page_size),
+        idempotency_key=idempotency_key,
+    )
+    return RunOut.of(run)
+
+
+@router.get("/searches")
+def list_searches(_user: CurrentUser) -> list[SearchSummaryOut]:
+    """The user's searches: criteria and when each last ran."""
+    return service.list_searches()
+
+
+@router.get("/searches/{search_id}")
+def get_search_page(
+    search_id: int, _user: CurrentUser, page: PageNumber = 1, page_size: PageSize = 20
+) -> SearchPageOut:
+    """A page of a finished search: results, query, per-source status, data origin."""
+    return service.search_page(search_id, page, page_size)
+
+
+@router.delete("/searches/{search_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_search(search_id: int, _user: CurrentUser) -> Response:
+    service.delete_search(search_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+# ---------------------------------------------------------------- listings
+
+
+@router.get("/listings")
+def list_listings(
+    _user: CurrentUser,
+    source_kind: Literal["live_search", "imported_alert", "manual_entry"] | None = None,
+    provider: Annotated[str | None, Query(max_length=30)] = None,
+    data_origin: Literal["live", "fixture"] | None = None,
+    saved: bool | None = None,
+    q: Annotated[str | None, Query(max_length=100)] = None,
+    page: PageNumber = 1,
+    page_size: PageSize = 20,
+) -> ListingPageOut:
+    """Stored listings (search matches, imported alerts, manual entries) with label filters."""
+    return service.list_listings(
+        source_kind=source_kind,
+        provider=provider,
+        data_origin=data_origin,
+        saved=saved,
+        q=q,
+        page=page,
+        page_size=page_size,
+    )
+
+
+@router.post("/listings/manual", status_code=status.HTTP_201_CREATED)
+def add_manual_listing(body: ManualEntryRequest, _user: CurrentUser) -> ManualEntryOut:
+    """Add a role by hand (labelled manual_entry). The link is validated, never fetched."""
+    return service.add_manual(**body.model_dump())
+
+
+@router.post("/alerts/import-fixtures")
+def import_alert_fixtures(body: FixtureImportRequest, _user: CurrentUser) -> AlertFixtureImportOut:
+    """Offline mode only: import the synthetic sample alert emails (labelled fixture) for the
+    portals whose alert import is switched on."""
+    return service.import_alert_fixtures(body.portals)
+
+
+@router.get("/listings/{listing_id}")
+def get_listing(listing_id: int, _user: CurrentUser) -> ListingDetailOut:
+    """One listing with its full description and the other sources of the same role."""
+    return service.get_listing(listing_id)
+
+
+@router.delete("/listings/{listing_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_listing(listing_id: int, _user: CurrentUser) -> Response:
+    service.delete_listing(listing_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/listings/{listing_id}/open")
+def open_listing(listing_id: int, _user: CurrentUser) -> LinkOut:
+    """The original posting's validated link for the browser to open (records the click)."""
+    return service.open_original(listing_id)
+
+
+@router.post("/listings/{listing_id}/apply-link")
+def open_apply_link(listing_id: int, _user: CurrentUser) -> LinkOut:
+    """The application link for the browser to open. Does NOT mark the card Applied."""
+    return service.open_apply_link(listing_id)
+
+
+@router.post("/listings/{listing_id}/save")
+def save_listing(listing_id: int, _user: CurrentUser) -> SaveOut:
+    """Save to the board (idempotent). `job_id` also starts "review a CV against it"."""
+    return service.save_to_board(listing_id)
+
+
+@router.post("/listings/{listing_id}/confirm-applied")
+def confirm_applied(listing_id: int, _user: CurrentUser) -> AppliedOut:
+    """The user confirms the application was submitted: the card moves to Applied."""
+    return service.confirm_applied(listing_id)
+
+
+@router.post("/listings/{listing_id}/ungroup")
+def ungroup_listing(listing_id: int, _user: CurrentUser) -> ListingOut:
+    """Split a listing off its cross-posting group."""
+    return service.ungroup(listing_id)
+
+
+@router.post("/listings/{listing_id}/group")
+def group_listing(listing_id: int, body: GroupRequest, _user: CurrentUser) -> ListingOut:
+    """Merge a listing into another listing's group (the user says it is the same role)."""
+    return service.group_with(listing_id, body.with_listing_id)

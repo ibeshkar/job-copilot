@@ -5,7 +5,7 @@
 # Used by: app/agent/application_graph.py, app/agent/nodes/*.py, tests/graph_fakes.py.
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from langchain_core.language_models import BaseChatModel
 
@@ -29,6 +29,11 @@ class GraphDeps:
     list_style_rules: Callable[[], list[StyleRule]]  # writing rules, e.g. "Avoid 'passionate'"
     add_style_rule: Callable[[StyleRule], str]  # remember a learned rule → its key (for undo)
     save_draft: Callable[[int, Drafts, bool], None]  # (job_id, drafts, is_user_edited) → Draft
+    # (job_id, drafts, is_user_edited) → True if exactly this is the newest saved version.
+    # A step repeated after a failure asks first, so it never saves the same draft twice.
+    draft_already_saved: Callable[[int, Drafts, bool], bool] = field(
+        default=lambda job_id, drafts, is_user_edited: False
+    )
 
 
 def default_deps() -> GraphDeps:
@@ -43,11 +48,22 @@ def default_deps() -> GraphDeps:
     from app.memory.store import Fact, get_preferences, get_profile
     from app.rag.ingest import count_chunks
     from app.rag.retriever import search_evidence
-    from app.services.applications import save_analysis_to_job, save_draft_version
+    from app.services.applications import (
+        list_draft_versions,
+        save_analysis_to_job,
+        save_draft_version,
+    )
     from app.services.web_fetch import fetch_page_text
 
+    def draft_already_saved(job_id: int, drafts: Drafts, is_user_edited: bool) -> bool:
+        versions = list_draft_versions(job_id)  # newest first
+        if not versions or versions[0].is_user_edited != is_user_edited:
+            return False
+        newest = versions[0].drafts
+        return (newest.cv_bullets, newest.cover_letter) == (drafts.cv_bullets, drafts.cover_letter)
+
     return GraphDeps(
-        llm=get_llm() if get_settings().has_llm_key else None,
+        llm=get_llm() if get_settings().ai_available else None,
         search=lambda query, k: search_evidence(query, k=k),
         knowledge_base_size=count_chunks,
         get_profile=get_profile,
@@ -59,4 +75,5 @@ def default_deps() -> GraphDeps:
         list_style_rules=lambda: list(store.list_style_rules().values()),
         add_style_rule=store.add_style_rule,
         save_draft=save_draft_version,
+        draft_already_saved=draft_already_saved,
     )

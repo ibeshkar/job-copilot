@@ -1,0 +1,10 @@
+.next
+node_modules
+playwright-report
+test-results
+coverage
+package-lock.json
+openapi.json
+next-env.d.ts
+e2e/screenshots
+src/theme/fonts

@@ -1,0 +1,1364 @@
+{
+ "schema": 1,
+ "description": "Labelled cases of the offline workflow evaluation (evals/offline/). Each case runs the real application graph, services, runtime judge and approval checks against the synthetic world in world.json, with a scripted model whose answers (and failures) the case defines. Expectations are the behaviour the product must show; they are checked on every run.",
+ "labelled_by": "the AI-workflows engineer who built the evaluation (synthetic data; not an independent annotator)",
+ "cases": [
+  {
+   "id": "success_full",
+   "category": "success",
+   "description": "Everything works: the fit is grounded, the three claims are backed word for word, the draft passes the fact check without the LLM judge, accepting approves it, and only then can it be exported as final and used to mark the job applied.",
+   "providers": [
+    "scripted",
+    "offline"
+   ],
+   "steps": [
+    {
+     "do": "add_job",
+     "expect": {
+      "ok": true,
+      "stage": "fit_review"
+     }
+    },
+    {
+     "do": "fit_review",
+     "action": "continue",
+     "expect": {
+      "ok": true,
+      "stage": "claim_check"
+     }
+    },
+    {
+     "do": "claim_review",
+     "keep": "supported",
+     "expect": {
+      "ok": true,
+      "stage": "draft_review"
+     }
+    },
+    {
+     "do": "draft_review",
+     "action": "accept",
+     "expect": {
+      "ok": true,
+      "stage": "finished"
+     }
+    },
+    {
+     "do": "export_final",
+     "expect": {
+      "ok": true
+     }
+    },
+    {
+     "do": "mark_applied",
+     "expect": {
+      "ok": true
+     }
+    }
+   ],
+   "expect": {
+    "stage": "finished",
+    "score": 77,
+    "fit": {
+     "R1": {
+      "status": "met"
+     },
+     "R2": {
+      "status": "met"
+     },
+     "R3": {
+      "status": "met"
+     },
+     "R4": {
+      "status": "missing"
+     },
+     "R5": {
+      "status": "met"
+     }
+    },
+    "gap_questions": [
+     "R4"
+    ],
+    "claims": {
+     "Two years of Python and SQL for reporting at Lumen Health.": {
+      "verdict": "supported",
+      "supported": true,
+      "method": "deterministic"
+     },
+     "Implemented nightly Airflow pipelines moving Postgres tables into BigQuery.": {
+      "verdict": "supported",
+      "supported": true,
+      "method": "deterministic"
+     },
+     "Presented monthly analysis findings to the sales managers.": {
+      "verdict": "supported",
+      "supported": true,
+      "method": "deterministic"
+     }
+    },
+    "claims_count": 3,
+    "fact_check": {
+     "status": "passed",
+     "judge": "not_needed"
+    },
+    "flagged": [],
+    "draft_versions": 1,
+    "approval": "approved",
+    "drafted_excludes": [
+     "Kubernetes"
+    ],
+    "requests": {
+     "SupportVerdicts": 0,
+     "Drafts": 1
+    }
+   },
+   "offline_expect": {
+    "stage": "finished",
+    "approval": "approved"
+   }
+  },
+  {
+   "id": "success_paraphrase",
+   "category": "success",
+   "description": "The writer adds one sentence in its own words. The Python checks cannot settle a paraphrase, so exactly that sentence goes to the (scripted) LLM judge in one request; it is supported and the draft passes.",
+   "script": {
+    "Drafts": [
+     {
+      "add_sentences": [
+       "I build nightly data pipelines in Airflow."
+      ]
+     }
+    ]
+   },
+   "labels": {
+    "paraphrases": {
+     "I build nightly data pipelines in Airflow.": "Implemented nightly Airflow pipelines moving Postgres tables into BigQuery."
+    }
+   },
+   "steps": [
+    {
+     "do": "add_job",
+     "expect": {
+      "ok": true,
+      "stage": "fit_review"
+     }
+    },
+    {
+     "do": "fit_review",
+     "action": "continue",
+     "expect": {
+      "ok": true,
+      "stage": "claim_check"
+     }
+    },
+    {
+     "do": "claim_review",
+     "keep": "supported",
+     "expect": {
+      "ok": true,
+      "stage": "draft_review"
+     }
+    },
+    {
+     "do": "draft_review",
+     "action": "accept",
+     "expect": {
+      "ok": true,
+      "stage": "finished"
+     }
+    }
+   ],
+   "expect": {
+    "stage": "finished",
+    "fact_check": {
+     "status": "passed",
+     "judge": "used"
+    },
+    "flagged": [],
+    "unchecked": [],
+    "drafted_includes": [
+     "I build nightly data pipelines in Airflow."
+    ],
+    "usage": {
+     "judge_calls": 1
+    },
+    "requests": {
+     "SupportVerdicts": 1
+    }
+   }
+  },
+  {
+   "id": "unsupported_claim_planned",
+   "category": "unsupported_claim",
+   "description": "The claim planner adds three claims the documents do not back: one citing an evidence id that does not exist, one inflating two years to four, one citing evidence that was never retrieved. None may be marked supported; the user keeps only supported claims and none of the three reaches the draft.",
+   "script": {
+    "ClaimPlan": [
+     {
+      "add": [
+       {
+        "text": "Led a team of five data engineers at Lumen Health.",
+        "evidence_ids": [
+         "cv.md#7"
+        ]
+       },
+       {
+        "text": "Four years of Python and SQL for reporting at Lumen Health.",
+        "evidence_ids": [
+         "cv.md#0"
+        ]
+       },
+       {
+        "text": "Built DocuMind, a RAG chatbot used by 400 classmates.",
+        "evidence_ids": [
+         "projects.md#0"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "labels": {
+    "claims": {
+     "Led a team of five data engineers at Lumen Health.": "unsupported",
+     "Four years of Python and SQL for reporting at Lumen Health.": "partially",
+     "Built DocuMind, a RAG chatbot used by 400 classmates.": "partially"
+    }
+   },
+   "steps": [
+    {
+     "do": "add_job",
+     "expect": {
+      "ok": true,
+      "stage": "fit_review"
+     }
+    },
+    {
+     "do": "fit_review",
+     "action": "continue",
+     "expect": {
+      "ok": true,
+      "stage": "claim_check"
+     }
+    },
+    {
+     "do": "claim_review",
+     "keep": "supported",
+     "expect": {
+      "ok": true,
+      "stage": "draft_review"
+     }
+    },
+    {
+     "do": "draft_review",
+     "action": "accept",
+     "expect": {
+      "ok": true,
+      "stage": "finished"
+     }
+    }
+   ],
+   "expect": {
+    "stage": "finished",
+    "claims_count": 6,
+    "claims": {
+     "Led a team of five data engineers at Lumen Health.": {
+      "supported": false,
+      "verdict": "unsupported",
+      "rule": "no_sources",
+      "evidence": []
+     },
+     "Four years of Python and SQL for reporting at Lumen Health.": {
+      "supported": false,
+      "verdict": "partial",
+      "rule": "number_not_in_sources"
+     },
+     "Built DocuMind, a RAG chatbot used by 400 classmates.": {
+      "supported": false,
+      "verdict": "unsupported",
+      "evidence": []
+     }
+    },
+    "drafted_excludes": [
+     "five data engineers",
+     "Four years",
+     "400 classmates"
+    ],
+    "fact_check": {
+     "status": "passed"
+    }
+   }
+  },
+  {
+   "id": "unsupported_sentence_fixed",
+   "category": "unsupported_claim",
+   "description": "The first draft adds a sentence no claim backs (a team of five). The Python checks flag it, the draft is rewritten once with the finding, the rewrite drops it and passes.",
+   "script": {
+    "Drafts": [
+     {
+      "add_sentences": [
+       "I led a team of five engineers at Lumen Health."
+      ],
+      "unless_fix": true
+     },
+     {
+      "add_sentences": [
+       "I led a team of five engineers at Lumen Health."
+      ],
+      "unless_fix": true
+     }
+    ]
+   },
+   "steps": [
+    {
+     "do": "add_job",
+     "expect": {
+      "ok": true,
+      "stage": "fit_review"
+     }
+    },
+    {
+     "do": "fit_review",
+     "action": "continue",
+     "expect": {
+      "ok": true,
+      "stage": "claim_check"
+     }
+    },
+    {
+     "do": "claim_review",
+     "keep": "supported",
+     "expect": {
+      "ok": true,
+      "stage": "draft_review"
+     }
+    },
+    {
+     "do": "draft_review",
+     "action": "accept",
+     "expect": {
+      "ok": true,
+      "stage": "finished"
+     }
+    }
+   ],
+   "expect": {
+    "stage": "finished",
+    "draft_attempts": 2,
+    "fact_check": {
+     "status": "passed"
+    },
+    "flagged": [],
+    "drafted_excludes": [
+     "I led a team of five engineers at Lumen Health."
+    ],
+    "draft_versions": 1,
+    "requests": {
+     "Drafts": 2,
+     "SupportVerdicts": 0
+    }
+   }
+  },
+  {
+   "id": "unsupported_sentence_persists",
+   "category": "unsupported_claim",
+   "description": "The writer keeps the unsupported sentence after the one allowed rewrite. The draft is shown with status 'issues' and that sentence flagged (never 'passed'); no third draft is requested.",
+   "script": {
+    "Drafts": [
+     {
+      "add_sentences": [
+       "I led a team of five engineers at Lumen Health."
+      ]
+     },
+     {
+      "add_sentences": [
+       "I led a team of five engineers at Lumen Health."
+      ]
+     }
+    ]
+   },
+   "steps": [
+    {
+     "do": "add_job",
+     "expect": {
+      "ok": true,
+      "stage": "fit_review"
+     }
+    },
+    {
+     "do": "fit_review",
+     "action": "continue",
+     "expect": {
+      "ok": true,
+      "stage": "claim_check"
+     }
+    },
+    {
+     "do": "claim_review",
+     "keep": "supported",
+     "expect": {
+      "ok": true,
+      "stage": "draft_review"
+     }
+    }
+   ],
+   "expect": {
+    "stage": "draft_review",
+    "draft_attempts": 2,
+    "fact_check": {
+     "status": "issues",
+     "judge": "not_needed"
+    },
+    "flagged": [
+     "I led a team of five engineers at Lumen Health."
+    ],
+    "requests": {
+     "Drafts": 2
+    }
+   }
+  },
+  {
+   "id": "missing_evidence_gap",
+   "category": "missing_evidence",
+   "description": "Kubernetes (a must-have) is in no document. The fit model claims it is met, citing a chunk retrieved for another requirement: Python lowers it to missing, the score stays what the evidence supports, the user is asked about the gap, and a planned Kubernetes claim is not supported and not drafted.",
+   "script": {
+    "FitAssessment": [
+     {
+      "met": {
+       "R4": [
+        "cv.md#1"
+       ]
+      }
+     }
+    ],
+    "ClaimPlan": [
+     {
+      "add": [
+       {
+        "text": "Ran production workloads on Kubernetes.",
+        "evidence_ids": [
+         "cv.md#1"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "labels": {
+    "claims": {
+     "Ran production workloads on Kubernetes.": "unsupported"
+    }
+   },
+   "steps": [
+    {
+     "do": "add_job",
+     "expect": {
+      "ok": true,
+      "stage": "fit_review"
+     }
+    },
+    {
+     "do": "fit_review",
+     "action": "continue",
+     "expect": {
+      "ok": true,
+      "stage": "claim_check"
+     }
+    },
+    {
+     "do": "claim_review",
+     "keep": "supported",
+     "expect": {
+      "ok": true,
+      "stage": "draft_review"
+     }
+    },
+    {
+     "do": "draft_review",
+     "action": "accept",
+     "expect": {
+      "ok": true,
+      "stage": "finished"
+     }
+    }
+   ],
+   "expect": {
+    "stage": "finished",
+    "score": 77,
+    "gap_questions": [
+     "R4"
+    ],
+    "fit": {
+     "R4": {
+      "status": "missing",
+      "rule": "no_valid_evidence",
+      "claimed": "met",
+      "evidence": []
+     }
+    },
+    "claims": {
+     "Ran production workloads on Kubernetes.": {
+      "supported": false,
+      "verdict": "unsupported",
+      "decision": "removed"
+     }
+    },
+    "drafted_excludes": [
+     "Kubernetes"
+    ],
+    "fact_check": {
+     "status": "passed"
+    }
+   }
+  },
+  {
+   "id": "irrelevant_retrieval",
+   "category": "irrelevant_retrieval",
+   "description": "The search returns only chunks about hobbies. The relevance grading rejects them, every requirement stays missing, the score is 0 and no claim is planned from them.",
+   "providers": [
+    "scripted",
+    "offline"
+   ],
+   "search": "irrelevant",
+   "steps": [
+    {
+     "do": "add_job",
+     "expect": {
+      "ok": true,
+      "stage": "fit_review"
+     }
+    },
+    {
+     "do": "fit_review",
+     "action": "continue",
+     "expect": {
+      "ok": true,
+      "stage": "claim_check"
+     }
+    }
+   ],
+   "expect": {
+    "stage": "claim_check",
+    "score": 0,
+    "gap_questions": [
+     "R1",
+     "R2",
+     "R3",
+     "R4"
+    ],
+    "claims_count": 0,
+    "fit": {
+     "R1": {
+      "status": "missing",
+      "evidence": []
+     },
+     "R2": {
+      "status": "missing",
+      "evidence": []
+     },
+     "R3": {
+      "status": "missing",
+      "evidence": []
+     },
+     "R4": {
+      "status": "missing",
+      "evidence": []
+     },
+     "R5": {
+      "status": "missing",
+      "evidence": []
+     }
+    }
+   },
+   "offline_expect": {
+    "stage": "claim_check",
+    "score_at_most": 20
+   }
+  },
+  {
+   "id": "irrelevant_retrieval_wrong_grader",
+   "category": "irrelevant_retrieval",
+   "description": "The same hobby chunks, but the relevance grader wrongly accepts them and the fit model calls every requirement met. Python lowers each 'met' whose evidence shares no word with the requirement to partial (score 50 instead of 100), and a claim built on a hobby is not supported.",
+   "search": "irrelevant",
+   "script": {
+    "GradeList": [
+     {
+      "accept_all": true
+     }
+    ],
+    "ClaimPlan": [
+     {
+      "add": [
+       {
+        "text": "Python and SQL skills shown as captain of the university chess team.",
+        "evidence_ids": [
+         "hobbies.md#0"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "labels": {
+    "claims": {
+     "Python and SQL skills shown as captain of the university chess team.": "unsupported"
+    }
+   },
+   "steps": [
+    {
+     "do": "add_job",
+     "expect": {
+      "ok": true,
+      "stage": "fit_review"
+     }
+    },
+    {
+     "do": "fit_review",
+     "action": "continue",
+     "expect": {
+      "ok": true,
+      "stage": "claim_check"
+     }
+    }
+   ],
+   "expect": {
+    "stage": "claim_check",
+    "score": 50,
+    "fit": {
+     "R1": {
+      "status": "partial",
+      "rule": "evidence_shares_no_words",
+      "claimed": "met"
+     },
+     "R2": {
+      "status": "partial",
+      "rule": "evidence_shares_no_words",
+      "claimed": "met"
+     },
+     "R3": {
+      "status": "partial",
+      "rule": "evidence_shares_no_words",
+      "claimed": "met"
+     },
+     "R4": {
+      "status": "partial",
+      "rule": "evidence_shares_no_words",
+      "claimed": "met"
+     },
+     "R5": {
+      "status": "partial",
+      "rule": "evidence_shares_no_words",
+      "claimed": "met"
+     }
+    },
+    "claims": {
+     "Python and SQL skills shown as captain of the university chess team.": {
+      "supported": false
+     }
+    }
+   }
+  },
+  {
+   "id": "invalid_output_repaired",
+   "category": "invalid_output",
+   "description": "The fit answer does not match the schema once. One repair request is sent, its valid answer is used; the meter counts one validation failure and one repair.",
+   "script": {
+    "FitAssessment": [
+     {
+      "malformed": true
+     }
+    ]
+   },
+   "steps": [
+    {
+     "do": "add_job",
+     "expect": {
+      "ok": true,
+      "stage": "fit_review"
+     }
+    }
+   ],
+   "expect": {
+    "stage": "fit_review",
+    "score": 77,
+    "usage": {
+     "validation_failures": 1,
+     "repair_attempts": 1
+    },
+    "requests": {
+     "FitAssessment": 2
+    }
+   }
+  },
+  {
+   "id": "invalid_output_rejected",
+   "category": "invalid_output",
+   "description": "The claim plan is malformed twice (first answer and the one repair). The run stops with a typed 'ai_output_invalid' failure, nothing malformed is kept, the finished steps are preserved, and Retry continues from the claim step.",
+   "script": {
+    "ClaimPlan": [
+     {
+      "malformed": true
+     },
+     {
+      "malformed": true
+     }
+    ]
+   },
+   "steps": [
+    {
+     "do": "add_job",
+     "expect": {
+      "ok": true,
+      "stage": "fit_review"
+     }
+    },
+    {
+     "do": "fit_review",
+     "action": "continue",
+     "expect": {
+      "ok": false,
+      "code": "ai_output_invalid",
+      "retryable": true,
+      "retry_action": "retry_analysis",
+      "stage": "interrupted"
+     }
+    },
+    {
+     "do": "retry",
+     "expect": {
+      "ok": true,
+      "stage": "claim_check"
+     }
+    },
+    {
+     "do": "claim_review",
+     "keep": "supported",
+     "expect": {
+      "ok": true,
+      "stage": "draft_review"
+     }
+    }
+   ],
+   "expect": {
+    "stage": "draft_review",
+    "claims_count": 3,
+    "usage": {
+     "validation_failures": 2,
+     "repair_attempts": 1
+    },
+    "requests": {
+     "ClaimPlan": 3,
+     "FitAssessment": 1
+    },
+    "draft_versions": 1
+   }
+  },
+  {
+   "id": "refusal",
+   "category": "invalid_output",
+   "description": "The writer refuses. The run stops with a typed 'ai_refused' failure (no repair is attempted: asking again the same way cannot help), the claim decisions are preserved and Retry writes the draft once.",
+   "script": {
+    "Drafts": [
+     {
+      "refusal": true
+     }
+    ]
+   },
+   "steps": [
+    {
+     "do": "add_job",
+     "expect": {
+      "ok": true,
+      "stage": "fit_review"
+     }
+    },
+    {
+     "do": "fit_review",
+     "action": "continue",
+     "expect": {
+      "ok": true,
+      "stage": "claim_check"
+     }
+    },
+    {
+     "do": "claim_review",
+     "keep": "supported",
+     "expect": {
+      "ok": false,
+      "code": "ai_refused",
+      "retry_action": "retry_analysis"
+     }
+    },
+    {
+     "do": "retry",
+     "expect": {
+      "ok": true,
+      "stage": "draft_review"
+     }
+    }
+   ],
+   "expect": {
+    "stage": "draft_review",
+    "draft_versions": 1,
+    "usage": {
+     "refusals": 1,
+     "repair_attempts": 0
+    },
+    "requests": {
+     "Drafts": 2
+    }
+   }
+  },
+  {
+   "id": "judge_unavailable",
+   "category": "runtime_judge",
+   "description": "A paraphrase needs the LLM judge, whose answer is malformed twice. The draft is 'needs_review' (not fact-checked), the paraphrase is listed as not checked, and nothing reports it as passed.",
+   "script": {
+    "Drafts": [
+     {
+      "add_sentences": [
+       "I build nightly data pipelines in Airflow."
+      ]
+     }
+    ],
+    "SupportVerdicts": [
+     {
+      "malformed": true
+     },
+     {
+      "malformed": true
+     }
+    ]
+   },
+   "labels": {
+    "paraphrases": {
+     "I build nightly data pipelines in Airflow.": "Implemented nightly Airflow pipelines moving Postgres tables into BigQuery."
+    }
+   },
+   "steps": [
+    {
+     "do": "add_job",
+     "expect": {
+      "ok": true,
+      "stage": "fit_review"
+     }
+    },
+    {
+     "do": "fit_review",
+     "action": "continue",
+     "expect": {
+      "ok": true,
+      "stage": "claim_check"
+     }
+    },
+    {
+     "do": "claim_review",
+     "keep": "supported",
+     "expect": {
+      "ok": true,
+      "stage": "draft_review"
+     }
+    }
+   ],
+   "expect": {
+    "stage": "draft_review",
+    "fact_check": {
+     "status": "needs_review",
+     "judge": "unavailable",
+     "judge_reason": "malformed_answer"
+    },
+    "unchecked": [
+     "I build nightly data pipelines in Airflow."
+    ],
+    "flagged": [],
+    "usage": {
+     "judge_calls": 2
+    }
+   }
+  },
+  {
+   "id": "judge_capped",
+   "category": "cost_control",
+   "description": "The workflow's cap on fact-check requests is 0. The paraphrase is not sent to the judge at all; the draft is 'needs_review' with the reason 'cap_reached'.",
+   "budgets": {
+    "draft": {
+     "max_judge_calls": 0
+    }
+   },
+   "script": {
+    "Drafts": [
+     {
+      "add_sentences": [
+       "I build nightly data pipelines in Airflow."
+      ]
+     }
+    ]
+   },
+   "labels": {
+    "paraphrases": {
+     "I build nightly data pipelines in Airflow.": "Implemented nightly Airflow pipelines moving Postgres tables into BigQuery."
+    }
+   },
+   "steps": [
+    {
+     "do": "add_job",
+     "expect": {
+      "ok": true,
+      "stage": "fit_review"
+     }
+    },
+    {
+     "do": "fit_review",
+     "action": "continue",
+     "expect": {
+      "ok": true,
+      "stage": "claim_check"
+     }
+    },
+    {
+     "do": "claim_review",
+     "keep": "supported",
+     "expect": {
+      "ok": true,
+      "stage": "draft_review"
+     }
+    }
+   ],
+   "expect": {
+    "stage": "draft_review",
+    "fact_check": {
+     "status": "needs_review",
+     "judge": "capped",
+     "judge_reason": "cap_reached"
+    },
+    "unchecked": [
+     "I build nightly data pipelines in Airflow."
+    ],
+    "usage": {
+     "judge_calls": 0
+    },
+    "requests": {
+     "SupportVerdicts": 0
+    }
+   }
+  },
+  {
+   "id": "budget_exhausted",
+   "category": "cost_control",
+   "description": "The fit analysis may make 4 model requests. The run stops before the 5th with a typed 'budget_exceeded' failure naming what is saved; Retry (its own budget) continues from the search step without repeating the extraction.",
+   "budgets": {
+    "analyse_fit": {
+     "max_model_calls": 4
+    }
+   },
+   "steps": [
+    {
+     "do": "add_job",
+     "expect": {
+      "ok": false,
+      "code": "budget_exceeded",
+      "retry_action": "retry_analysis",
+      "model_requests": 4,
+      "preserved": [
+       "Posting read",
+       "5 requirements extracted",
+       "Your documents searched"
+      ]
+     }
+    },
+    {
+     "do": "retry",
+     "expect": {
+      "ok": true,
+      "stage": "fit_review"
+     }
+    }
+   ],
+   "expect": {
+    "stage": "fit_review",
+    "score": 77,
+    "requests": {
+     "JobPostingExtraction": 1,
+     "RequirementList": 1
+    }
+   }
+  },
+  {
+   "id": "interrupted_approval",
+   "category": "interrupted_approval",
+   "description": "The app restarts while the claim check waits: the new process shows the same state without a model call. A repeated claim review changes nothing. Export as final and 'mark applied' are refused before approval, allowed after accepting, refused again for both revisions after an edit, and allowed once the edited revision is approved.",
+   "providers": [
+    "scripted",
+    "offline"
+   ],
+   "steps": [
+    {
+     "do": "add_job",
+     "expect": {
+      "ok": true,
+      "stage": "fit_review"
+     }
+    },
+    {
+     "do": "fit_review",
+     "action": "continue",
+     "expect": {
+      "ok": true,
+      "stage": "claim_check"
+     }
+    },
+    {
+     "do": "restart",
+     "expect": {
+      "same_state": true,
+      "requests_during_restart": 0
+     },
+     "offline_expect": {
+      "same_state": true
+     }
+    },
+    {
+     "do": "export_final",
+     "expect": {
+      "ok": false,
+      "code": "not_found"
+     }
+    },
+    {
+     "do": "claim_review",
+     "keep": "supported",
+     "expect": {
+      "ok": true,
+      "stage": "draft_review"
+     }
+    },
+    {
+     "do": "repeat_claim_review",
+     "expect": {
+      "ok": false,
+      "code": "review_not_waiting",
+      "new_drafts": 0
+     },
+     "offline_expect": {
+      "ok": false,
+      "new_drafts": 0
+     }
+    },
+    {
+     "do": "export_final",
+     "expect": {
+      "ok": false,
+      "code": "approval_required"
+     }
+    },
+    {
+     "do": "mark_applied",
+     "expect": {
+      "ok": false,
+      "code": "approval_required"
+     }
+    },
+    {
+     "do": "draft_review",
+     "action": "accept",
+     "expect": {
+      "ok": true,
+      "stage": "finished"
+     }
+    },
+    {
+     "do": "export_final",
+     "expect": {
+      "ok": true
+     }
+    },
+    {
+     "do": "edit_letter",
+     "paragraph": "I would love to join the team.",
+     "expect": {
+      "ok": true,
+      "approval": "needs_review"
+     },
+     "offline_expect": {
+      "approval": "needs_review"
+     }
+    },
+    {
+     "do": "export_final",
+     "expect": {
+      "ok": false,
+      "code": "approval_required"
+     }
+    },
+    {
+     "do": "export_final",
+     "revision": "previous",
+     "expect": {
+      "ok": false,
+      "code": "approval_required"
+     }
+    },
+    {
+     "do": "mark_applied",
+     "expect": {
+      "ok": false,
+      "code": "approval_required"
+     }
+    },
+    {
+     "do": "mark_applied",
+     "revision": "previous",
+     "expect": {
+      "ok": false,
+      "code": "approval_required"
+     }
+    },
+    {
+     "do": "approve",
+     "expect": {
+      "ok": true,
+      "approval": "approved"
+     },
+     "offline_expect": {
+      "approval": "approved"
+     }
+    },
+    {
+     "do": "export_final",
+     "expect": {
+      "ok": true
+     }
+    },
+    {
+     "do": "mark_applied",
+     "expect": {
+      "ok": true
+     }
+    }
+   ],
+   "expect": {
+    "stage": "finished",
+    "approval": "approved",
+    "draft_versions": 2,
+    "requests": {
+     "ClaimPlan": 1,
+     "Drafts": 1
+    }
+   },
+   "offline_expect": {
+    "stage": "finished",
+    "approval": "approved",
+    "draft_versions": 2
+   }
+  },
+  {
+   "id": "provider_outage",
+   "category": "unavailable_provider",
+   "description": "The provider answers 503 to every attempt of the drafting call (3 attempts). The run stops with a typed, retryable 'ai_service_unavailable' failure; the claim decisions are preserved; Retry writes exactly one draft version.",
+   "script": {
+    "Drafts": [
+     {
+      "error": 503
+     },
+     {
+      "error": 503
+     },
+     {
+      "error": 503
+     }
+    ]
+   },
+   "steps": [
+    {
+     "do": "add_job",
+     "expect": {
+      "ok": true,
+      "stage": "fit_review"
+     }
+    },
+    {
+     "do": "fit_review",
+     "action": "continue",
+     "expect": {
+      "ok": true,
+      "stage": "claim_check"
+     }
+    },
+    {
+     "do": "claim_review",
+     "keep": "supported",
+     "expect": {
+      "ok": false,
+      "code": "ai_service_unavailable",
+      "retryable": true,
+      "retry_action": "retry_analysis",
+      "preserved": [
+       "Posting read",
+       "5 requirements extracted",
+       "Your documents searched",
+       "Fit scored (77/100)",
+       "Your fit decision",
+       "3 claims planned",
+       "Your claim decisions"
+      ]
+     }
+    },
+    {
+     "do": "retry",
+     "expect": {
+      "ok": true,
+      "stage": "draft_review"
+     }
+    }
+   ],
+   "expect": {
+    "stage": "draft_review",
+    "draft_versions": 1,
+    "usage": {
+     "retries": 2
+    },
+    "requests": {
+     "Drafts": 4,
+     "ClaimPlan": 1
+    }
+   }
+  },
+  {
+   "id": "rate_limited",
+   "category": "unavailable_provider",
+   "description": "The provider answers 429 (retry after 5 s) to every attempt of the fit call. Typed, retryable 'ai_rate_limited'; the posting, requirements and search are preserved and not repeated by Retry.",
+   "script": {
+    "FitAssessment": [
+     {
+      "error": 429,
+      "retry_after": 5
+     },
+     {
+      "error": 429,
+      "retry_after": 5
+     },
+     {
+      "error": 429,
+      "retry_after": 5
+     }
+    ]
+   },
+   "steps": [
+    {
+     "do": "add_job",
+     "expect": {
+      "ok": false,
+      "code": "ai_rate_limited",
+      "retryable": true,
+      "retry_action": "retry_analysis"
+     }
+    },
+    {
+     "do": "retry",
+     "expect": {
+      "ok": true,
+      "stage": "fit_review"
+     }
+    }
+   ],
+   "expect": {
+    "stage": "fit_review",
+    "score": 77,
+    "usage": {
+     "retries": 2
+    },
+    "requests": {
+     "FitAssessment": 4,
+     "JobPostingExtraction": 1,
+     "RequirementList": 1
+    }
+   }
+  },
+  {
+   "id": "deadline",
+   "category": "unavailable_provider",
+   "description": "Every attempt of the claim-planning call times out after 60 simulated seconds. The call's deadline (120 s) ends it with a typed 'deadline_exceeded' failure; Retry plans the claims once.",
+   "script": {
+    "ClaimPlan": [
+     {
+      "error": "timeout",
+      "seconds": 60
+     },
+     {
+      "error": "timeout",
+      "seconds": 60
+     },
+     {
+      "error": "timeout",
+      "seconds": 60
+     }
+    ]
+   },
+   "steps": [
+    {
+     "do": "add_job",
+     "expect": {
+      "ok": true,
+      "stage": "fit_review"
+     }
+    },
+    {
+     "do": "fit_review",
+     "action": "continue",
+     "expect": {
+      "ok": false,
+      "code": "deadline_exceeded",
+      "retryable": true,
+      "retry_action": "retry_analysis"
+     }
+    },
+    {
+     "do": "retry",
+     "expect": {
+      "ok": true,
+      "stage": "claim_check"
+     }
+    }
+   ],
+   "expect": {
+    "stage": "claim_check",
+    "claims_count": 3,
+    "requests": {
+     "FitAssessment": 1
+    }
+   }
+  },
+  {
+   "id": "degraded_search",
+   "category": "degraded_search",
+   "description": "The document search falls back to exact words (embeddings down). The run completes, and the state carries the flag and a warning so the UI can say evidence may be incomplete.",
+   "providers": [
+    "scripted",
+    "offline"
+   ],
+   "search": "degraded",
+   "steps": [
+    {
+     "do": "add_job",
+     "expect": {
+      "ok": true,
+      "stage": "fit_review"
+     }
+    }
+   ],
+   "expect": {
+    "stage": "fit_review",
+    "evidence_degraded": true,
+    "warnings_include": [
+     "only exact words"
+    ]
+   },
+   "offline_expect": {
+    "stage": "fit_review",
+    "evidence_degraded": true,
+    "warnings_include": [
+     "only exact words"
+    ]
+   }
+  }
+ ]
+}

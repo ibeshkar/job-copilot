@@ -54,12 +54,19 @@ def save_to_tracker(state: ApplicationState, deps: GraphDeps) -> dict:
     """Write the posting and fit score to the job's row, so the board card shows them.
 
     If the user accepted drafts they had edited, the edited version is saved as a new draft
-    version too (the AI's version was already saved by the output guard).
+    version too (the AI's version was already saved by the output guard). Both writes are
+    safe to repeat: the card is overwritten with the same values, and the edited version is
+    skipped if it is already the newest saved one (a retry after a failure in this step).
     """
     job_id = state.get("job_id")
     if job_id is not None and state.get("job") is not None:
         deps.save_job(job_id, state["job"], state.get("fit"))
     edits = state.get("user_edits")
-    if job_id is not None and edits is not None and edits != state.get("drafts"):
+    if (
+        job_id is not None
+        and edits is not None
+        and edits != state.get("drafts")
+        and not deps.draft_already_saved(job_id, edits, True)
+    ):
         deps.save_draft(job_id, edits, True)
     return {}

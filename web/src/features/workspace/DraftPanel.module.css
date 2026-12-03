@@ -1,0 +1,193 @@
+.revisionLine {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--mantine-spacing-md);
+  color: var(--jc-color-text-muted);
+  font-size: var(--mantine-font-size-sm);
+}
+
+.revisionLine strong {
+  color: var(--jc-color-text);
+}
+
+.editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-md);
+  min-width: 0;
+}
+
+.fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: var(--mantine-spacing-md);
+  border: 1px solid var(--jc-color-border);
+  border-radius: var(--mantine-radius-md);
+  background: var(--jc-color-surface);
+}
+
+.legend {
+  padding: 0 var(--mantine-spacing-xs);
+  font-family: var(--mantine-font-family-headings);
+  font-size: var(--mantine-font-size-lg);
+  font-weight: 600;
+}
+
+/* The letter is written and read at a readable measure. */
+.letter {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+  max-width: var(--jc-prose-width);
+}
+
+.letterInput {
+  font-size: var(--mantine-font-size-md);
+  line-height: 1.6;
+}
+
+.recipient > summary {
+  width: fit-content;
+  color: var(--jc-color-accent);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.recipientFields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+  margin-top: var(--mantine-spacing-sm);
+}
+
+.readParagraph {
+  white-space: pre-wrap;
+}
+
+.issues {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.statements {
+  margin-top: var(--mantine-spacing-xs);
+  font-size: var(--mantine-font-size-sm);
+}
+
+.statements > summary {
+  cursor: pointer;
+  font-weight: 600;
+  margin-bottom: var(--mantine-spacing-xs);
+}
+
+.statementMeta {
+  color: var(--jc-color-text-muted);
+}
+
+.issueQuote {
+  margin: 0 0 2px;
+  padding-inline-start: var(--mantine-spacing-sm);
+  border-inline-start: 3px solid currentcolor;
+  font-family: var(--mantine-font-family-headings);
+  font-weight: 600;
+}
+
+.revision {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  border: 1px solid var(--jc-color-border);
+  border-radius: var(--mantine-radius-sm);
+  font-size: var(--mantine-font-size-sm);
+}
+
+.revision[data-approved="true"] {
+  border-color: var(--jc-tone-green-fg);
+  border-inline-start-width: 4px;
+}
+
+.revisionMain {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+}
+
+.revisionName {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.revisionMeta {
+  display: flex;
+  flex: 1 1 12rem;
+  flex-wrap: wrap;
+  gap: 0 var(--mantine-spacing-md);
+  color: var(--jc-color-text-muted);
+  font-size: var(--mantine-font-size-xs);
+}
+
+.comparePick {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--mantine-spacing-sm);
+  max-width: 40rem;
+}
+
+.rating {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+}
+
+.ratingLabel {
+  min-width: 7rem;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+}
+
+.ratingComment {
+  display: flex;
+  flex: 1 1 100%;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+  max-width: 40rem;
+}
+
+.preview {
+  padding: var(--mantine-spacing-lg);
+  border: 1px solid var(--jc-color-border);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--jc-color-surface);
+}
+
+.previewBlock {
+  white-space: pre-wrap;
+}
+
+.previewBlock[data-bold="true"] {
+  font-weight: 700;
+}
+
+@media (max-width: $mantine-breakpoint-sm) {
+  .fieldset {
+    padding: var(--mantine-spacing-sm);
+  }
+
+  .comparePick {
+    grid-template-columns: 1fr;
+  }
+
+  .preview {
+    padding: var(--mantine-spacing-sm);
+  }
+}

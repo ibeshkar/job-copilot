@@ -1,6 +1,7 @@
 # What: the `assess_fit` step. The LLM classifies each requirement as met / partial / missing
-#       from the graded evidence; Python then checks red flags against the profile and computes
-#       the 0-100 fit score.
+#       from the graded evidence; Python then lowers any status the cited evidence cannot
+#       carry, turns unmet must-haves into questions to the user, checks red flags against
+#       the profile and computes the 0-100 fit score.
 # Why: the score must be reproducible and explainable, so the arithmetic and the hard rules
 #      (language level, visa, seniority, location) are plain Python, not LLM opinion (§5.2).
 # Used by: app/agent/application_graph.py; tests/test_fit.py tests the pure functions.
@@ -8,6 +9,7 @@
 import re
 
 from app.agent.deps import GraphDeps
+from app.agent.judge import content_stems
 from app.agent.llm import invoke_structured
 from app.agent.prompts import fit_assessor_messages
 from app.agent.state import (
@@ -15,6 +17,7 @@ from app.agent.state import (
     Evidence,
     FitAssessment,
     FitReport,
+    GapQuestion,
     JobPosting,
     RedFlag,
     Requirement,
@@ -203,9 +206,119 @@ def find_red_flags(
     return flags
 
 
-# ---------------------------------------------------------------- the node
+# ---------------------------------------------------------------- grounding (pure)
 
 PROFILE_CHUNK_ID = "profile"
+_YEARS = re.compile(
+    r"(\d+(?:[.,]\d+)?|one|two|three|four|five|six|seven|eight|nine|ten)\s*\+?\s*"
+    r"(?:years?|yrs?|jahre?n?)\b",
+    re.IGNORECASE,
+)
+_YEAR_WORDS = {
+    "one": 1, "two": 2, "three": 3, "four": 4, "five": 5,
+    "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
+}  # fmt: skip
+
+
+def years_in(text: str) -> list[float]:
+    """Every "N years" a text states: "3+ years of Python, two years of SQL" → [3.0, 2.0]."""
+    found = []
+    for raw in _YEARS.findall(text):
+        word = raw.lower()
+        found.append(
+            float(_YEAR_WORDS[word]) if word in _YEAR_WORDS else float(raw.replace(",", "."))
+        )
+    return found
+
+
+def ground_status(
+    requirement: Requirement, status: str, cited: list[Evidence]
+) -> tuple[str, str | None, str]:
+    """Lower a status the cited evidence cannot carry. Never raises one.
+
+    Returns (status, the rule that lowered it or None, a note for the explanation).
+
+    Rules:
+    - "met" or "partial" without any evidence we really gave the model → missing.
+    - Only the profile is cited, and the profile shares no word with the requirement →
+      missing. The profile holds seniority, languages, places and work permission; it cannot
+      prove a skill, and its id is known to the model for every requirement.
+    - "met" for "N years of …" while every duration in the cited evidence is shorter →
+      partial. Evidence that states no duration is left as the model judged it.
+    - "met" while the cited evidence shares not a single content word with the requirement →
+      partial. Evidence about another topic (a hobby cited for "Kubernetes") must not count
+      as full support when the relevance grading was wrong; a real paraphrase ("AWS" for
+      "cloud platforms") loses half a point and the note asks the user to check it.
+    """
+    if status == "missing":
+        return status, None, ""
+    if not cited:
+        return "missing", "no_valid_evidence", "(Downgraded: no evidence from your documents.)"
+    if all(c.chunk_id == PROFILE_CHUNK_ID for c in cited):
+        profile_stems = content_stems(" ".join(c.snippet for c in cited))
+        if not content_stems(requirement.text) & profile_stems:
+            return (
+                "missing",
+                "profile_does_not_show_it",
+                "(Downgraded: your profile doesn't show this and no document was cited.)",
+            )
+    if status == "met":
+        asked_stems = content_stems(requirement.text)
+        shown_stems = content_stems(" ".join(c.snippet for c in cited))
+        if asked_stems and not asked_stems & shown_stems:
+            return (
+                "partial",
+                "evidence_shares_no_words",
+                "(Lowered to partial: the cited evidence doesn't mention this requirement in "
+                "any words; please check that it really shows it.)",
+            )
+    if status == "met":
+        asked = years_in(requirement.text)
+        shown = years_in(" ".join(c.snippet for c in cited if c.chunk_id != PROFILE_CHUNK_ID))
+        if asked and shown and max(shown) < max(asked):
+            return (
+                "partial",
+                "fewer_years_than_asked",
+                f"(Lowered to partial: the posting asks for {max(asked):g} years and the "
+                f"cited evidence shows {max(shown):g}.)",
+            )
+    return status, None, ""
+
+
+def gap_questions(
+    requirements: list[Requirement], matches: list[RequirementMatch]
+) -> list[GapQuestion]:
+    """One question to the user per must-have that is not met: ask, don't assume.
+
+    Example: "The posting requires “Kubernetes”. Your documents don't show it. Do you have
+    experience with it? If yes, add it as context; if not, it stays a gap."
+    """
+    status = {m.requirement_id: m.status for m in matches}
+    questions = []
+    for r in requirements:
+        current = status.get(r.id, "missing")
+        if r.importance != "must" or current == "met":
+            continue
+        found = (
+            "Your documents don't show it."
+            if current == "missing"
+            else "Your documents show only part of it."
+        )
+        questions.append(
+            GapQuestion(
+                requirement_id=r.id,
+                status=current,
+                question=(
+                    f"The posting requires “{r.text}”. {found} Do you have experience with "
+                    "it? If yes, add it as context; if not, it stays a gap and no draft "
+                    "will claim it."
+                ),
+            )
+        )
+    return questions
+
+
+# ---------------------------------------------------------------- the node
 
 
 def _profile_text(profile: Profile | None, preferences: Preferences) -> str:
@@ -222,9 +335,12 @@ def _profile_text(profile: Profile | None, preferences: Preferences) -> str:
 def assess_fit(state: ApplicationState, deps: GraphDeps) -> dict:
     """Classify every requirement, attach the cited evidence, find red flags, compute the score.
 
-    Grounding rule: a requirement may only be "met" or "partial" if the LLM cites at least one
-    evidence id we actually gave it. Otherwise it is downgraded to "missing". This stops the
-    model from claiming skills it can't point to.
+    Grounding rules (`ground_status`): a requirement may only be "met" or "partial" if the LLM
+    cites at least one evidence id we actually gave it for that requirement; citing only the
+    profile doesn't prove a skill; "N years" is not met by evidence that shows fewer. A check
+    can only lower a status, so the score (computed in Python from the checked statuses)
+    is never raised by something the documents don't show. Every must-have that is not met
+    becomes a question to the user (`gap_questions`).
     """
     job = state["job"]
     requirements = state["requirements"]
@@ -279,19 +395,17 @@ def assess_fit(state: ApplicationState, deps: GraphDeps) -> dict:
                 )
             )
             continue
-        cited = [allowed[cid] for cid in m.supporting_chunk_ids if cid in allowed]
-        status = m.status
-        explanation = m.explanation
-        if status != "missing" and not cited:
-            status = "missing"
-            explanation = f"{explanation} (Downgraded: no evidence from your documents.)"
+        cited = [allowed[cid] for cid in dict.fromkeys(m.supporting_chunk_ids) if cid in allowed]
+        status, rule, note = ground_status(r, m.status, cited)
         matches.append(
             RequirementMatch(
                 requirement_id=r.id,
                 status=status,
-                evidence=cited,
-                explanation=explanation,
+                evidence=cited if status != "missing" else [],
+                explanation=f"{m.explanation} {note}".strip(),
                 honest_positioning=m.honest_positioning,
+                grounding_rule=rule,
+                claimed_status=m.status if rule else None,
             )
         )
 
@@ -302,5 +416,6 @@ def assess_fit(state: ApplicationState, deps: GraphDeps) -> dict:
         red_flags=red_flags,
         strengths_summary=assessment.strengths_summary,
         questions_to_ask_employer=assessment.questions_to_ask_employer,
+        gap_questions=gap_questions(requirements, matches),
     )
     return {"fit": fit}

@@ -260,8 +260,10 @@ EXPLANATION = SalaryExplanation(
 
 @pytest.fixture
 def salary_job(app_db, monkeypatch):
-    """A job with an analysed posting, a Tavily key, a fake search and fixed skills."""
-    monkeypatch.setattr(get_settings(), "tavily_api_key", SecretStr("tvly-test"))
+    """A job with an analysed posting, fake keys, a fake search and fixed skills."""
+    from tests.conftest import use_fake_keys
+
+    use_fake_keys(monkeypatch, tavily=True)
     with repo.session_scope() as session:
         job = repo.create_job(session, title=POSTING.title, company=POSTING.company)
         repo.update_job(session, job.id, posting_json=POSTING.model_dump_json())

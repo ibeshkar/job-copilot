@@ -1,0 +1,112 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--mantine-spacing-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  min-width: 0;
+}
+
+.button {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  width: 100%;
+  min-height: 2.5rem;
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  border: 1px solid var(--jc-color-border);
+  border-top: 3px solid var(--jc-color-border-strong);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--jc-color-surface);
+  color: var(--jc-color-text-muted);
+  font: inherit;
+  font-size: var(--mantine-font-size-sm);
+  text-align: start;
+  cursor: pointer;
+}
+
+.button:disabled {
+  background: transparent;
+  cursor: default;
+}
+
+.marker {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  border: 1px solid var(--jc-color-border-strong);
+  border-radius: 50%;
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.step[data-state="done"] .button {
+  border-top-color: var(--jc-tone-green-fg);
+  color: var(--jc-color-text);
+}
+
+.step[data-state="done"] .marker {
+  border-color: transparent;
+  background: var(--jc-tone-green-bg);
+  color: var(--jc-tone-green-fg);
+}
+
+.step[data-state="current"] .button {
+  border-top-color: var(--jc-color-accent);
+  color: var(--jc-color-text);
+  font-weight: 700;
+}
+
+.step[data-state="current"] .marker {
+  border-color: var(--jc-color-accent);
+  background: var(--jc-color-accent);
+  color: var(--jc-color-on-accent);
+}
+
+/* The open section is marked by an underline as well as weight, not by colour alone. */
+.step[data-shown="true"] .label {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.25em;
+}
+
+.hint {
+  margin: 0;
+  color: var(--jc-color-text-muted);
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.5;
+}
+
+@media (max-width: $mantine-breakpoint-sm) {
+  .steps {
+    gap: 4px;
+  }
+
+  .button {
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: var(--mantine-spacing-xs) 2px;
+    font-size: var(--mantine-font-size-xs);
+    text-align: center;
+  }
+}
