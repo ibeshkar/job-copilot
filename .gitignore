@@ -22,5 +22,6 @@ data/runtime/*
 .deepeval/
 .DS_Store
 
-# Personal review-prep notes (kept local only)
+# Personal notes (kept local only)
 docs/review-prep/
+Job-Copilot-Production-Review.md
