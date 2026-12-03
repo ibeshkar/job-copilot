@@ -13,7 +13,15 @@ import pytest
 
 from app.agent.state import CoverLetter, Drafts
 from app.offline.web import demo_postings
-from app.services import applications, company, copilot, interview, learning, salary
+from app.services import (
+    applications,
+    company,
+    copilot,
+    interview,
+    learning,
+    salary,
+    workspace_views,
+)
 from app.services import help as help_service
 from app.tools.registry import TOOL_REGISTRY
 
@@ -35,7 +43,7 @@ def _answer(events: list[copilot.ChatEvent]) -> str:
 
 
 def _board_status(title_part: str) -> str:
-    cards = [c for cards in applications.list_board().values() for c in cards]
+    cards = workspace_views.list_cards()
     return next(c.status for c in cards if title_part in c.title)
 
 

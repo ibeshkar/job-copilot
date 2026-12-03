@@ -1,5 +1,5 @@
-# What: table-driven tests for every validator in app/validation/validators.py, the Pydantic
-#       input models in app/validation/models.py and the output escaping in sanitize.py.
+# What: table-driven tests for every validator in app/validation/validators.py and the
+#       Pydantic input models in app/validation/models.py.
 # Why: the rules decide what users can save, so each gets valid and invalid examples:
 #      international names, German phone formats, empty / whitespace / very long input, emoji,
 #      control characters and invisible Unicode.
@@ -20,13 +20,11 @@ from app.validation.models import (
     NoteInput,
     PreferencesInput,
     ProfileInput,
-    SettingsInput,
     TrackerUpdateInput,
     check_input,
     summary,
     validate_input,
 )
-from app.validation.sanitize import html_text, md
 
 LONG = "a" * 10_000
 
@@ -433,31 +431,6 @@ def test_cover_letter_needs_a_paragraph_and_checks_lengths() -> None:
     assert "Paragraph 2 is too long" in errors["body_paragraphs"]
 
 
-@pytest.mark.parametrize(
-    ("data", "field"),
-    [
-        ({"default_model": "openai/gpt-4o-mini", "temperature": 2.5, "max_tokens": 900},
-         "temperature"),
-        ({"default_model": "openai/gpt-4o-mini", "temperature": -0.1, "max_tokens": 900},
-         "temperature"),
-        ({"default_model": "openai/gpt-4o-mini", "temperature": 0.2, "max_tokens": 10},
-         "max_tokens"),
-        ({"default_model": "openai/gpt-4o", "temperature": 0.2, "max_tokens": 20_000},
-         "max_tokens"),
-        ({"default_model": "evil/model", "temperature": 0.2, "max_tokens": 900},
-         "default_model"),
-    ],
-)  # fmt: skip
-def test_settings_input_rejects(data, field) -> None:
-    assert field in check_input(SettingsInput, data)[1]
-
-
-def test_settings_input_accepts_the_model_limit() -> None:
-    data = {"default_model": "openai/gpt-4.1-mini", "temperature": 2.0, "max_tokens": 32_768}
-
-    assert validate_input(SettingsInput, data).max_tokens == 32_768
-
-
 def test_chat_input_limits() -> None:
     assert check_input(ChatInput, {"text": "Hi there"})[0] is not None
     assert "text" in check_input(ChatInput, {"text": " "})[1]
@@ -469,35 +442,3 @@ def test_tracker_update_needs_something_to_change() -> None:
     assert "Nothing to change" in errors["__all__"]
     _, errors = check_input(TrackerUpdateInput, {"job_id": 1, "status": "hired"})
     assert "status" in errors
-
-
-# ---------------------------------------------------------------- output escaping
-
-
-@pytest.mark.parametrize(
-    ("text", "escaped"),
-    [
-        ("![x](https://evil.example/?leak)", r"!\[x\](https\://evil.example/?leak)"),  # no image
-        ("[Click me](https://evil.example)", r"\[Click me\](https\://evil.example)"),  # no link
-        ("https://evil.example", r"https\://evil.example"),  # no autolink
-        (":red[ALERT]", r"\:red\[ALERT\]"),  # no Streamlit colour directive
-        ("$x^2$", r"\$x^2\$"),  # no LaTeX
-        ("**bold** _it_", r"\*\*bold\*\* \_it\_"),
-        ("<img src=x onerror=alert(1)>", r"\<img src=x onerror=alert(1)\>"),
-        ("# Heading", r"\# Heading"),
-        ("- item\n1. one", "\\- item\n1\\. one"),
-    ],
-)
-def test_md_neutralises_markdown(text, escaped) -> None:
-    assert md(text) == escaped
-
-
-def test_md_leaves_plain_text_alone() -> None:
-    assert md("Jean-Luc O'Brien, 12.5k, +49 151") == "Jean-Luc O'Brien, 12.5k, +49 151"
-    assert md(None) == ""
-
-
-def test_html_text_escapes_tags_and_quotes() -> None:
-    assert html_text('<b onclick="x">Hi</b>\nthere') == (
-        "&lt;b onclick=&quot;x&quot;&gt;Hi&lt;/b&gt;<br>there"
-    )

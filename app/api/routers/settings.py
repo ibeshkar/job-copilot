@@ -2,9 +2,8 @@
 #       the AI key, the model in use (read-only) and the user's own copilot tool switches.
 # Why: the web app decides from these which features to offer and which banner to show. No
 #      endpoint returns key material, and none changes a setting that applies to every user
-#      of the server: the model choice of the Streamlit developer page writes a file and
-#      clears process-wide caches, so here it is read-only (docs: see the module comment of
-#      app/services/server_status.py).
+#      of the server: the model is set in .env and shown here read-only (see the module
+#      comment of app/services/server_status.py).
 # Used by: app/api/main.py (`ROUTER_MODULES`), the web app's shell and settings page.
 
 from fastapi import APIRouter
@@ -59,7 +58,6 @@ class ModelOut(BaseModel):
     model: str
     temperature: float
     max_tokens: int
-    overridden: bool
     choices: list[ModelChoiceOut]
     editable: bool = False
 
@@ -104,7 +102,6 @@ def get_model(_user: CurrentUser) -> ModelOut:
         model=info.model,
         temperature=info.temperature,
         max_tokens=info.max_tokens,
-        overridden=info.overridden,
         choices=[ModelChoiceOut(**vars(choice)) for choice in info.choices],
     )
 

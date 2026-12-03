@@ -101,7 +101,7 @@ jobs:
           diff -u web/openapi.json /tmp/openapi.json
 
   acceptance:
-    name: Browser acceptance (offline stack, Streamlit not running)
+    name: Browser acceptance (offline stack)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     needs: [backend, web]

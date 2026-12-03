@@ -32,8 +32,9 @@ async function ready(): Promise<void> {
   await screen.findByRole("heading", { level: 1, name: "Junior AI Engineer" });
 }
 
+/** Calls that change something. The letter preview is a POST but saves nothing. */
 function writes(calls: FakeCall[]): FakeCall[] {
-  return calls.filter((call) => call.method !== "GET");
+  return calls.filter((call) => call.method !== "GET" && call.path !== PATHS.preview);
 }
 
 function step(name: string): HTMLElement {

@@ -5,8 +5,8 @@
 #      every time: `letter_blocks` decides the order and text of every line once, and both
 #      exporters (and the UI preview) only style those blocks. The .txt fallback means a broken
 #      export never leaves the user empty-handed (§10).
-# Used by: app/services/applications.py (export_cover_letter), app/ui/pages/2_job_workspace.py,
-#          tests/test_export.py.
+# Used by: app/services/applications.py (export_cover_letter), app/services/workspace.py
+#          (draft export), tests/test_export.py.
 
 import io
 import re

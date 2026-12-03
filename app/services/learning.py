@@ -5,7 +5,8 @@
 #      two ways a user gives feedback. Learning is a bonus, so these functions never raise:
 #      a failure is logged and nothing is learned. Tokens are logged as the "learn_style" action,
 #      which also has its own budget (app/agent/budget.py).
-# Used by: app/ui/pages/2_job_workspace.py, tests/test_learning.py.
+# Used by: app/services/workspace.py and workspace_views.py, app/api/routers/insights.py,
+#          tests/test_learning.py.
 
 from collections.abc import Sequence
 from dataclasses import dataclass

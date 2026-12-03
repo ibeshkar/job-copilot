@@ -189,6 +189,30 @@
   font-weight: 700;
 }
 
+/* Learned style rules, each with its Undo button. */
+.ruleList {
+  display: flex;
+  align-self: stretch;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+  margin: var(--mantine-spacing-xs) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ruleItem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+}
+
+.ruleItem > span {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
 /* A notice may hold links; they keep the notice's own (contrast-tested) colour. */
 .notice a {
   color: inherit;

@@ -9,13 +9,15 @@ each choice, see [`DECISIONS.md`](DECISIONS.md).
 
 **One sentence:** the code is split into layers, and each layer only calls the layers below it.
 
-**Analogy:** a restaurant. The pages are the waiters (they talk to the guest), the services are
-the head chef (they decide what happens), the graphs and tools are the cooks, and the database,
-Chroma and the Store are the pantry. A waiter never walks into the pantry.
+**Analogy:** a restaurant. The web pages are the waiters (they talk to the guest), the API is
+the pass where orders are taken and checked, the services are the head chef (they decide what
+happens), the graphs and tools are the cooks, and the database, Chroma and the Store are the
+pantry. A waiter never walks into the pantry.
 
 ```mermaid
 flowchart TD
-    UI["app/ui/ + app/main.py<br/>Streamlit pages, sidebar, components"]
+    WEB["web/ (Next.js)<br/>pages, features, generated API client"]
+    API["app/api/ (FastAPI)<br/>routers, sessions, CSRF, runs"]
     SVC["app/services/<br/>applications, copilot, interview, onboarding, my_data, usage, …"]
     AG["app/agent/<br/>3 graphs, nodes, prompts, llm factory"]
     TL["app/tools/<br/>5 copilot tools + registry"]
@@ -23,7 +25,7 @@ flowchart TD
     RAG["app/rag/<br/>ingest + retriever → Chroma"]
     MEM["app/memory/store.py<br/>long-term memory (SqliteStore)"]
     DB["app/db/<br/>SQLModel tables + repo"]
-    UI --> SVC --> AG
+    WEB --> API --> SVC --> AG
     AG --> TL
     AG --> GD
     AG --> RAG
@@ -33,10 +35,11 @@ flowchart TD
 
 | Layer | Folder | Rule |
 |---|---|---|
-| UI | `app/ui/`, `app/main.py` | Draws widgets and calls services. Never calls the LLM or the database. |
+| Web | `web/` | Next.js pages. Calls only the API, through the client generated from its OpenAPI schema; the browser never sees the API's address or any key. |
+| API | `app/api/` | FastAPI routers under `/api/v1`: checks the session, CSRF header and input, then calls services. Long actions start a background run (202 + run id) that the browser polls. Never calls the LLM or the database directly. |
 | Services | `app/services/` | One function per user action (`add_job`, `submit_fit_review`, `send_message`). Wraps runs in cost tracking and turns errors into friendly messages. |
 | Agent | `app/agent/` | The three LangGraph graphs and their nodes. All prompts in `prompts.py`; every LLM call through `llm.py`. |
-| Tools | `app/tools/` | The copilot's tools. `registry.py` lists them for the toggles. |
+| Tools | `app/tools/` | The copilot's tools. `registry.py` lists them for the tool switches. |
 | Guards | `app/guards/` | Input checks, URL checks, unsupported-claim checks. |
 | Data | `app/rag/`, `app/memory/`, `app/db/` | Chroma (documents), the Store (facts about the user), SQLite (jobs, drafts, usage). |
 
@@ -70,7 +73,6 @@ flowchart LR
 | Checkpointer | `checkpoints.db` | thread `job-3` is paused at `claim_check` with 8 claims |
 | Long-term memory | `memory.db` | `("local", "style_rules")` → "Avoid the word 'passionate'" |
 | Vector store | `chroma/` | chunk `alex_novak_cv.md#3`: "Built DocuMind, a RAG chatbot…" |
-| Developer overrides | `dev_settings.json` | `{"default_model": "openai/gpt-4.1-mini", "temperature": 0.2, "max_tokens": 2000}` |
 | Log | `app.log` | errors with the job or thread id, never shown to the user |
 
 ---
@@ -163,7 +165,7 @@ flowchart LR
     A -->|no tool calls| E
 ```
 
-- Tools are bound on every call from the sidebar toggles (`llm.bind_tools(enabled)`).
+- Tools are bound on every call from the user's tool switches (`llm.bind_tools(enabled)`).
 - `recursion_limit = 12` steps per message (`chat_config()`).
 - The system prompt carries today's date, the tone, the enabled tool names and the user profile.
 
@@ -181,29 +183,38 @@ flowchart LR
 
 ---
 
-## 4. The Streamlit + `interrupt()` pattern
+## 4. The web request + `interrupt()` pattern
 
-Streamlit reruns the whole page script on every click, so the page can't hold the workflow in
-memory. The checkpointer holds it instead.
+A browser request must answer quickly, and a reload or a server restart must not lose the
+workflow. So nothing lives in the page or in the API process: the checkpointer holds the
+workflow, and long steps run in the background as a **run** (`app/services/runs.py`) that the
+browser polls.
 
 ```mermaid
 sequenceDiagram
     participant U as User
-    participant P as Page (2_job_workspace.py)
-    participant S as Service (applications.py)
+    participant W as Web page (/board/3)
+    participant A as API (routers/workflow.py)
+    participant S as Service (workspace.py, applications.py)
     participant G as Graph + checkpointer
-    U->>P: opens ?job=3 (or refreshes)
-    P->>S: get_workflow_view(3)
+    U->>W: opens the job (or reloads)
+    W->>A: GET /jobs/3/workflow
+    A->>S: workflow snapshot
     S->>G: get_state(thread "job-3")
     G-->>S: paused at fit_review, payload = fit card
-    S-->>P: WorkflowView(stage="fit_review", fit=…)
-    P-->>U: draws the fit card + buttons
-    U->>P: clicks "Continue to application"
-    P->>S: submit_fit_review(3, "continue")
-    S->>G: stream(Command(resume={"action": "continue"}))
+    S-->>W: stage "fit_review", fit card
+    U->>W: clicks Continue
+    W->>A: POST /jobs/3/workflow/fit-review
+    A-->>W: 202, run id
+    A->>S: (background run) resume
+    S->>G: Command(resume={"action": "continue"})
     G-->>S: runs plan_claims, pauses at claim_check
-    P-->>U: rerun → draws the claim check
+    W->>A: GET /runs/{id} until it has finished
+    W->>A: GET /jobs/3/workflow → draws the claim check
 ```
+
+A run that a restart cut off is marked interrupted at startup (`mark_orphans`); **Retry**
+continues from the last saved step, because the checkpoint is still there.
 
 ---
 

@@ -208,7 +208,7 @@ describes; a test fails if the shipped release has no live result and the doc do
 | Know what the running action has used so far | `provenance.current_provenance()` |
 | Wrap outside text for a tool result | `wrap(Wrapper.UNTRUSTED_TOOL_RESULT, text)` |
 | Show a model-facing block to a person | `display_text(block)` |
-| List prompts for a viewer or an API | `registry.catalog()` / `dev_settings.prompt_catalog()` |
+| List prompts for a viewer or an API | `registry.catalog()` |
 | Check or accept a prompt change | `uv run python -m app.prompts.check [--update --release <label>]` |
 
 Tests: `tests/test_prompt_trust.py`, `tests/test_prompt_trust_graph.py`,

@@ -40,7 +40,7 @@ from app.prompts.trust import DATA_NOT_INSTRUCTIONS, Wrapper, wrap
 PROMPT_VERSION = registry.release_label()
 
 # The names the prompt texts had as constants in this module, mapped to (prompt id, section).
-# The developer settings page lists prompts under these names.
+# Earlier prompt names, kept so old references (eval artifacts, docs) still resolve.
 LEGACY_NAMES: dict[str, tuple[str, str]] = {
     "STRUCTURED_RETRY": ("structured_retry", "human"),
     "JOB_EXTRACTION_SYSTEM": ("job_extraction", "system"),
@@ -69,7 +69,7 @@ LEGACY_NAMES: dict[str, tuple[str, str]] = {
 
 
 def all_prompts() -> dict[str, str]:
-    """Every prompt text by name, for the read-only viewer on the developer settings page.
+    """Every prompt text by name, (for evals and tests).
 
     System prompts and notes keep their old constant names; the layout of each human message
     is listed as "<prompt id>.human". Placeholders show as `{{tone}}` (a value the app fills

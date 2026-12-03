@@ -1,15 +1,22 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { notifications } from "@mantine/notifications";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { draftKey } from "@/hooks";
+import { UserContext } from "@/hooks/useSession";
 import { apiError } from "@/test/fixtures";
+import { createTestQueryClient, renderWithProviders } from "@/test/render";
 
+import { useWorkflowQuery } from "./api";
 import { DraftPanel, type DraftPanelProps } from "./DraftPanel";
+import { LEARNED_TITLE, UNDONE_MESSAGE } from "./LearnedRules";
+import { PREVIEW_DEBOUNCE_MS } from "./LetterPreview";
 import { editorValueOf } from "./model";
 import {
   callsTo,
   JOB_ID,
+  letterPreviewOf,
   PATHS,
   renderSignedIn,
   REVISIONS,
@@ -20,6 +27,7 @@ import {
   type FakeCall,
 } from "./testing";
 import type { DraftReviewRequest, Snapshot } from "./types";
+import { NO_ACTIONS } from "./types";
 
 function show(snapshot: Snapshot, extra = {}, overrides: Partial<DraftPanelProps> = {}) {
   const calls = serveApi(workspaceRoutes(snapshot, extra));
@@ -385,5 +393,231 @@ describe("DraftPanel — rewriting a section", () => {
     show(STAGES.draftChecked(), {}, { busy: true });
     expect(screen.getByRole("button", { name: "Rewrite this section" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Approve revision 1" })).toBeDisabled();
+  });
+});
+
+describe("DraftPanel — learned style rules", () => {
+  const RULE = { key: "rule-1", rule: "Never use the word “passionate”." };
+  const UNDO = "/api/v1/insights/style-rules/{key}/undo";
+
+  /** The panel drawn from the workflow query, as on the page. */
+  function Harness() {
+    const workflow = useWorkflowQuery(JOB_ID);
+    if (!workflow.data) return null;
+    return (
+      <DraftPanel
+        jobId={JOB_ID}
+        snapshot={workflow.data}
+        jobStatus={workflow.data.status}
+        busy={false}
+        onDraftReview={() => undefined}
+        reviewing={false}
+        reviewError={null}
+      />
+    );
+  }
+
+  it("lists the rules with Undo; Undo forgets the rule and refreshes the job and memory", async () => {
+    const user = userEvent.setup();
+    const show = vi.spyOn(notifications, "show").mockReturnValue("id");
+    let rules = [RULE, { key: "rule-2", rule: "Keep letters under 300 words." }];
+    const calls = serveApi(
+      workspaceRoutes(() => ({ ...STAGES.draftChecked(), learned_rules: rules }), {
+        [`POST ${UNDO}`]: (call) => {
+          rules = rules.filter((rule) => rule.key !== call.params?.path?.key);
+          return undefined;
+        },
+      }),
+    );
+    const queryClient = createTestQueryClient();
+    const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+    renderSignedIn(<Harness />, { queryClient });
+
+    const box = await screen.findByTestId("learned-rules");
+    expect(within(box).getAllByTestId("learned-rule")).toHaveLength(2);
+    const reads = callsTo(calls, "GET", PATHS.workflow).length;
+    await user.click(
+      within(box).getByRole("button", {
+        name: "Undo learned rule: Never use the word “passionate”.",
+      }),
+    );
+
+    expect(callsTo(calls, "POST", UNDO)[0]?.params?.path).toEqual({ key: "rule-1" });
+    await waitFor(() => expect(within(box).getAllByTestId("learned-rule")).toHaveLength(1));
+    expect(box).not.toHaveTextContent("passionate”. Undo");
+    expect(within(box).getByTestId("learned-rule-status")).toHaveTextContent(
+      "Undone: “Never use the word “passionate”.” is forgotten and no longer applied.",
+    );
+    expect(show).toHaveBeenCalledWith({ message: UNDONE_MESSAGE });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["jobs", JOB_ID] });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["insights", "memory"] });
+    await waitFor(() =>
+      expect(callsTo(calls, "GET", PATHS.workflow).length).toBeGreaterThan(reads),
+    );
+    // A rule learned while the page was open would be announced; an undo announces nothing new.
+    expect(show).not.toHaveBeenCalledWith(expect.objectContaining({ title: LEARNED_TITLE }));
+  });
+
+  it("shows the server's answer when the rule could not be undone", async () => {
+    const user = userEvent.setup();
+    show(
+      { ...STAGES.draftChecked(), learned_rules: [RULE] },
+      {
+        [`POST ${UNDO}`]: () => {
+          throw apiError(404, { message: "Style rule rule-1 not found" });
+        },
+      },
+    );
+    await user.click(screen.getByRole("button", { name: /Undo learned rule/ }));
+    expect(await screen.findByText("The rule was not undone")).toBeInTheDocument();
+    expect(screen.getByText("Style rule rule-1 not found")).toBeInTheDocument();
+  });
+
+  it("announces a rule learned while the page is open, once, but not the ones already there", () => {
+    const showNotification = vi.spyOn(notifications, "show").mockReturnValue("id");
+    serveApi(workspaceRoutes(STAGES.draftChecked()));
+    const panel = (rules: { key: string; rule: string }[]) => (
+      <UserContext.Provider value={TEST_USER}>
+        <DraftPanel
+          jobId={JOB_ID}
+          snapshot={{ ...STAGES.draftChecked(), learned_rules: rules }}
+          jobStatus="saved"
+          busy={false}
+          onDraftReview={() => undefined}
+          reviewing={false}
+          reviewError={null}
+        />
+      </UserContext.Provider>
+    );
+    const { rerender } = renderWithProviders(panel([RULE]));
+    expect(showNotification).not.toHaveBeenCalled();
+
+    const learned = { key: "rule-9", rule: "Open with the company's product." };
+    rerender(panel([RULE, learned]));
+    expect(showNotification).toHaveBeenCalledTimes(1);
+    expect(showNotification).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: LEARNED_TITLE,
+        message: expect.stringContaining("Open with the company's product."),
+      }),
+    );
+    rerender(panel([RULE, learned]));
+    expect(showNotification).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("DraftPanel — live letter preview", () => {
+  function previewCalls(calls: FakeCall[]): FakeCall[] {
+    return callsTo(calls, "POST", PATHS.preview);
+  }
+
+  function previewedBody(call: FakeCall | undefined): string[] {
+    return (call?.body as { cover_letter: { body_paragraphs: string[] } }).cover_letter
+      .body_paragraphs;
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+  });
+
+  it("lays the letter out beside the editor in a polite live region", async () => {
+    const { calls } = show(STAGES.draftChecked());
+    const preview = await screen.findByTestId("letter-preview");
+    expect(preview).toHaveAttribute("aria-live", "polite");
+    expect(await within(preview).findByText("Dear Hiring Team,")).toBeInTheDocument();
+    expect(previewCalls(calls)).toHaveLength(1);
+    expect(screen.getByTestId("letter-preview-pane").parentElement).toBe(
+      letterText().closest("fieldset")?.parentElement?.parentElement,
+    );
+  });
+
+  it("follows the edits once typing pauses, with one request, without moving focus", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const { calls } = show(STAGES.draftChecked());
+    await screen.findByText("Dear Hiring Team,");
+
+    await user.clear(letterText());
+    await user.type(letterText(), "A new opening.");
+    expect(previewCalls(calls)).toHaveLength(1); // nothing per keystroke
+    expect(screen.getByTestId("letter-preview-state")).toHaveTextContent("Updating as you type…");
+
+    await act(() => vi.advanceTimersByTimeAsync(PREVIEW_DEBOUNCE_MS));
+    await waitFor(() => expect(previewCalls(calls)).toHaveLength(2));
+    expect(previewedBody(previewCalls(calls)[1])).toEqual(["A new opening."]);
+    expect(
+      await within(screen.getByTestId("letter-preview")).findByText("A new opening."),
+    ).toBeInTheDocument();
+    expect(letterText()).toHaveFocus();
+  });
+
+  it("asks nothing when the letter did not change", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const { calls } = show(STAGES.draftChecked());
+    await screen.findByText("Dear Hiring Team,");
+
+    // A CV-bullet edit and trailing spaces leave the letter as it is.
+    await user.type(
+      screen.getByRole("textbox", { name: "Bullets tailored to this job" }),
+      "\nShipped a FastAPI service.",
+    );
+    await user.type(screen.getByRole("textbox", { name: "Subject" }), "   ");
+    await act(() => vi.advanceTimersByTimeAsync(PREVIEW_DEBOUNCE_MS * 2));
+    expect(previewCalls(calls)).toHaveLength(1);
+  });
+
+  it("never shows an answer that arrives after a newer one", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const pending: { body: string[]; resolve: () => void }[] = [];
+    const { calls } = show(STAGES.draftChecked(), {
+      [`POST ${PATHS.preview}`]: (call: FakeCall) =>
+        new Promise((resolve) => {
+          pending.push({
+            body: previewedBody(call),
+            resolve: () => resolve(letterPreviewOf(call)),
+          });
+        }),
+    });
+    await waitFor(() => expect(pending).toHaveLength(1));
+    pending[0]?.resolve();
+    await screen.findByText("Dear Hiring Team,");
+
+    await user.clear(letterText());
+    await user.type(letterText(), "Slow answer.");
+    await act(() => vi.advanceTimersByTimeAsync(PREVIEW_DEBOUNCE_MS));
+    await waitFor(() => expect(pending).toHaveLength(2));
+    await user.clear(letterText());
+    await user.type(letterText(), "Fast answer.");
+    await act(() => vi.advanceTimersByTimeAsync(PREVIEW_DEBOUNCE_MS));
+    await waitFor(() => expect(pending).toHaveLength(3));
+
+    pending[2]?.resolve();
+    const preview = screen.getByTestId("letter-preview");
+    expect(await within(preview).findByText("Fast answer.")).toBeInTheDocument();
+    pending[1]?.resolve();
+    await act(() => vi.advanceTimersByTimeAsync(50));
+    expect(within(preview).queryByText("Slow answer.")).not.toBeInTheDocument();
+    expect(within(preview).getByText("Fast answer.")).toBeInTheDocument();
+    expect(previewCalls(calls)).toHaveLength(3);
+  });
+
+  it("Refresh asks again at once, also when nothing changed", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const { calls } = show(STAGES.draftChecked());
+    await screen.findByText("Dear Hiring Team,");
+    await user.click(screen.getByRole("button", { name: "Refresh the preview" }));
+    await waitFor(() => expect(previewCalls(calls)).toHaveLength(2));
+
+    // With an edit still waiting for the pause, Refresh sends it straight away.
+    await user.clear(letterText());
+    await user.type(letterText(), "Right now.");
+    await user.click(screen.getByRole("button", { name: "Refresh the preview" }));
+    await waitFor(() => expect(previewCalls(calls)).toHaveLength(3));
+    expect(previewedBody(previewCalls(calls)[2])).toEqual(["Right now."]);
+  });
+
+  it("is not shown when the drafts can't be edited", () => {
+    const { calls } = show({ ...STAGES.approved(), can: { ...NO_ACTIONS, export_final: true } });
+    expect(screen.queryByTestId("letter-preview")).not.toBeInTheDocument();
+    expect(previewCalls(calls)).toHaveLength(0);
   });
 });

@@ -1,13 +1,13 @@
 {
-  "release": "2026-12-01.2",
-  "fingerprint": "81805038",
+  "release": "2026-12-03.1",
+  "fingerprint": "2b70e4f7",
   "encoding": "entity-v1",
   "prompts": {
     "answer_coach": "bab58b54473f",
     "claim_planner": "56bb59efe133",
     "claim_support": "ee6fe1d5b871",
     "company_brief": "63a3c71a7bac",
-    "copilot_system": "e198eaa309f7",
+    "copilot_system": "f4edf802959f",
     "draft_writer": "6e596b5db434",
     "evidence_grader": "cc2bafbc5375",
     "feedback_learner": "31274f6d61f6",

@@ -1,6 +1,6 @@
 # What: tests that the service and storage layers validate again, whatever page (or no page)
 #       the data comes from: memory store, app database, tracker tool (the copilot's write
-#       path), application services, developer settings, guards and document uploads. Also: a
+#       path), application services, guards and document uploads. Also: a
 #       saved profile that breaks today's rules still loads and reports what to fix.
 # Why: defence in depth (docs/DECISIONS.md D91). The UI checks first for good messages, but
 #      data must not get in through the copilot, a test, a future API or a skipped form check.
@@ -18,7 +18,7 @@ from app.guards.input_guard import check_chat_message, check_interview_answer, c
 from app.memory import store as memory
 from app.memory.store import Fact, Preferences, Profile
 from app.rag.ingest import load_text
-from app.services import applications, dev_settings, export, onboarding
+from app.services import applications, export, onboarding, workspace_views
 from app.tools.tracker import apply_update
 from app.utils.errors import DocumentError, GuardBlockedError, InvalidInputError
 
@@ -149,7 +149,7 @@ def test_add_job_rejects_bad_input_before_creating_a_card(app_db) -> None:
     for raw in ("", "   ", "Junior AI Engineer", "https://localhost/jobs/1"):
         result = applications.add_job(raw)
         assert not result.ok and result.message and result.job_id is None
-    assert not any(applications.list_board().values())
+    assert workspace_views.list_cards() == []
 
 
 def test_save_notes_validates_and_warns_about_a_past_date(app_db) -> None:
@@ -204,23 +204,6 @@ def test_save_edited_drafts_refuses_invalid_drafts(app_db) -> None:
     with pytest.raises(InvalidInputError):
         applications.save_edited_drafts(job_id, _drafts(["ok bullet"], ["x" * 2001]))
     assert applications.list_draft_versions(job_id) == []
-
-
-# ---------------------------------------------------------------- developer settings
-
-
-@pytest.mark.parametrize(
-    ("model", "temperature", "max_tokens"),
-    [("evil/model", 0.2, 900), ("openai/gpt-4o-mini", 2.1, 900), ("openai/gpt-4o", 0.2, 99_999)],
-)
-def test_dev_settings_refuse_values_outside_the_rules(app_db, model, temperature, max_tokens):
-    with pytest.raises(InvalidInputError):
-        dev_settings.save_llm_overrides(model, temperature, max_tokens)
-    assert not dev_settings.has_overrides()
-
-
-def test_empty_password_never_unlocks(app_db) -> None:
-    assert not dev_settings.check_password("")
 
 
 # ---------------------------------------------------------------- guards (graph input)

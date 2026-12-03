@@ -2,11 +2,11 @@
 #       analysis (with progress messages), read where a job's workflow stands (including style
 #       rules learned at acceptance), resume the three reviews (fit, claim check, drafts), draft
 #       versions, ratings and export, change a job's board column, delete a job.
-# Why: it implements the Streamlit + LangGraph interrupt pattern (docs/ARCHITECTURE.md §4) in one
+# Why: it implements the LangGraph interrupt-and-resume pattern (docs/ARCHITECTURE.md §4) in one
 #      testable place. Pages only draw widgets and call these functions; they never touch the
 #      graph or the LLM directly. Every run is wrapped in `track_run(action)` for cost tracking
 #      and LangSmith metadata.
-# Used by: app/ui/pages/1_board.py, app/ui/pages/2_job_workspace.py, app/agent/deps.py
+# Used by: app/services/workspace.py and the API routers, app/agent/deps.py
 #          (save_analysis_to_job, save_draft_version), tests/test_applications_service.py.
 
 import json
@@ -44,7 +44,7 @@ from app.agent.state import (
 )
 from app.config import PROJECT_ROOT, get_settings
 from app.db import repo
-from app.db.models import Draft, Job, JobStatus
+from app.db.models import Draft, Job
 from app.memory.store import get_profile
 from app.prompts.provenance import current_provenance
 from app.services import export
@@ -239,7 +239,7 @@ def job_config(job_id: int) -> dict:
         return thread_config(repo.get_job(session, job_id).thread_id)
 
 
-# Shown in the progress box (app/ui/components.progress_status). A message ending in "…" says
+# Shown as the run's progress steps (web/src/lib/runs/steps.ts). A message ending in "…" says
 # which step runs now; the others report a finished step. Steps without an entry are quick.
 _RUNNING = {
     "input_guard": "Checking your input…",
@@ -287,7 +287,7 @@ def _progress_message(node: str, update: dict | None, retries: int = 0) -> str |
     """The finished-step line for a node's update (None = nothing worth a line).
 
     Lines share a topic (the text before ": ") when a step repeats, so the progress box
-    updates the line instead of adding one (see components.step_topic).
+    updates the line instead of adding one (web/src/lib/runs/steps.ts).
     """
     update = update or {}
     if update.get("errors"):
@@ -653,8 +653,8 @@ def start_analysis(
     """Run the fit analysis for a card that already exists, until it pauses at the fit review.
 
     The web API creates the card first and starts the analysis as a background run
-    (`add_job` does both in one call for the Streamlit dialog). What differs from `add_job`
-    and `retry_analysis`:
+    (`add_job` does both in one call, for scripts and the offline evals). What differs from
+    `add_job` and `retry_analysis`:
 
     - The posting text on the card is analysed as it is, without any download. The card's
       link is downloaded only when the card has no text and the user typed the link
@@ -965,17 +965,6 @@ def export_cover_letter(
 # ---------------------------------------------------------------- board
 
 
-def list_board() -> dict[str, list[JobCard]]:
-    """All jobs grouped by board column, in board order (Saved → … → Rejected)."""
-    with repo.session_scope() as session:
-        rows = repo.list_jobs(session)
-        salaries = repo.salary_estimates(session)
-    board: dict[str, list[JobCard]] = {status.value: [] for status in JobStatus}
-    for row in rows:
-        board[row.status].append(_card(row, salaries.get(row.id)))
-    return board
-
-
 def _salary(estimate_json: str | None) -> SalaryEstimate | None:
     try:
         return SalaryEstimate.model_validate_json(estimate_json) if estimate_json else None
@@ -1000,12 +989,6 @@ def _card(row: Job, salary_json: str | None = None) -> JobCard:
     )
 
 
-def list_job_choices() -> list[tuple[int, str]]:
-    """(id, "Title · Company") for every job, newest first, for a job picker."""
-    with repo.session_scope() as session:
-        return [(j.id, f"{j.title} · {j.company}") for j in repo.list_jobs(session)]
-
-
 def get_job_summary(job_id: int) -> JobCard | None:
     """The board card data for one job, or None if it was deleted."""
     with repo.session_scope() as session:
@@ -1014,16 +997,6 @@ def get_job_summary(job_id: int) -> JobCard | None:
         except NotFoundError:
             return None
     return _card(row)
-
-
-def change_status(job_id: int, status: str) -> None:
-    """Move a job to another board column (a manual move: it always applies and is recorded)."""
-    from app.services import board
-
-    try:
-        board.transition(job_id, status, source="manual", reason="Moved by you")
-    except InvalidInputError as exc:
-        raise ValueError(exc.user_message) from exc  # the pre-accounts contract of this call
 
 
 def rename_job(job_id: int, title: str, company: str) -> bool:

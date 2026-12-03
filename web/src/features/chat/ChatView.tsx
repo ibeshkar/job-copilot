@@ -22,6 +22,7 @@ import { sanitizeUntrustedText } from "@/lib/untrusted";
 import { chatKeys, deleteThread, fetchThreads, type ThreadSummary } from "./api";
 import classes from "./chat.module.css";
 import { Conversation, type OptimisticMessage } from "./Conversation";
+import { SetupNotice } from "./SetupNotice";
 import { NEW_CHAT_HREF, threadHref, ThreadList } from "./ThreadList";
 
 export const THREAD_PARAM = "thread";
@@ -99,6 +100,7 @@ export function ChatView() {
           </Button>
         }
       />
+      <SetupNotice />
       <div className={classes.layout}>
         <aside className={classes.sidebar}>{list()}</aside>
         <div className={classes.main}>

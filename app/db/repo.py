@@ -1,7 +1,7 @@
 # What: every read and write to the app database (create/read/update/delete for each table).
 # Why: UI pages, tools and graph nodes call these small functions instead of writing SQL.
-#      This keeps database logic in one tested place and out of the Streamlit files.
-# Used by: app/main.py (init_db), and later the board page, tracker tools, usage service, etc.
+#      This keeps database logic in one tested place, out of the API routes.
+# Used by: app/api/main.py (init_db), the services, tracker tools, usage service, etc.
 
 import json
 from collections.abc import Iterator
@@ -59,7 +59,7 @@ _EDITABLE_JOB_FIELDS = {
 def get_engine() -> Engine:
     """Return the app's SQLite engine (created once per process).
 
-    `check_same_thread=False` is needed because the web server and Streamlit run code in
+    `check_same_thread=False` is needed because the web server runs code in
     several threads. WAL lets readers work while one writer writes, and the busy timeout makes
     a second writer wait (up to 5 s) instead of failing with "database is locked".
     """
