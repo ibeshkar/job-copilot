@@ -10,6 +10,8 @@
 //           approval (final export, "applied with this letter") is offered only for the
 //           approved, newest revision. The server checks again; its refusal is shown plainly.
 //        3. A draft that was not fact-checked never looks like one that was.
+//      Beside the editor, the letter is previewed as it will be laid out (LetterPreview), and
+//      a style rule learned from an edit is announced and can be undone here (LearnedRules).
 // Used by: WorkspaceView.
 
 "use client";
@@ -24,7 +26,6 @@ import {
   IconSend,
 } from "@tabler/icons-react";
 import { useMutation } from "@tanstack/react-query";
-import Link from "next/link";
 import { useMemo, useState, type Ref } from "react";
 
 import { EvidenceList, Prose, RunProgress } from "@/components";
@@ -36,6 +37,8 @@ import { DraftEditor } from "./DraftEditor";
 import draftClasses from "./DraftPanel.module.css";
 import { DraftRatings } from "./DraftRatings";
 import { FactCheckNotice } from "./FactCheckNotice";
+import { LearnedRules, useAnnounceLearnedRules } from "./LearnedRules";
+import { LetterPreview } from "./LetterPreview";
 import {
   approvalView,
   authorLabel,
@@ -86,6 +89,8 @@ const APPROVAL_TONES: Record<ApprovalView["kind"], Exclude<Tone, "violet">> = {
   approved: "green",
   needs_review: "amber",
 };
+
+const NO_RULES: NonNullable<Snapshot["learned_rules"]> = [];
 
 const INSTRUCTION_PRESETS = ["Shorter", "Longer", "More formal", "Warmer and more personal"];
 
@@ -212,7 +217,6 @@ function DraftWorkbench({
 
   const [section, setSection] = useState<"cover_letter" | "cv_bullets">("cover_letter");
   const [instruction, setInstruction] = useState("");
-  const [preview, setPreview] = useState<Schemas["LetterPreview"] | null>(null);
 
   const path = { job_id: jobId };
   const revisionPath = { job_id: jobId, revision_id: draft.revision_id };
@@ -348,17 +352,6 @@ function DraftWorkbench({
       onNotice({ tone: "green", text: `Revision ${draft.version} was copied as plain text.` }),
   });
 
-  const layout = useMutation<Schemas["LetterPreview"], ApiError, void>({
-    mutationFn: () =>
-      call(() =>
-        api.POST("/api/v1/jobs/{job_id}/drafts/preview", {
-          params: { path },
-          body: { cover_letter: toDraftsIn(value).cover_letter },
-        }),
-      ),
-    onSuccess: setPreview,
-  });
-
   const discard = (): void => {
     setValue(base);
     setRestoredAt(null);
@@ -439,19 +432,7 @@ function DraftWorkbench({
 
       <FactCheckNotice factCheck={snapshot.fact_check} userEdited={draft.is_user_edited} />
 
-      {(snapshot.learned_rules ?? []).length > 0 ? (
-        <Notice tone="blue" title="Style rules I learned from this job" testId="learned-rules">
-          <ul>
-            {(snapshot.learned_rules ?? []).map((rule) => (
-              <li key={rule.key}>{rule.rule}</li>
-            ))}
-          </ul>
-          <p>
-            They shape your future drafts. Review or undo them under{" "}
-            <Link href="/memory">What I know about you</Link>.
-          </p>
-        </Notice>
-      ) : null}
+      <LearnedRules jobId={jobId} rules={snapshot.learned_rules ?? []} />
       {snapshot.learning_skipped ? (
         <Notice tone="neutral">
           <p>
@@ -474,15 +455,18 @@ function DraftWorkbench({
       ) : null}
 
       {canEdit ? (
-        <DraftEditor
-          value={value}
-          onChange={(next) => {
-            setValue(next);
-            if (notice) onNotice(null);
-          }}
-          errors={fieldErrors(save.error ?? reviewError)}
-          disabled={locked}
-        />
+        <div className={draftClasses.editorWithPreview}>
+          <DraftEditor
+            value={value}
+            onChange={(next) => {
+              setValue(next);
+              if (notice) onNotice(null);
+            }}
+            errors={fieldErrors(save.error ?? reviewError)}
+            disabled={locked}
+          />
+          <LetterPreview jobId={jobId} coverLetter={toDraftsIn(value).cover_letter} />
+        </div>
       ) : (
         <div className={classes.card}>
           <Prose>
@@ -647,46 +631,6 @@ function DraftWorkbench({
         />
       </div>
 
-      {canEdit ? (
-        <details
-          className={classes.details}
-          onToggle={(event) => {
-            if (event.currentTarget.open && preview === null && !layout.isPending) layout.mutate();
-          }}
-        >
-          <summary>Preview the letter as it will be laid out</summary>
-          <div className={classes.cardStack}>
-            <div className={classes.actions}>
-              <Button
-                variant="default"
-                size="xs"
-                onClick={() => layout.mutate()}
-                loading={layout.isPending}
-              >
-                Refresh the preview
-              </Button>
-            </div>
-            <RequestError error={layout.error} title="Couldn't build the preview" />
-            {preview ? (
-              <div className={draftClasses.preview} data-testid="letter-preview">
-                <Prose>
-                  {preview.blocks.map((block, index) => (
-                    <p
-                      key={index}
-                      className={draftClasses.previewBlock}
-                      data-kind={block.kind}
-                      data-bold={(preview.bold ?? []).includes(block.kind) ? "true" : undefined}
-                    >
-                      {block.text}
-                    </p>
-                  ))}
-                </Prose>
-              </div>
-            ) : null}
-          </div>
-        </details>
-      ) : null}
-
       {canRegenerate ? (
         <section
           className={`${classes.card} ${classes.cardStack}`}
@@ -780,6 +724,8 @@ export function DraftPanel({ headingRef, ...props }: DraftPanelProps) {
   const [learnRunId, setLearnRunId] = useState<string | null>(null);
   const learn = useRun(learnRunId);
   useRunSettled(learn.run, false, refresh);
+  // A rule learned while the page is open (from an edit, a rating or the acceptance).
+  useAnnounceLearnedRules(snapshot.learned_rules ?? NO_RULES);
 
   const draft = snapshot.current_draft;
   if (!draft) return null;

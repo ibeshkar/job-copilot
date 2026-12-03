@@ -2,7 +2,7 @@
 #       read the cached one.
 # Why: pages never call tools or the LLM directly, and never see a stack trace. The pipeline
 #      itself lives in app/tools/salary.py, so the Salary tab and the copilot share it.
-# Used by: app/ui/pages/2_job_workspace.py.
+# Used by: app/api/routers/workflow.py, app/services/workspace.py.
 
 from app.agent.budget import workflow_budget
 from app.agent.state import SalaryEstimate

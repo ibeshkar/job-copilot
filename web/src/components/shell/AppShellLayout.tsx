@@ -5,6 +5,7 @@
 //        The sidebar is `display: none` on narrow screens, so hidden links cannot get focus.
 //      - Landmarks: <header>, <nav aria-label="Main">, <main id="main-content">.
 //      - The first focusable element is "Skip to main content".
+//      - Above every page: the AI key banner, only while the AI service can't be used.
 // Used by: src/app/(app)/layout.tsx.
 
 "use client";
@@ -16,6 +17,7 @@ import type { ReactNode } from "react";
 
 import { HOME_PATH } from "@/lib/routes";
 
+import { AiKeyBanner } from "./AiKeyBanner";
 import { ColorSchemeToggle } from "./ColorSchemeToggle";
 import { NavList } from "./NavList";
 import { OfflineBadge } from "./OfflineBadge";
@@ -96,7 +98,10 @@ export function AppShellLayout({ children }: { children: ReactNode }) {
         </Drawer>
 
         <AppShell.Main id={MAIN_CONTENT_ID} tabIndex={-1} className={classes.main}>
-          <div className={classes.content}>{children}</div>
+          <div className={classes.content}>
+            <AiKeyBanner />
+            {children}
+          </div>
         </AppShell.Main>
       </AppShell>
     </>

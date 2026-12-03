@@ -38,5 +38,7 @@ export function makeQueryClient(): QueryClient {
 export const queryKeys = {
   authStatus: ["auth", "status"] as const,
   me: ["auth", "me"] as const,
+  /** GET /settings/ai-key: shared by the settings page and the shell's key banner. */
+  aiKey: ["settings", "ai-key"] as const,
   run: (runId: string) => ["runs", runId] as const,
 };

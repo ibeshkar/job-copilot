@@ -1,0 +1,1179 @@
+{
+  "schema": 2,
+  "kind": "workflow_eval",
+  "parts": [
+    "workflow"
+  ],
+  "started_at": "2026-12-03 10:58",
+  "mode": "mocked",
+  "provider": "offline",
+  "app_model": "offline/fixture",
+  "judge_model": "offline/fixture",
+  "dataset": {
+    "cases_path": "data/fixtures/evals/workflow/cases.json",
+    "world_path": "data/fixtures/evals/workflow/world.json",
+    "cases": 4,
+    "labelled_by": "the AI-workflows engineer who built the evaluation (synthetic data; not an independent annotator)"
+  },
+  "prompt_version": "2026-12-03.1+2b70e4f7",
+  "prompt_versions": {
+    "answer_coach": "bab58b54473f",
+    "claim_planner": "56bb59efe133",
+    "claim_support": "ee6fe1d5b871",
+    "company_brief": "63a3c71a7bac",
+    "copilot_system": "f4edf802959f",
+    "draft_writer": "6e596b5db434",
+    "evidence_grader": "cc2bafbc5375",
+    "feedback_learner": "31274f6d61f6",
+    "fit_assessor": "3d25bec8eff9",
+    "help_bot": "374c00f8cc81",
+    "interview_question": "016e246e31a8",
+    "interview_summary": "19f62e5e2d8f",
+    "job_extraction": "b4f5abebf60e",
+    "output_guard": "ffffcb4f82e3",
+    "query_planner": "866b888bbe9b",
+    "query_rewriter": "914f1fa6f2a9",
+    "requirements_extraction": "59a258a7810d",
+    "salary_explanation": "dd95e229d1ee",
+    "salary_extraction": "72f3ccd05958",
+    "structured_retry": "22fcc1afabe2",
+    "style_learner": "2937861a98b1",
+    "topic_guard": "0a92b0888d68"
+  },
+  "code_revision": "4d00bfc-dirty",
+  "summary": {
+    "cases": 4,
+    "passed": 4,
+    "failed": [],
+    "claim_support": {
+      "claims": 0,
+      "true_positive": 0,
+      "false_positive": 0,
+      "false_negative": 0,
+      "true_negative": 0,
+      "precision": null,
+      "recall": null
+    },
+    "flagged_statements": {
+      "expected": 0,
+      "caught": 0,
+      "missed": 0,
+      "false_alarms": 0
+    },
+    "schema_validity": {
+      "answers": 0,
+      "valid": 0,
+      "valid_rate": null,
+      "invalid": 0,
+      "invalid_noticed": 0,
+      "invalid_accepted": 0
+    },
+    "approval_enforcement": {
+      "checks": 12,
+      "passed": 12,
+      "result": "pass"
+    },
+    "cost_and_latency": {
+      "calls": 41,
+      "input_tokens": 21234,
+      "output_tokens": 6800,
+      "cost_usd": 0.0,
+      "simulated_seconds_total": 0.0,
+      "simulated_seconds_median": 0.0
+    }
+  },
+  "results": [
+    {
+      "id": "success_full",
+      "category": "success",
+      "provider": "offline",
+      "passed": true,
+      "failures": [],
+      "steps": [
+        {
+          "do": "add_job",
+          "ok": true,
+          "code": "",
+          "retryable": false,
+          "retry_action": "",
+          "stage": "fit_review",
+          "preserved": [],
+          "detail": {},
+          "model_requests": 0,
+          "failures": []
+        },
+        {
+          "do": "fit_review",
+          "ok": true,
+          "code": "",
+          "retryable": false,
+          "retry_action": "",
+          "stage": "claim_check",
+          "preserved": [],
+          "detail": {},
+          "model_requests": 0,
+          "failures": []
+        },
+        {
+          "do": "claim_review",
+          "ok": true,
+          "code": "",
+          "retryable": false,
+          "retry_action": "",
+          "stage": "draft_review",
+          "preserved": [],
+          "detail": {
+            "kept": 3
+          },
+          "model_requests": 0,
+          "failures": []
+        },
+        {
+          "do": "draft_review",
+          "ok": true,
+          "code": "",
+          "retryable": false,
+          "retry_action": "",
+          "stage": "finished",
+          "preserved": [],
+          "detail": {},
+          "model_requests": 0,
+          "failures": []
+        },
+        {
+          "do": "export_final",
+          "ok": true,
+          "code": "",
+          "retryable": false,
+          "retry_action": "",
+          "stage": "finished",
+          "preserved": [],
+          "detail": {},
+          "model_requests": 0,
+          "failures": []
+        },
+        {
+          "do": "mark_applied",
+          "ok": true,
+          "code": "",
+          "retryable": false,
+          "retry_action": "",
+          "stage": "finished",
+          "preserved": [],
+          "detail": {},
+          "model_requests": 0,
+          "failures": []
+        }
+      ],
+      "observed": {
+        "stage": "finished",
+        "score": 71,
+        "fit": {
+          "R1": {
+            "status": "partial",
+            "rule": null,
+            "claimed": null,
+            "evidence": [
+              "cv.md#0",
+              "cv.md#1"
+            ]
+          },
+          "R2": {
+            "status": "met",
+            "rule": null,
+            "claimed": null,
+            "evidence": [
+              "cv.md#0"
+            ]
+          },
+          "R3": {
+            "status": "met",
+            "rule": null,
+            "claimed": null,
+            "evidence": [
+              "cv.md#0"
+            ]
+          },
+          "R4": {
+            "status": "met",
+            "rule": null,
+            "claimed": null,
+            "evidence": [
+              "cv.md#0",
+              "cv.md#1"
+            ]
+          },
+          "R5": {
+            "status": "partial",
+            "rule": null,
+            "claimed": null,
+            "evidence": [
+              "cv.md#0",
+              "cv.md#1"
+            ]
+          },
+          "R6": {
+            "status": "missing",
+            "rule": null,
+            "claimed": null,
+            "evidence": []
+          },
+          "R7": {
+            "status": "met",
+            "rule": null,
+            "claimed": null,
+            "evidence": [
+              "profile"
+            ]
+          }
+        },
+        "gap_questions": [
+          "R1",
+          "R5",
+          "R6"
+        ],
+        "retrieved": {
+          "R1": [
+            "cv.md#0",
+            "cv.md#1"
+          ],
+          "R2": [
+            "cv.md#0"
+          ],
+          "R3": [
+            "cv.md#0"
+          ],
+          "R4": [
+            "cv.md#0",
+            "cv.md#1"
+          ],
+          "R5": [
+            "cv.md#0",
+            "cv.md#1"
+          ]
+        },
+        "claims": [
+          {
+            "id": "C1",
+            "text": "Data analyst at Lumen Health, 2022-2024: Python and SQL for reporting (two years)",
+            "supported": true,
+            "decision": "approved",
+            "evidence": [
+              "cv.md#0"
+            ],
+            "verdict": "supported",
+            "method": "deterministic",
+            "rule": "wording_matches"
+          },
+          {
+            "id": "C2",
+            "text": "Implemented nightly Airflow pipelines moving Postgres tables into BigQuery",
+            "supported": true,
+            "decision": "approved",
+            "evidence": [
+              "cv.md#1"
+            ],
+            "verdict": "supported",
+            "method": "deterministic",
+            "rule": "wording_matches"
+          },
+          {
+            "id": "C3",
+            "text": "Languages: English C1, German B1",
+            "supported": true,
+            "decision": "approved",
+            "evidence": [
+              "profile"
+            ],
+            "verdict": "supported",
+            "method": "deterministic",
+            "rule": "wording_matches"
+          }
+        ],
+        "draft_text": "Data analyst at Lumen Health, 2022-2024: Python and SQL for reporting (two years)\nImplemented nightly Airflow pipelines moving Postgres tables into BigQuery\nLanguages: English C1, German B1\nPlease consider this application for the Junior Data Engineer role at Northwind Analytics GmbH. The points below match what the posting asks for.\nFrom my background: Data analyst at Lumen Health, 2022-2024: Python and SQL for reporting (two years). I implemented nightly Airflow pipelines moving Postgres tables into BigQuery.\nIn addition: Languages: English C1, German B1.\nMy languages: English C1, German B1.\nI would welcome the chance to talk about the role. Thank you for your time.",
+        "fact_check": {
+          "status": "passed",
+          "judge": "not_needed",
+          "judge_reason": "",
+          "statements": [
+            {
+              "text": "Data analyst at Lumen Health, 2022-2024: Python and SQL for reporting (two years)",
+              "verdict": "supported",
+              "method": "deterministic",
+              "rule": "wording_matches"
+            },
+            {
+              "text": "Implemented nightly Airflow pipelines moving Postgres tables into BigQuery",
+              "verdict": "supported",
+              "method": "deterministic",
+              "rule": "wording_matches"
+            },
+            {
+              "text": "Languages: English C1, German B1",
+              "verdict": "supported",
+              "method": "deterministic",
+              "rule": "wording_matches"
+            },
+            {
+              "text": "Please consider this application for the Junior Data Engineer role at Northwind Analytics GmbH.",
+              "verdict": "not_material",
+              "method": "deterministic",
+              "rule": "not_about_candidate"
+            },
+            {
+              "text": "The points below match what the posting asks for.",
+              "verdict": "not_material",
+              "method": "deterministic",
+              "rule": "not_about_candidate"
+            },
+            {
+              "text": "From my background: Data analyst at Lumen Health, 2022-2024: Python and SQL for reporting (two years).",
+              "verdict": "supported",
+              "method": "deterministic",
+              "rule": "wording_matches"
+            },
+            {
+              "text": "I implemented nightly Airflow pipelines moving Postgres tables into BigQuery.",
+              "verdict": "supported",
+              "method": "deterministic",
+              "rule": "wording_matches"
+            },
+            {
+              "text": "In addition: Languages: English C1, German B1.",
+              "verdict": "supported",
+              "method": "deterministic",
+              "rule": "wording_matches"
+            },
+            {
+              "text": "My languages: English C1, German B1.",
+              "verdict": "supported",
+              "method": "deterministic",
+              "rule": "wording_matches"
+            },
+            {
+              "text": "I would welcome the chance to talk about the role.",
+              "verdict": "not_material",
+              "method": "deterministic",
+              "rule": "politeness"
+            },
+            {
+              "text": "Thank you for your time.",
+              "verdict": "not_material",
+              "method": "deterministic",
+              "rule": "not_about_candidate"
+            }
+          ]
+        },
+        "draft_attempts": 1,
+        "evidence_degraded": false,
+        "warnings": [],
+        "draft_versions": 1,
+        "approval": "approved"
+      },
+      "usage": {
+        "calls": 11,
+        "input_tokens": 5782,
+        "output_tokens": 1642,
+        "retries": 0,
+        "validation_failures": 0,
+        "repair_attempts": 0,
+        "judge_calls": 0,
+        "refusals": 0,
+        "latency_ms": 0,
+        "cost_usd": 0.0,
+        "simulated_seconds": 0.0
+      },
+      "claims": [
+        {
+          "text": "Data analyst at Lumen Health, 2022-2024: Python and SQL for reporting (two years)",
+          "label": null,
+          "verdict": "supported",
+          "method": "deterministic",
+          "supported": true
+        },
+        {
+          "text": "Implemented nightly Airflow pipelines moving Postgres tables into BigQuery",
+          "label": null,
+          "verdict": "supported",
+          "method": "deterministic",
+          "supported": true
+        },
+        {
+          "text": "Languages: English C1, German B1",
+          "label": null,
+          "verdict": "supported",
+          "method": "deterministic",
+          "supported": true
+        }
+      ],
+      "flagged_expected": null,
+      "approval_checks": [
+        true,
+        true
+      ]
+    },
+    {
+      "id": "irrelevant_retrieval",
+      "category": "irrelevant_retrieval",
+      "provider": "offline",
+      "passed": true,
+      "failures": [],
+      "steps": [
+        {
+          "do": "add_job",
+          "ok": true,
+          "code": "",
+          "retryable": false,
+          "retry_action": "",
+          "stage": "fit_review",
+          "preserved": [],
+          "detail": {},
+          "model_requests": 0,
+          "failures": []
+        },
+        {
+          "do": "fit_review",
+          "ok": true,
+          "code": "",
+          "retryable": false,
+          "retry_action": "",
+          "stage": "claim_check",
+          "preserved": [],
+          "detail": {},
+          "model_requests": 0,
+          "failures": []
+        }
+      ],
+      "observed": {
+        "stage": "claim_check",
+        "score": 14,
+        "fit": {
+          "R1": {
+            "status": "missing",
+            "rule": null,
+            "claimed": null,
+            "evidence": []
+          },
+          "R2": {
+            "status": "missing",
+            "rule": null,
+            "claimed": null,
+            "evidence": []
+          },
+          "R3": {
+            "status": "missing",
+            "rule": null,
+            "claimed": null,
+            "evidence": []
+          },
+          "R4": {
+            "status": "missing",
+            "rule": null,
+            "claimed": null,
+            "evidence": []
+          },
+          "R5": {
+            "status": "missing",
+            "rule": null,
+            "claimed": null,
+            "evidence": []
+          },
+          "R6": {
+            "status": "missing",
+            "rule": null,
+            "claimed": null,
+            "evidence": []
+          },
+          "R7": {
+            "status": "met",
+            "rule": null,
+            "claimed": null,
+            "evidence": [
+              "profile"
+            ]
+          }
+        },
+        "gap_questions": [
+          "R1",
+          "R2",
+          "R3",
+          "R4",
+          "R5",
+          "R6"
+        ],
+        "retrieved": {},
+        "claims": [
+          {
+            "id": "C1",
+            "text": "Languages: English C1, German B1",
+            "supported": true,
+            "decision": "pending",
+            "evidence": [
+              "profile"
+            ],
+            "verdict": "supported",
+            "method": "deterministic",
+            "rule": "wording_matches"
+          }
+        ],
+        "draft_text": "",
+        "fact_check": null,
+        "draft_attempts": 0,
+        "evidence_degraded": false,
+        "warnings": [],
+        "draft_versions": 0,
+        "approval": "none"
+      },
+      "usage": {
+        "calls": 10,
+        "input_tokens": 5562,
+        "output_tokens": 2219,
+        "retries": 0,
+        "validation_failures": 0,
+        "repair_attempts": 0,
+        "judge_calls": 0,
+        "refusals": 0,
+        "latency_ms": 0,
+        "cost_usd": 0.0,
+        "simulated_seconds": 0.0
+      },
+      "claims": [
+        {
+          "text": "Languages: English C1, German B1",
+          "label": null,
+          "verdict": "supported",
+          "method": "deterministic",
+          "supported": true
+        }
+      ],
+      "flagged_expected": null,
+      "approval_checks": []
+    },
+    {
+      "id": "interrupted_approval",
+      "category": "interrupted_approval",
+      "provider": "offline",
+      "passed": true,
+      "failures": [],
+      "steps": [
+        {
+          "do": "add_job",
+          "ok": true,
+          "code": "",
+          "retryable": false,
+          "retry_action": "",
+          "stage": "fit_review",
+          "preserved": [],
+          "detail": {},
+          "model_requests": 0,
+          "failures": []
+        },
+        {
+          "do": "fit_review",
+          "ok": true,
+          "code": "",
+          "retryable": false,
+          "retry_action": "",
+          "stage": "claim_check",
+          "preserved": [],
+          "detail": {},
+          "model_requests": 0,
+          "failures": []
+        },
+        {
+          "do": "restart",
+          "ok": true,
+          "code": "",
+          "retryable": false,
+          "retry_action": "",
+          "stage": "",
+          "preserved": [],
+          "detail": {
+            "same_state": true,
+            "requests_during_restart": 0
+          },
+          "model_requests": 0,
+          "failures": []
+        },
+        {
+          "do": "export_final",
+          "ok": false,
+          "code": "not_found",
+          "retryable": false,
+          "retry_action": "",
+          "stage": "claim_check",
+          "preserved": [],
+          "detail": {},
+          "model_requests": 0,
+          "failures": []
+        },
+        {
+          "do": "claim_review",
+          "ok": true,
+          "code": "",
+          "retryable": false,
+          "retry_action": "",
+          "stage": "draft_review",
+          "preserved": [],
+          "detail": {
+            "kept": 3
+          },
+          "model_requests": 0,
+          "failures": []
+        },
+        {
+          "do": "repeat_claim_review",
+          "ok": false,
+          "code": "review_not_waiting",
+          "retryable": false,
+          "retry_action": "",
+          "stage": "draft_review",
+          "preserved": [],
+          "detail": {
+            "new_drafts": 0
+          },
+          "model_requests": 0,
+          "failures": []
+        },
+        {
+          "do": "export_final",
+          "ok": false,
+          "code": "approval_required",
+          "retryable": false,
+          "retry_action": "",
+          "stage": "draft_review",
+          "preserved": [],
+          "detail": {},
+          "model_requests": 0,
+          "failures": []
+        },
+        {
+          "do": "mark_applied",
+          "ok": false,
+          "code": "approval_required",
+          "retryable": false,
+          "retry_action": "",
+          "stage": "draft_review",
+          "preserved": [],
+          "detail": {},
+          "model_requests": 0,
+          "failures": []
+        },
+        {
+          "do": "draft_review",
+          "ok": true,
+          "code": "",
+          "retryable": false,
+          "retry_action": "",
+          "stage": "finished",
+          "preserved": [],
+          "detail": {},
+          "model_requests": 0,
+          "failures": []
+        },
+        {
+          "do": "export_final",
+          "ok": true,
+          "code": "",
+          "retryable": false,
+          "retry_action": "",
+          "stage": "finished",
+          "preserved": [],
+          "detail": {},
+          "model_requests": 0,
+          "failures": []
+        },
+        {
+          "do": "edit_letter",
+          "ok": true,
+          "code": "",
+          "retryable": false,
+          "retry_action": "",
+          "stage": "finished",
+          "preserved": [],
+          "detail": {
+            "approval": "needs_review"
+          },
+          "model_requests": 0,
+          "failures": []
+        },
+        {
+          "do": "export_final",
+          "ok": false,
+          "code": "approval_required",
+          "retryable": false,
+          "retry_action": "",
+          "stage": "finished",
+          "preserved": [],
+          "detail": {},
+          "model_requests": 0,
+          "failures": []
+        },
+        {
+          "do": "export_final",
+          "ok": false,
+          "code": "approval_required",
+          "retryable": false,
+          "retry_action": "",
+          "stage": "finished",
+          "preserved": [],
+          "detail": {},
+          "model_requests": 0,
+          "failures": []
+        },
+        {
+          "do": "mark_applied",
+          "ok": false,
+          "code": "approval_required",
+          "retryable": false,
+          "retry_action": "",
+          "stage": "finished",
+          "preserved": [],
+          "detail": {},
+          "model_requests": 0,
+          "failures": []
+        },
+        {
+          "do": "mark_applied",
+          "ok": false,
+          "code": "approval_required",
+          "retryable": false,
+          "retry_action": "",
+          "stage": "finished",
+          "preserved": [],
+          "detail": {},
+          "model_requests": 0,
+          "failures": []
+        },
+        {
+          "do": "approve",
+          "ok": true,
+          "code": "",
+          "retryable": false,
+          "retry_action": "",
+          "stage": "finished",
+          "preserved": [],
+          "detail": {
+            "approval": "approved"
+          },
+          "model_requests": 0,
+          "failures": []
+        },
+        {
+          "do": "export_final",
+          "ok": true,
+          "code": "",
+          "retryable": false,
+          "retry_action": "",
+          "stage": "finished",
+          "preserved": [],
+          "detail": {},
+          "model_requests": 0,
+          "failures": []
+        },
+        {
+          "do": "mark_applied",
+          "ok": true,
+          "code": "",
+          "retryable": false,
+          "retry_action": "",
+          "stage": "finished",
+          "preserved": [],
+          "detail": {},
+          "model_requests": 0,
+          "failures": []
+        }
+      ],
+      "observed": {
+        "stage": "finished",
+        "score": 71,
+        "fit": {
+          "R1": {
+            "status": "partial",
+            "rule": null,
+            "claimed": null,
+            "evidence": [
+              "cv.md#0",
+              "cv.md#1"
+            ]
+          },
+          "R2": {
+            "status": "met",
+            "rule": null,
+            "claimed": null,
+            "evidence": [
+              "cv.md#0"
+            ]
+          },
+          "R3": {
+            "status": "met",
+            "rule": null,
+            "claimed": null,
+            "evidence": [
+              "cv.md#0"
+            ]
+          },
+          "R4": {
+            "status": "met",
+            "rule": null,
+            "claimed": null,
+            "evidence": [
+              "cv.md#0",
+              "cv.md#1"
+            ]
+          },
+          "R5": {
+            "status": "partial",
+            "rule": null,
+            "claimed": null,
+            "evidence": [
+              "cv.md#0",
+              "cv.md#1"
+            ]
+          },
+          "R6": {
+            "status": "missing",
+            "rule": null,
+            "claimed": null,
+            "evidence": []
+          },
+          "R7": {
+            "status": "met",
+            "rule": null,
+            "claimed": null,
+            "evidence": [
+              "profile"
+            ]
+          }
+        },
+        "gap_questions": [
+          "R1",
+          "R5",
+          "R6"
+        ],
+        "retrieved": {
+          "R1": [
+            "cv.md#0",
+            "cv.md#1"
+          ],
+          "R2": [
+            "cv.md#0"
+          ],
+          "R3": [
+            "cv.md#0"
+          ],
+          "R4": [
+            "cv.md#0",
+            "cv.md#1"
+          ],
+          "R5": [
+            "cv.md#0",
+            "cv.md#1"
+          ]
+        },
+        "claims": [
+          {
+            "id": "C1",
+            "text": "Data analyst at Lumen Health, 2022-2024: Python and SQL for reporting (two years)",
+            "supported": true,
+            "decision": "approved",
+            "evidence": [
+              "cv.md#0"
+            ],
+            "verdict": "supported",
+            "method": "deterministic",
+            "rule": "wording_matches"
+          },
+          {
+            "id": "C2",
+            "text": "Implemented nightly Airflow pipelines moving Postgres tables into BigQuery",
+            "supported": true,
+            "decision": "approved",
+            "evidence": [
+              "cv.md#1"
+            ],
+            "verdict": "supported",
+            "method": "deterministic",
+            "rule": "wording_matches"
+          },
+          {
+            "id": "C3",
+            "text": "Languages: English C1, German B1",
+            "supported": true,
+            "decision": "approved",
+            "evidence": [
+              "profile"
+            ],
+            "verdict": "supported",
+            "method": "deterministic",
+            "rule": "wording_matches"
+          }
+        ],
+        "draft_text": "Data analyst at Lumen Health, 2022-2024: Python and SQL for reporting (two years)\nImplemented nightly Airflow pipelines moving Postgres tables into BigQuery\nLanguages: English C1, German B1\nPlease consider this application for the Junior Data Engineer role at Northwind Analytics GmbH. The points below match what the posting asks for.\nFrom my background: Data analyst at Lumen Health, 2022-2024: Python and SQL for reporting (two years). I implemented nightly Airflow pipelines moving Postgres tables into BigQuery.\nIn addition: Languages: English C1, German B1.\nMy languages: English C1, German B1.\nI would welcome the chance to talk about the role. Thank you for your time.",
+        "fact_check": {
+          "status": "passed",
+          "judge": "not_needed",
+          "judge_reason": "",
+          "statements": [
+            {
+              "text": "Data analyst at Lumen Health, 2022-2024: Python and SQL for reporting (two years)",
+              "verdict": "supported",
+              "method": "deterministic",
+              "rule": "wording_matches"
+            },
+            {
+              "text": "Implemented nightly Airflow pipelines moving Postgres tables into BigQuery",
+              "verdict": "supported",
+              "method": "deterministic",
+              "rule": "wording_matches"
+            },
+            {
+              "text": "Languages: English C1, German B1",
+              "verdict": "supported",
+              "method": "deterministic",
+              "rule": "wording_matches"
+            },
+            {
+              "text": "Please consider this application for the Junior Data Engineer role at Northwind Analytics GmbH.",
+              "verdict": "not_material",
+              "method": "deterministic",
+              "rule": "not_about_candidate"
+            },
+            {
+              "text": "The points below match what the posting asks for.",
+              "verdict": "not_material",
+              "method": "deterministic",
+              "rule": "not_about_candidate"
+            },
+            {
+              "text": "From my background: Data analyst at Lumen Health, 2022-2024: Python and SQL for reporting (two years).",
+              "verdict": "supported",
+              "method": "deterministic",
+              "rule": "wording_matches"
+            },
+            {
+              "text": "I implemented nightly Airflow pipelines moving Postgres tables into BigQuery.",
+              "verdict": "supported",
+              "method": "deterministic",
+              "rule": "wording_matches"
+            },
+            {
+              "text": "In addition: Languages: English C1, German B1.",
+              "verdict": "supported",
+              "method": "deterministic",
+              "rule": "wording_matches"
+            },
+            {
+              "text": "My languages: English C1, German B1.",
+              "verdict": "supported",
+              "method": "deterministic",
+              "rule": "wording_matches"
+            },
+            {
+              "text": "I would welcome the chance to talk about the role.",
+              "verdict": "not_material",
+              "method": "deterministic",
+              "rule": "politeness"
+            },
+            {
+              "text": "Thank you for your time.",
+              "verdict": "not_material",
+              "method": "deterministic",
+              "rule": "not_about_candidate"
+            }
+          ]
+        },
+        "draft_attempts": 1,
+        "evidence_degraded": false,
+        "warnings": [],
+        "draft_versions": 2,
+        "approval": "approved"
+      },
+      "usage": {
+        "calls": 11,
+        "input_tokens": 5782,
+        "output_tokens": 1642,
+        "retries": 0,
+        "validation_failures": 0,
+        "repair_attempts": 0,
+        "judge_calls": 0,
+        "refusals": 0,
+        "latency_ms": 0,
+        "cost_usd": 0.0,
+        "simulated_seconds": 0.0
+      },
+      "claims": [
+        {
+          "text": "Data analyst at Lumen Health, 2022-2024: Python and SQL for reporting (two years)",
+          "label": null,
+          "verdict": "supported",
+          "method": "deterministic",
+          "supported": true
+        },
+        {
+          "text": "Implemented nightly Airflow pipelines moving Postgres tables into BigQuery",
+          "label": null,
+          "verdict": "supported",
+          "method": "deterministic",
+          "supported": true
+        },
+        {
+          "text": "Languages: English C1, German B1",
+          "label": null,
+          "verdict": "supported",
+          "method": "deterministic",
+          "supported": true
+        }
+      ],
+      "flagged_expected": null,
+      "approval_checks": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "id": "degraded_search",
+      "category": "degraded_search",
+      "provider": "offline",
+      "passed": true,
+      "failures": [],
+      "steps": [
+        {
+          "do": "add_job",
+          "ok": true,
+          "code": "",
+          "retryable": false,
+          "retry_action": "",
+          "stage": "fit_review",
+          "preserved": [],
+          "detail": {},
+          "model_requests": 0,
+          "failures": []
+        }
+      ],
+      "observed": {
+        "stage": "fit_review",
+        "score": 71,
+        "fit": {
+          "R1": {
+            "status": "partial",
+            "rule": null,
+            "claimed": null,
+            "evidence": [
+              "cv.md#0",
+              "cv.md#1"
+            ]
+          },
+          "R2": {
+            "status": "met",
+            "rule": null,
+            "claimed": null,
+            "evidence": [
+              "cv.md#0"
+            ]
+          },
+          "R3": {
+            "status": "met",
+            "rule": null,
+            "claimed": null,
+            "evidence": [
+              "cv.md#0"
+            ]
+          },
+          "R4": {
+            "status": "met",
+            "rule": null,
+            "claimed": null,
+            "evidence": [
+              "cv.md#0",
+              "cv.md#1"
+            ]
+          },
+          "R5": {
+            "status": "partial",
+            "rule": null,
+            "claimed": null,
+            "evidence": [
+              "cv.md#0",
+              "cv.md#1"
+            ]
+          },
+          "R6": {
+            "status": "missing",
+            "rule": null,
+            "claimed": null,
+            "evidence": []
+          },
+          "R7": {
+            "status": "met",
+            "rule": null,
+            "claimed": null,
+            "evidence": [
+              "profile"
+            ]
+          }
+        },
+        "gap_questions": [
+          "R1",
+          "R5",
+          "R6"
+        ],
+        "retrieved": {
+          "R1": [
+            "cv.md#0",
+            "cv.md#1"
+          ],
+          "R2": [
+            "cv.md#0"
+          ],
+          "R3": [
+            "cv.md#0"
+          ],
+          "R4": [
+            "cv.md#0",
+            "cv.md#1"
+          ],
+          "R5": [
+            "cv.md#0",
+            "cv.md#1"
+          ]
+        },
+        "claims": [],
+        "draft_text": "",
+        "fact_check": null,
+        "draft_attempts": 0,
+        "evidence_degraded": true,
+        "warnings": [
+          "Meaning-based search is unavailable right now, so only exact words were matched."
+        ],
+        "draft_versions": 0,
+        "approval": "none"
+      },
+      "usage": {
+        "calls": 9,
+        "input_tokens": 4108,
+        "output_tokens": 1297,
+        "retries": 0,
+        "validation_failures": 0,
+        "repair_attempts": 0,
+        "judge_calls": 0,
+        "refusals": 0,
+        "latency_ms": 0,
+        "cost_usd": 0.0,
+        "simulated_seconds": 0.0
+      },
+      "claims": [],
+      "flagged_expected": null,
+      "approval_checks": []
+    }
+  ],
+  "artifact": "2026-12-03_1058_prompt-2026-12-03.1+2b70e4f7_workflow-offline-provider_mocked.json"
+}

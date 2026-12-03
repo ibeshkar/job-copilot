@@ -4,7 +4,7 @@
 //      reports booleans and public names only.
 // Used by: src/features/settings/*.
 
-import { api, toApiError, unwrap, type Schemas } from "@/lib/api";
+import { api, queryKeys, toApiError, unwrap, type Schemas } from "@/lib/api";
 
 export type ServerStatus = Schemas["SettingsStatusOut"];
 export type AiKeyStatus = Schemas["AiKeyStatus"];
@@ -14,7 +14,7 @@ export type Tool = Schemas["ToolOut"];
 
 export const settingsKeys = {
   status: ["settings", "status"] as const,
-  aiKey: ["settings", "ai-key"] as const,
+  aiKey: queryKeys.aiKey,
   model: ["settings", "model"] as const,
   tools: ["settings", "tools"] as const,
 };

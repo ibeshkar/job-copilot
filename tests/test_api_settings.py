@@ -71,12 +71,28 @@ def test_the_model_is_shown_but_cannot_be_changed_through_the_api(api) -> None: 
     model = client.get(f"{API}/settings/model").json()
 
     assert model["model"] == get_settings().default_model and model["editable"] is False
-    assert model["overridden"] is False
     assert {c["id"] for c in model["choices"]} >= {"openai/gpt-4o-mini"}
     for method in ("put", "patch", "post", "delete"):
         response = client.request(method, f"{API}/settings/model", json={"model": "openai/gpt-4o"})
         assert response.status_code == 405, method
     assert not (api.runtime_dir / "dev_settings.json").exists()
+
+
+def test_an_old_developer_override_file_is_ignored_and_reported(api, caplog) -> None:  # noqa: F811
+    """The removed Streamlit developer page wrote `dev_settings.json`, which used to win over
+    `.env`. It no longer applies; the API says so at startup instead of silently ignoring it."""
+    configured = get_settings().default_model
+    (api.runtime_dir / "dev_settings.json").write_text(
+        json.dumps({"default_model": "openai/gpt-4o", "temperature": 1.5, "max_tokens": 900})
+    )
+
+    with caplog.at_level("WARNING", logger="app"):
+        client = api.restart()
+
+    assert get_settings().default_model == configured
+    model = client.get(f"{API}/settings/model").json()
+    assert (model["model"], model["max_tokens"]) == (configured, get_settings().max_tokens)
+    assert "Ignoring dev_settings.json" in caplog.text
 
 
 def test_help_bot_answers_from_the_guide_as_a_run(api, monkeypatch) -> None:  # noqa: F811

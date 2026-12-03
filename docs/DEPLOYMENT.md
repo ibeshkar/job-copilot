@@ -149,7 +149,9 @@ docker compose logs api | grep -i migration          # what was applied on this 
 **Moving from the earlier Streamlit installation** (data in `data/runtime/` of the checkout):
 copy that directory into the volume once, before the first start, then start the stack. The
 first account that registers becomes the owner of the existing jobs, drafts, documents and
-memory.
+memory. If the copy contains `dev_settings.json` (written by the old app's developer page), it
+is ignored: the model comes from `.env`, and the API logs a warning at startup until the file
+is deleted (`docker compose exec api rm /data/dev_settings.json`).
 
 ```bash
 docker compose create api

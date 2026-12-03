@@ -1,15 +1,13 @@
 # What: typed application settings loaded from `.env`, plus the model price table.
 # Why: one place to read keys, model choice and file paths, so no other module touches
 #      os.environ directly and secrets never get hard-coded.
-# Used by: almost every module; app/services/usage.py (prices), app/services/dev_settings.py
-#          (writes the model overrides that `get_settings()` applies).
+# Used by: almost every module; app/services/usage.py (prices).
 
-import json
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import BaseModel, Field, SecretStr, ValidationError
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -26,8 +24,8 @@ MODEL_PRICING: dict[str, dict[str, float]] = {
     "google/gemini-3.1-flash-lite": {"input": 0.25, "output": 1.50},
     "openai/text-embedding-3-small": {"input": 0.02, "output": 0.0},
 }
-# Chat models offered in the developer settings (embedding models can't chat). Only these can be
-# saved there (app/validation/models.py SettingsInput).
+# Chat models the server can be configured with (embedding models can't chat); shown read-only
+# on the web app's Settings page.
 CHAT_MODELS = [m for m in MODEL_PRICING if "embedding" not in m]
 # The most output tokens each chat model can return in one answer (OpenRouter model pages).
 MODEL_MAX_OUTPUT_TOKENS: dict[str, int] = {
@@ -43,7 +41,9 @@ MODEL_MAX_OUTPUT_TOKENS: dict[str, int] = {
 MODEL_EXTRA_BODY: dict[str, dict] = {
     "anthropic/claude-haiku-5.5": {"reasoning": {"enabled": False}},
 }
-DEV_OVERRIDES_FILE = "dev_settings.json"  # in runtime_dir; written by the dev settings page
+# Written by the developer settings page of the old Streamlit app (removed). It overrode the
+# model settings from `.env`; it is no longer read. The API warns at startup while it exists.
+LEGACY_OVERRIDES_FILE = "dev_settings.json"  # in runtime_dir
 
 
 def price_for(model: str) -> dict[str, float] | None:
@@ -148,25 +148,12 @@ INSTRUCTION_MAX_CHARS = 500  # "Regenerate a section: what should change?"
 FOCUS_MAX_CHARS = 200  # company research focus
 CHAT_MIN_CHARS, CHAT_MAX_CHARS = 2, 4_000  # docs/SECURITY.md
 ANSWER_MIN_CHARS, ANSWER_MAX_CHARS = 10, 4_000  # a 3-minute spoken answer ≈ 2,500 characters
-PASSWORD_MAX_CHARS = 200
-
-# Developer settings
-TEMPERATURE_MIN, TEMPERATURE_MAX = 0.0, 2.0
-MAX_TOKENS_MIN = 64
 
 # Uploads
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024  # 5 MB per file (docs/SECURITY.md)
 MAX_FILES_PER_UPLOAD = 10
 UPLOAD_EXTENSIONS = (".pdf", ".docx", ".md", ".txt")
 MIN_DOCUMENT_CHARS = 20  # less than this isn't a document worth searching
-
-
-class LLMOverrides(BaseModel):
-    """Model settings chosen on the developer settings page. They win over `.env`."""
-
-    default_model: str = Field(min_length=3)
-    temperature: float = Field(ge=0.0, le=2.0)
-    max_tokens: int = Field(ge=64, le=max(MODEL_MAX_OUTPUT_TOKENS.values()))
 
 
 class Settings(BaseSettings):
@@ -198,10 +185,7 @@ class Settings(BaseSettings):
     # (CV data, job postings). See docs/SECURITY.md.
     langsmith_hide_inputs: bool = False
 
-    # Developer settings page password
-    app_dev_password: SecretStr = SecretStr("change-me")
-
-    # LLM defaults (the dev settings page can override these per session)
+    # Model settings, server-wide (only from .env)
     default_model: str = "openai/gpt-4o-mini"
     temperature: float = 0.2
     max_tokens: int = 1500
@@ -327,27 +311,23 @@ class Settings(BaseSettings):
         return f"sqlite:///{self.app_db_path}"
 
 
-def load_llm_overrides(runtime_dir: Path) -> LLMOverrides | None:
-    """The saved developer-settings overrides, or None if there are none (or they're broken)."""
-    path = runtime_dir / DEV_OVERRIDES_FILE
-    if not path.exists():
-        return None
-    try:
-        return LLMOverrides.model_validate(json.loads(path.read_text()))
-    except (ValueError, ValidationError):
-        return None  # a hand-edited, broken file must not stop the app; .env values apply
-
-
 @lru_cache
 def get_settings() -> Settings:
     """Return the settings, loaded once per process.
 
-    Order of priority: developer-settings overrides (`dev_settings.json`) > `.env` > defaults.
+    Order of priority: environment > `.env` > defaults.
     Also makes sure the runtime folder exists, because the database and logs are written there.
     """
     settings = Settings()
     settings.runtime_dir.mkdir(parents=True, exist_ok=True)
-    overrides = load_llm_overrides(settings.runtime_dir)
-    if overrides is not None:
-        settings = settings.model_copy(update=overrides.model_dump())
     return settings
+
+
+def legacy_overrides_file(settings: Settings) -> Path | None:
+    """The old Streamlit developer-settings file, if it is still in the runtime folder.
+
+    It is ignored: the model comes only from `.env`. The API logs a warning at startup so the
+    operator knows `.env` now applies and can delete the file.
+    """
+    path = settings.runtime_dir / LEGACY_OVERRIDES_FILE
+    return path if path.exists() else None

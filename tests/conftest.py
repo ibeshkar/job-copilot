@@ -65,16 +65,6 @@ def clear_app_caches() -> None:
     ):
         cached.cache_clear()
 
-    # The Streamlit app caches per process too (e.g. the key check, `st.cache_data`), and
-    # AppTest runs it inside this process: forget those as well, once Streamlit is loaded.
-    import sys
-
-    if "streamlit" in sys.modules:
-        import streamlit as st
-
-        st.cache_data.clear()
-        st.cache_resource.clear()
-
 
 @pytest.fixture
 def session() -> Iterator[Session]:

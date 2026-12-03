@@ -18,6 +18,7 @@ import { renderWithProviders, type ProviderOptions } from "@/test/render";
 import type {
   ClaimView,
   DraftRevision,
+  DraftsIn,
   DraftRevisionSummary,
   FailureInfo,
   FitView,
@@ -588,6 +589,31 @@ export function startedRun(overrides: Partial<RunOut> = {}): RunOut {
 }
 
 /** The reads every stage of the page makes, answered from one snapshot. */
+/** What POST /drafts/preview answers: the letter's parts in the PDF's order. */
+export function letterPreviewOf(call: FakeCall) {
+  const letter = (call.body as { cover_letter: DraftsIn["cover_letter"] }).cover_letter;
+  return {
+    blocks: [
+      { kind: "name", text: "Ada Example" },
+      { kind: "recipient", text: letter.recipient_company },
+      { kind: "subject", text: letter.subject },
+      { kind: "salutation", text: letter.salutation },
+      ...letter.body_paragraphs.map((text) => ({ kind: "body", text })),
+      { kind: "closing", text: letter.closing },
+    ],
+    bold: ["name", "subject"],
+    layout: {
+      block_gap_pt: 12,
+      body_pt: 11,
+      contact_pt: 9,
+      line_spacing: 1.4,
+      margin_cm: 2.5,
+      name_pt: 16,
+      paragraph_gap_pt: 8,
+    },
+  };
+}
+
 export function workspaceRoutes(
   snapshot: Snapshot | (() => Snapshot),
   extra: Record<string, Handler> = {},
@@ -599,6 +625,7 @@ export function workspaceRoutes(
     [`GET ${PATHS.onboarding}`]: () => ({ is_ready: true, message: "", next_step: null }),
     [`GET ${PATHS.drafts}`]: () => Object.values(REVISIONS),
     [`GET ${PATHS.ratings}`]: () => [],
+    [`POST ${PATHS.preview}`]: (call) => letterPreviewOf(call),
     [`GET ${PATHS.run}`]: (call) => {
       const latest = read().latest_run;
       if (latest && latest.id === call.params?.path?.run_id) return latest;

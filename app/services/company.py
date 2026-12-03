@@ -5,7 +5,8 @@
 # Why: the brief helps tailor the letter and prepare for the interview. Caching it in the Store
 #      means a refresh or restart doesn't spend Tavily and LLM credits again.
 #      Its tokens are logged as the "company_research" action.
-# Used by: app/ui/pages/2_job_workspace.py, app/services/applications.py (delete_job).
+# Used by: app/api/routers/workflow.py, app/services/workspace.py, app/services/interview.py,
+#          app/services/applications.py (delete_job).
 
 import re
 from dataclasses import dataclass

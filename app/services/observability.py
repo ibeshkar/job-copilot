@@ -7,8 +7,8 @@
 #      copies them over once at startup. The metadata lets you filter traces in LangSmith by
 #      action ("draft") or by prompt version, e.g. to compare runs before and after a change,
 #      and `app_run_id` links a trace to the draft rows the run saved (docs/PROMPTS.md).
-# Used by: app/main.py (startup, banner), app/services/applications.py, app/services/copilot.py,
-#          app/services/company.py, app/ui/pages/9_dev_settings.py.
+# Used by: app/api/main.py (startup), app/services/server_status.py (key check),
+#          app/services/applications.py, app/services/copilot.py, app/services/company.py.
 
 import os
 from collections.abc import Iterator
@@ -50,17 +50,6 @@ def configure_tracing(settings: Settings | None = None) -> bool:
         os.environ["LANGSMITH_HIDE_OUTPUTS"] = hide
         logger.info("LangSmith tracing on (project %s)", settings.langsmith_project)
     return enabled
-
-
-def tracing_status(settings: Settings | None = None) -> str:
-    """One line for the developer settings page."""
-    settings = settings or get_settings()
-    if not settings.langsmith_tracing:
-        return "Off (set LANGSMITH_TRACING=true in .env to turn it on)."
-    if settings.langsmith_api_key is None:
-        return "Off: LANGSMITH_TRACING is true, but LANGSMITH_API_KEY is missing."
-    hidden = " Texts are hidden." if settings.langsmith_hide_inputs else ""
-    return f"On: traces go to the project “{settings.langsmith_project}”.{hidden}"
 
 
 def configured_model(settings: Settings | None = None) -> tuple[str, str | None]:
