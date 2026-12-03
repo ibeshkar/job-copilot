@@ -30,6 +30,37 @@
   }
 }
 
+/* ------------------------------------------------------------ setup not finished */
+
+.setupNotice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  margin-bottom: var(--mantine-spacing-md);
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+  border-inline-start: 3px solid var(--jc-tone-blue-fg);
+  border-radius: 0 var(--mantine-radius-sm) var(--mantine-radius-sm) 0;
+  background: var(--jc-tone-blue-bg);
+  color: var(--jc-tone-blue-fg);
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.5;
+}
+
+.setupNotice p {
+  flex: 1 1 20rem;
+  min-width: 0;
+  margin: 0;
+}
+
+.setupNoticeIcon {
+  flex: none;
+}
+
+.setupNoticeAction {
+  flex: none;
+}
+
 /* ------------------------------------------------------------ the list of chats */
 
 .threads {

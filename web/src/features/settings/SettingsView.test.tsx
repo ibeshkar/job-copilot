@@ -27,7 +27,6 @@ const OFFLINE_STATUS: Schemas["SettingsStatusOut"] = {
 
 const MODEL: Schemas["ModelOut"] = {
   model: "openai/gpt-4o-mini",
-  overridden: false,
   editable: false,
   temperature: 0.2,
   max_tokens: 2000,

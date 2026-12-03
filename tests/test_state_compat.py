@@ -233,7 +233,7 @@ def test_an_old_fit_review_answer_routes_the_resumed_run(tmp_path) -> None:
 def test_a_finished_run_saved_by_the_old_version_still_shows_and_undoes(
     fake_app, app_db, monkeypatch
 ) -> None:
-    """The service and the Streamlit page read `learned_rules` and `review_action` of a run
+    """The services read `learned_rules` and `review_action` of a run
     that finished before the upgrade."""
     job_id = applications.add_job(POSTING).job_id
     assert applications.submit_fit_review(job_id, "continue").ok

@@ -113,10 +113,9 @@ A larger manual run of the same kind (one process with 8 threads plus two more p
 real pre-existing `checkpoints.db` (21 threads) was opened with the new checkpointer in a temp
 folder: all threads loaded with their typed state. Neither is part of the test suite.
 
-**Supported:** one API process (FastAPI with its thread pool and background runs), or the
-Streamlit app, on a local disk. A second process on the same data folder at the same time
-(the Streamlit app next to the API, a script, a short overlap during a restart) is safe for
-the stored data.
+**Supported:** one API process (FastAPI with its thread pool and background runs) on a local
+disk. A second process on the same data folder at the same time (a script or the CLI next to
+the API, a short overlap during a restart) is safe for the stored data.
 
 ## 6. Not supported, or not tested
 

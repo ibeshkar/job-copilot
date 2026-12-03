@@ -8,7 +8,7 @@
 #      in (app/prompts/builders.py). Change any of them and the version changes; `python -m
 #      app.prompts.check` then fails until the lock file is updated on purpose.
 # Used by: app/agent/prompts.py (the builder functions), app/prompts/check.py,
-#          app/services/observability.py, app/services/dev_settings.py, evals/run_evals.py.
+#          app/services/observability.py, evals/run_evals.py.
 #
 # Template file format (one file per prompt, named <id>.md):
 #

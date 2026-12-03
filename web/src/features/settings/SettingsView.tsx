@@ -24,12 +24,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useId, type ReactNode } from "react";
 
 import { ErrorAlert, LinkButton, PageHeader, StatusBadge } from "@/components";
-import { useSignOut, useUser } from "@/hooks";
+import { useAiKeyStatus, useSignOut, useUser } from "@/hooks";
 import type { ApiError } from "@/lib/api";
 import { LOGIN_PATH } from "@/lib/routes";
 
 import {
-  fetchAiKeyStatus,
   fetchModel,
   fetchStatus,
   fetchTools,
@@ -209,10 +208,7 @@ function ModelSection({ model, status }: { model: ModelInfo; status: ServerStatu
     >
       <dl className={classes.facts}>
         <dt>Model</dt>
-        <dd data-testid="model-name">
-          {model.model}
-          {model.overridden ? " (changed from the server's default by its administrator)" : ""}
-        </dd>
+        <dd data-testid="model-name">{model.model}</dd>
         <dt>Temperature</dt>
         <dd>{model.temperature}</dd>
         <dt>Longest answer</dt>
@@ -325,11 +321,7 @@ export function SettingsView() {
     queryKey: settingsKeys.status,
     queryFn: ({ signal }) => fetchStatus(signal),
   });
-  const aiKey = useQuery<AiKeyStatus, ApiError>({
-    queryKey: settingsKeys.aiKey,
-    queryFn: ({ signal }) => fetchAiKeyStatus(signal),
-    staleTime: 5 * 60_000,
-  });
+  const aiKey = useAiKeyStatus();
   const model = useQuery<ModelInfo, ApiError>({
     queryKey: settingsKeys.model,
     queryFn: ({ signal }) => fetchModel(signal),

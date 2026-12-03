@@ -11,6 +11,7 @@
 
 import { Button, NativeSelect, Textarea, TextInput } from "@mantine/core";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { IconTarget } from "@tabler/icons-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -37,7 +38,7 @@ import {
   workspaceKeys,
 } from "./api";
 import { formatDateTime, formatMoney } from "./model";
-import { Notice, RequestError, Section } from "./parts";
+import { Notice, RequestError, Section, ToneBadge } from "./parts";
 import type { BoardEvent, JobDetail, SalaryState } from "./types";
 import { useRunSettled } from "./useWorkflowActions";
 import classes from "./workspace.module.css";
@@ -245,6 +246,16 @@ const POSITION_TEXT: Record<Schemas["SalaryEstimate"]["expectation_position"], s
   unknown: "",
 };
 
+/** How the range is computed (app/tools/salary.py: salary_range, build_estimate, drop_outliers). */
+export const SALARY_METHOD =
+  "The range runs from the 25th to the 75th percentile of the figures found, converted to yearly gross EUR and rounded to €500; the typical value is the median. When at least two figures are for this role and place, only those are used, otherwise all usable figures. Figures far outside the others are left out as outliers.";
+
+export const ENTGELTATLAS_URL = "https://web.arbeitsagentur.de/entgeltatlas/";
+
+function plural(count: number, one: string, many: string): string {
+  return `${count} ${count === 1 ? one : many}`;
+}
+
 function SalarySources({
   title,
   sources,
@@ -260,7 +271,11 @@ function SalarySources({
       <h3 className={classes.subheading}>{title}</h3>
       <ul className={classes.plainList}>
         {sources.map((source, index) => (
-          <li key={`${source.point.source_url}:${index}`}>
+          <li
+            key={`${source.point.source_url}:${index}`}
+            data-testid={dropped ? "salary-source-dropped" : "salary-source"}
+            data-relevant={source.relevant ? "true" : undefined}
+          >
             <ExternalLink href={source.point.source_url} showHost>
               <UntrustedText
                 as="span"
@@ -269,19 +284,80 @@ function SalarySources({
                 fallback="Source"
               />
             </ExternalLink>
+            {!dropped && source.relevant ? (
+              <>
+                {" "}
+                <ToneBadge
+                  tone="green"
+                  value="relevant"
+                  icon={<IconTarget size={12} aria-hidden="true" />}
+                >
+                  Same role and place
+                </ToneBadge>
+              </>
+            ) : null}
+            <span className={classes.muted}>
+              {" "}
+              ·{" "}
+              <UntrustedText
+                as="span"
+                text={source.point.role}
+                preserveLineBreaks={false}
+                fallback="role not stated"
+              />
+              ,{" "}
+              <UntrustedText
+                as="span"
+                text={source.point.location}
+                preserveLineBreaks={false}
+                fallback="place not stated"
+              />
+            </span>
             <span className={classes.muted} data-numeric>
               {" "}
               · {formatMoney(source.point.amount, source.point.currency)} {source.point.period},{" "}
               {source.point.basis}
-              {source.yearly_gross
-                ? ` → ${formatMoney(source.yearly_gross, source.point.currency)} a year`
-                : ""}
+              {source.yearly_gross ? ` → ${formatMoney(source.yearly_gross, "EUR")} a year` : ""}
               {dropped && source.dropped_reason ? ` · not used: ${source.dropped_reason}` : ""}
             </span>
           </li>
         ))}
       </ul>
     </div>
+  );
+}
+
+function SalaryQueries({ queries }: { queries: readonly string[] }) {
+  if (queries.length === 0) return null;
+  return (
+    <p className={classes.muted} data-testid="salary-queries">
+      Searched for:{" "}
+      {queries.map((query, index) => (
+        <span key={`${query}:${index}`}>
+          {index > 0 ? " · " : ""}“
+          <UntrustedText as="span" text={query} preserveLineBreaks={false} />”
+        </span>
+      ))}
+    </p>
+  );
+}
+
+/** Where the figures came from: the ones used, the ones left out, and the searches. */
+function SalaryEvidence({
+  used,
+  dropped,
+  queries,
+}: {
+  used: NonNullable<SalaryState["used_sources"]>;
+  dropped: NonNullable<SalaryState["dropped_sources"]>;
+  queries: readonly string[];
+}) {
+  return (
+    <>
+      <SalarySources title="Figures the range is built from" sources={used} dropped={false} />
+      <SalarySources title="Figures that were left out" sources={dropped} dropped />
+      <SalaryQueries queries={queries} />
+    </>
   );
 }
 
@@ -322,6 +398,9 @@ export function SalaryPanel({ jobId }: { jobId: number }) {
   const used = salary.data.used_sources ?? [];
   const dropped = salary.data.dropped_sources ?? [];
   const canRun = available && !tracked.isActive;
+  const usable = (estimate?.data_points ?? []).filter((point) => !point.dropped_reason);
+  const usableCount = usable.length;
+  const relevantCount = usable.filter((point) => point.relevant && !point.from_posting).length;
 
   return (
     <Section
@@ -357,12 +436,44 @@ export function SalaryPanel({ jobId }: { jobId: number }) {
       />
 
       {estimate && estimate.status === "not_enough_data" ? (
-        <Notice tone="amber" title="Not enough data for an estimate" testId="salary-estimate">
-          <p>
-            Too few usable salary figures were found for this role and place, so no range is shown
-            rather than a guess.
+        <div
+          className={classes.cardStack}
+          data-testid="salary-estimate"
+          data-status="not_enough_data"
+        >
+          <Notice tone="amber" title="Not enough data for an estimate">
+            <p data-testid="salary-not-enough">
+              I found {plural(used.length, "usable salary figure", "usable salary figures")} and{" "}
+              {estimate.posting_salary ? (
+                <>
+                  the posting&apos;s salary (“
+                  <UntrustedText
+                    as="span"
+                    text={estimate.posting_salary}
+                    preserveLineBreaks={false}
+                  />
+                  ”) couldn&apos;t be read
+                </>
+              ) : (
+                "the posting doesn't state a salary"
+              )}
+              , so no range is shown rather than a guess.
+            </p>
+            <p>
+              Try “Refresh the estimate” later, check the{" "}
+              <ExternalLink href={ENTGELTATLAS_URL}>Entgeltatlas</ExternalLink> of the Federal
+              Employment Agency, or ask the recruiter for the salary band.
+            </p>
+          </Notice>
+          {used.length + dropped.length > 0 || (estimate.queries ?? []).length > 0 ? (
+            <div className={`${classes.card} ${classes.cardStack}`}>
+              <SalaryEvidence used={used} dropped={dropped} queries={estimate.queries ?? []} />
+            </div>
+          ) : null}
+          <p className={classes.muted}>
+            Checked {formatDateTime(estimate.estimated_at)}. {disclaimer}
           </p>
-        </Notice>
+        </div>
       ) : null}
 
       {estimate && estimate.status === "ok" ? (
@@ -376,6 +487,11 @@ export function SalaryPanel({ jobId }: { jobId: number }) {
             <dd data-numeric>{formatMoney(estimate.typical, estimate.currency)} a year, gross</dd>
             <dt>Confidence</dt>
             <dd>{estimate.confidence ?? "not stated"}</dd>
+            <dt>Data points</dt>
+            <dd data-numeric data-testid="salary-data-points">
+              {plural(usableCount, "usable figure", "usable figures")}
+              {relevantCount > 0 ? `, ${relevantCount} for this role and place` : ""}
+            </dd>
             {estimate.posting_salary ? (
               <>
                 <dt>In the posting</dt>
@@ -413,8 +529,10 @@ export function SalaryPanel({ jobId }: { jobId: number }) {
               <TextList title="For the negotiation" items={estimate.explanation.negotiation_tips} />
             </>
           ) : null}
-          <SalarySources title="Figures the range is built from" sources={used} dropped={false} />
-          <SalarySources title="Figures that were left out" sources={dropped} dropped />
+          <SalaryEvidence used={used} dropped={dropped} queries={estimate.queries ?? []} />
+          <p className={classes.muted} data-testid="salary-method">
+            {SALARY_METHOD}
+          </p>
           <p className={classes.muted}>{disclaimer}</p>
         </div>
       ) : null}

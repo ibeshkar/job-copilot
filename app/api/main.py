@@ -15,7 +15,7 @@ from pydantic import BaseModel
 from sqlalchemy import text
 
 from app.api.errors import ErrorResponse, install_error_handlers
-from app.config import get_settings
+from app.config import get_settings, legacy_overrides_file
 from app.db import repo
 from app.db.migrations import schema_version
 from app.identity import set_strict_identity
@@ -66,6 +66,13 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         schema_version(repo.get_engine()),
         interrupted,
     )
+    legacy = legacy_overrides_file(get_settings())
+    if legacy is not None:
+        logger.warning(
+            "Ignoring %s from the removed Streamlit developer page: the model settings now "
+            "come only from .env. Delete the file to silence this warning.",
+            legacy.name,
+        )
     for hook in STARTUP_HOOKS:
         hook()
     try:

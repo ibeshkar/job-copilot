@@ -101,7 +101,7 @@ export function setupIncomplete(status: Pick<OnboardingStatus, "is_ready">): boo
   return !status.is_ready;
 }
 
-/** What is missing, in the web app's own words (the API's message names Streamlit pages). */
+/** What is missing, in the web app's own words (the API's message is the one the chat and errors use). */
 export function missingSummary(status: OnboardingStatus): string {
   if (status.is_ready) return "";
   if (!status.has_profile && !status.has_documents) {

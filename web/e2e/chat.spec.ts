@@ -225,6 +225,8 @@ test.describe("copilot chat", () => {
     await page.goto("/chat");
     await expect(page.getByRole("heading", { level: 1, name: "Copilot chat" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Ask the copilot" })).toBeVisible();
+    // The profile and documents are there: no "set up first" note.
+    await expect(page.getByTestId("chat-setup-notice")).toHaveCount(0);
 
     // An example fills the box; it does not send.
     const example = page.getByRole("button", { name: /^Use the example: / }).first();

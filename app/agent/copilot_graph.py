@@ -87,7 +87,7 @@ ApprovalKind = Literal["tracker_update", "url_fetch"]
 
 
 class CopilotState(TypedDict, total=False):
-    """One chat thread. The checkpointer saves it, so the conversation survives reruns.
+    """One chat thread. The checkpointer saves it, so the conversation survives a reload or restart.
 
     The last three keys are the turn's authorisation state. Only application code writes
     them (`user_message_input`, the `approve` step, the tool step); nothing the model or a

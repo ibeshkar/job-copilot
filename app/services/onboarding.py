@@ -1,8 +1,8 @@
 # What: the work behind the onboarding wizard: add documents to the knowledge base (and record
 #       them in the database), load the demo persona, and report what the knowledge base holds.
-# Why: the Streamlit page should only draw widgets. Keeping this logic here makes it testable
+# Why: the API routes should only translate HTTP. Keeping this logic here makes it testable
 #      without a browser and reusable by the Memory page and the copilot later.
-# Used by: app/ui/pages/0_onboarding.py, app/ui/pages/1_board.py (demo quick start),
+# Used by: app/api/routers/profile.py, app/services/documents.py, app/offline/seed.py,
 #          app/services/readiness.py, tests/test_onboarding_service.py.
 
 from dataclasses import dataclass, field
@@ -108,12 +108,6 @@ def knowledge_base_summary() -> tuple[int, int]:
     with repo.session_scope() as session:
         docs = repo.list_documents(session)
     return sum(d.chunk_count for d in docs), len(docs)
-
-
-def list_knowledge_base_files() -> list[tuple[str, str, int]]:
-    """Return (filename, doc_type, chunk_count) for every document in the knowledge base."""
-    with repo.session_scope() as session:
-        return [(d.filename, d.doc_type, d.chunk_count) for d in repo.list_documents(session)]
 
 
 def use_demo_persona(vectorstore: Chroma | None = None) -> IngestReport:

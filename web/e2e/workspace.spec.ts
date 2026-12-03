@@ -284,9 +284,16 @@ test("the principal journey: fit → claims → draft → approval → export, w
   expect(firstDraft).toContain("4 sprints of AI engineering projects at Turing College");
   expect(firstDraft).not.toContain(CLAIM_TO_REJECT);
 
+  // The letter is laid out beside the editor and follows the edit once typing pauses.
+  const preview = page.getByTestId("letter-preview");
+  await expect(preview).toHaveAttribute("aria-live", "polite");
+  await expect(preview.locator('[data-kind="body"]').first()).toBeVisible();
+
   // Edit the letter, refresh: the unsaved edit is restored and says so.
   await appendParagraph(page, FIRST_EDIT);
   await expect(page.getByTestId("draft-status")).toContainText("You have unsaved edits");
+  await expect(preview).toContainText(FIRST_EDIT);
+  await expect(letter(page)).toBeFocused();
   await page.waitForFunction(() =>
     Object.keys(window.localStorage).some((key) => key.startsWith("jc:draft:v1:")),
   );

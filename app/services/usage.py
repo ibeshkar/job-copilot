@@ -5,11 +5,11 @@
 #       per-action report, the per-model and per-workflow metrics, and the budget warning
 #       for the sidebar.
 # Why: LLM calls cost money. The user sees what each action and the whole session cost, and
-#      the developer settings show which actions are the expensive ones. The call metrics
+#      the usage page shows which actions are the expensive ones. The call metrics
 #      show how each model behaves: how often its answers fail validation, how often it has
 #      to be asked again, how slow it is.
 # Used by: app/services/applications.py, app/services/copilot.py, app/services/company.py,
-#          app/main.py (sidebar badge), app/ui/pages/9_dev_settings.py, the API.
+#          the API (Memory → Usage).
 
 from collections.abc import Iterator
 from contextlib import contextmanager, suppress
@@ -210,7 +210,7 @@ def last_action() -> tuple[str, Usage] | None:
 
 
 def usage_report(since: datetime | None = None) -> list[dict]:
-    """One row per action for the developer settings table, most expensive first."""
+    """One row per action for the usage table, most expensive first."""
     with repo.session_scope() as session:
         by_action = repo.usage_by_action(session, since)
     rows = [

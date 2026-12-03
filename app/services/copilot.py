@@ -8,7 +8,7 @@
 #      events, and converts every failure into a friendly message (§10). It is also the
 #      trusted boundary of the chat: what the user typed enters the graph here
 #      (`user_message_input`), and the user's answer to an approval card enters here.
-# Used by: app/ui/pages/3_copilot_chat.py, app/api/routers/chat.py,
+# Used by: app/api/routers/chat.py,
 #          tests/test_copilot_service.py.
 
 import re
@@ -426,7 +426,7 @@ def send_message(thread_id: str, text: str, toggles: Iterable[str]) -> Iterator[
             current user its owner.
         text: what the user typed. Complete links in it are the only links the copilot may
             open in this turn without asking (see `user_message_input`).
-        toggles: the tool toggles switched on in the sidebar (registry names).
+        toggles: the tool switches that are on (registry names).
 
     Returns:
         A lazy stream of events. It runs as the user who called this function, whoever
@@ -533,7 +533,7 @@ def _retry(thread_id: str) -> Iterator[ChatEvent]:
 
 
 def get_history(thread_id: str) -> list[ChatTurn]:
-    """The conversation as message bubbles, rebuilt from the checkpointer on every rerun.
+    """The conversation as message bubbles, rebuilt from the checkpointer on every request.
 
     Raises:
         NotFoundError: the thread belongs to another user.
