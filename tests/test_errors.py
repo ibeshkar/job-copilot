@@ -70,10 +70,10 @@ def test_no_internet_becomes_a_network_message_after_retries(monkeypatch) -> Non
             attempts.append(1)
             raise openai.APIConnectionError(request=REQUEST)
 
-    monkeypatch.setattr(llm_module._invoke_with_retry.retry, "sleep", lambda _: None)
+    monkeypatch.setattr(llm_module, "_sleep", lambda _: None)  # the backoff between attempts
 
     with pytest.raises(LLMServiceError) as caught:
         invoke_chat(Offline(), [HumanMessage("hi")])
 
-    assert len(attempts) == 3  # tenacity: 3 attempts with backoff
+    assert len(attempts) == 3  # llm_max_attempts: 3 requests in total, then give up
     assert caught.value.user_message == NETWORK_MESSAGE

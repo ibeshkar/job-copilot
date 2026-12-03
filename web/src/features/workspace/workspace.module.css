@@ -1,0 +1,338 @@
+/* Shared building blocks of the job workspace: sections, cards, notices, tone badges. Colours
+   come from the theme variables only. */
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-lg);
+  min-width: 0;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-md);
+  min-width: 0;
+}
+
+.sectionHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+}
+
+.sectionTitle {
+  margin: 0;
+  scroll-margin-top: calc(var(--jc-shell-header-height) + var(--mantine-spacing-md));
+}
+
+/* The heading receives focus when the stage changes; it is not a control, so the ring is
+   quieter than on buttons but still visible. */
+.sectionTitle:focus-visible {
+  outline: 2px solid var(--jc-color-focus);
+  outline-offset: 4px;
+  border-radius: var(--mantine-radius-sm);
+}
+
+.intro {
+  max-width: var(--jc-prose-width);
+  margin: 0;
+  color: var(--jc-color-text-muted);
+  line-height: 1.55;
+}
+
+.card {
+  min-width: 0;
+  padding: var(--mantine-spacing-md);
+  border: 1px solid var(--jc-color-border);
+  border-radius: var(--mantine-radius-md);
+  background: var(--jc-color-surface);
+}
+
+.cardStack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+}
+
+.subheading {
+  margin: 0;
+  font-family: var(--mantine-font-family-headings);
+  font-size: var(--mantine-h3-font-size);
+  font-weight: var(--mantine-h3-font-weight);
+  line-height: var(--mantine-h3-line-height);
+  text-wrap: balance;
+}
+
+.muted {
+  margin: 0;
+  color: var(--jc-color-text-muted);
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.5;
+}
+
+.text {
+  max-width: var(--jc-prose-width);
+  margin: 0;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.plainList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bulletList {
+  max-width: var(--jc-prose-width);
+  margin: 0;
+  padding-inline-start: 1.2em;
+  line-height: 1.55;
+}
+
+.bulletList li + li {
+  margin-top: 0.25em;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+}
+
+.details > summary {
+  width: fit-content;
+  color: var(--jc-color-accent);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.details[open] > summary {
+  margin-bottom: var(--mantine-spacing-xs);
+}
+
+/* ---- notices: a message that is not an error from the API */
+
+.notice {
+  display: grid;
+  grid-template-columns: 1.25rem 1fr;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  align-items: start;
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  border-inline-start: 3px solid var(--jc-tone-neutral-fg);
+  border-radius: 0 var(--mantine-radius-sm) var(--mantine-radius-sm) 0;
+  background: var(--jc-tone-neutral-bg);
+  color: var(--jc-tone-neutral-fg);
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.5;
+}
+
+.notice[data-tone="blue"] {
+  border-inline-start-color: var(--jc-tone-blue-fg);
+  background: var(--jc-tone-blue-bg);
+  color: var(--jc-tone-blue-fg);
+}
+
+.notice[data-tone="green"] {
+  border-inline-start-color: var(--jc-tone-green-fg);
+  background: var(--jc-tone-green-bg);
+  color: var(--jc-tone-green-fg);
+}
+
+.notice[data-tone="amber"] {
+  border-inline-start-color: var(--jc-tone-amber-fg);
+  background: var(--jc-tone-amber-bg);
+  color: var(--jc-tone-amber-fg);
+}
+
+.notice[data-tone="red"] {
+  border-inline-start-color: var(--jc-tone-red-fg);
+  background: var(--jc-tone-red-bg);
+  color: var(--jc-tone-red-fg);
+}
+
+.notice[data-tone="orange"] {
+  border-inline-start-color: var(--jc-tone-orange-fg);
+  background: var(--jc-tone-orange-bg);
+  color: var(--jc-tone-orange-fg);
+}
+
+.noticeIcon {
+  display: flex;
+  align-items: center;
+  height: 1.3rem;
+}
+
+.noticeBody {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--mantine-spacing-xs);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.noticeBody > p,
+.noticeBody > ul {
+  margin: 0;
+}
+
+.noticeTitle {
+  margin: 0;
+  font-weight: 700;
+}
+
+/* A notice may hold links; they keep the notice's own (contrast-tested) colour. */
+.notice a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+/* ---- tone badges: a status with a text label and an icon, never colour alone.
+   Mantine's Badge variant sets --badge-bg/--badge-color as inline variables, so the tone is
+   applied to the properties themselves (class + attribute outranks Mantine's own class). */
+
+.badge {
+  --ws-badge-bg: var(--jc-tone-neutral-bg);
+  --ws-badge-fg: var(--jc-tone-neutral-fg);
+
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+.badge[data-tone] {
+  background: var(--ws-badge-bg);
+  color: var(--ws-badge-fg);
+  border: 1px solid transparent;
+}
+
+.badge[data-tone="blue"] {
+  --ws-badge-bg: var(--jc-tone-blue-bg);
+  --ws-badge-fg: var(--jc-tone-blue-fg);
+}
+
+.badge[data-tone="green"] {
+  --ws-badge-bg: var(--jc-tone-green-bg);
+  --ws-badge-fg: var(--jc-tone-green-fg);
+}
+
+.badge[data-tone="red"] {
+  --ws-badge-bg: var(--jc-tone-red-bg);
+  --ws-badge-fg: var(--jc-tone-red-fg);
+}
+
+.badge[data-tone="amber"] {
+  --ws-badge-bg: var(--jc-tone-amber-bg);
+  --ws-badge-fg: var(--jc-tone-amber-fg);
+}
+
+.badge[data-tone="orange"] {
+  --ws-badge-bg: var(--jc-tone-orange-bg);
+  --ws-badge-fg: var(--jc-tone-orange-fg);
+}
+
+.badge[data-tone="violet"] {
+  --ws-badge-bg: var(--jc-tone-violet-bg);
+  --ws-badge-fg: var(--jc-tone-violet-fg);
+}
+
+/* ---- the page frame */
+
+.metaLine {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--mantine-spacing-sm);
+}
+
+.live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.tabPanel {
+  padding-top: var(--mantine-spacing-lg);
+}
+
+.failureNote {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--mantine-spacing-xs);
+  max-width: var(--jc-prose-width);
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.5;
+}
+
+.failureNote > p {
+  margin: 0;
+}
+
+.keyValue {
+  display: grid;
+  grid-template-columns: minmax(7rem, max-content) 1fr;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+  margin: 0;
+  font-size: var(--mantine-font-size-sm);
+}
+
+.keyValue dt {
+  color: var(--jc-color-text-muted);
+}
+
+.keyValue dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+  max-width: 40rem;
+}
+
+.rawText {
+  max-height: 24rem;
+  padding: var(--mantine-spacing-sm);
+  overflow: auto;
+  border: 1px solid var(--jc-color-border);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--jc-color-sunken);
+  font-size: var(--mantine-font-size-sm);
+}
+
+.range {
+  margin: 0;
+  font-family: var(--mantine-font-family-headings);
+  font-size: var(--mantine-font-size-xl);
+  font-weight: 600;
+}
+
+@media (max-width: $mantine-breakpoint-sm) {
+  .card {
+    padding: var(--mantine-spacing-sm);
+  }
+
+  .keyValue {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .keyValue dd {
+    margin-bottom: var(--mantine-spacing-xs);
+  }
+}

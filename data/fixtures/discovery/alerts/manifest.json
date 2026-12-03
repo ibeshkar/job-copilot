@@ -1,0 +1,82 @@
+{
+  "note": "SYNTHETIC FIXTURE: invented companies and jobs, not provider data.",
+  "emails": [
+    {
+      "portal": "linkedin",
+      "kind": "job_alert",
+      "language": "en",
+      "message_id": "fixture-linkedin_alert_en",
+      "sender": "LinkedIn Job Alerts <jobalerts-noreply@linkedin.com>",
+      "subject": "“Senior Android Engineer”: 3 new jobs in Berlin",
+      "received_at": "2026-11-27T07:02:00+00:00",
+      "html": "linkedin_alert_en.html",
+      "text": "linkedin_alert_en.txt"
+    },
+    {
+      "portal": "linkedin",
+      "kind": "job_alert",
+      "language": "de",
+      "message_id": "fixture-linkedin_alert_de",
+      "sender": "LinkedIn Job Alerts <jobalerts-noreply@linkedin.com>",
+      "subject": "„Senior Android Engineer“: 2 neue Jobs in Berlin",
+      "received_at": "2026-11-28T07:03:00+00:00",
+      "html": "linkedin_alert_de.html",
+      "text": "linkedin_alert_de.txt"
+    },
+    {
+      "portal": "linkedin",
+      "kind": "application_confirmation",
+      "language": "en",
+      "message_id": "fixture-linkedin_application_en",
+      "sender": "LinkedIn <jobs-noreply@linkedin.com>",
+      "subject": "Your application was sent to Nordlicht Mobility",
+      "received_at": "2026-11-28T15:20:00+00:00",
+      "html": "linkedin_application_en.html",
+      "text": null
+    },
+    {
+      "portal": "stepstone",
+      "kind": "job_alert",
+      "language": "de",
+      "message_id": "fixture-stepstone_jobagent_de",
+      "sender": "Stepstone JobAgent <jobagent@stepstone.de>",
+      "subject": "3 neue Jobs für Android Entwickler in Berlin",
+      "received_at": "2026-11-27T05:30:00+00:00",
+      "html": "stepstone_jobagent_de.html",
+      "text": "stepstone_jobagent_de.txt"
+    },
+    {
+      "portal": "stepstone",
+      "kind": "job_alert",
+      "language": "en",
+      "message_id": "fixture-stepstone_jobagent_en",
+      "sender": "Stepstone JobAgent <jobagent@email.stepstone.de>",
+      "subject": "2 new jobs for Android Engineer in Germany",
+      "received_at": "2026-11-28T05:31:00+00:00",
+      "html": "stepstone_jobagent_en.html",
+      "text": "stepstone_jobagent_en.txt"
+    },
+    {
+      "portal": "xing",
+      "kind": "job_alert",
+      "language": "de",
+      "message_id": "fixture-xing_alert_de",
+      "sender": "XING Jobs <jobs@mail.xing.com>",
+      "subject": "Neue Jobs für Dich: Android Engineer in Berlin",
+      "received_at": "2026-11-27T06:10:00+00:00",
+      "html": "xing_alert_de.html",
+      "text": "xing_alert_de.txt"
+    },
+    {
+      "portal": "xing",
+      "kind": "job_alert",
+      "language": "en",
+      "message_id": "fixture-xing_alert_en",
+      "sender": "XING Jobs <jobs@mail.xing.com>",
+      "subject": "New jobs for you: Android Engineer in Berlin",
+      "received_at": "2026-11-28T06:11:00+00:00",
+      "html": null,
+      "text": "xing_alert_en.txt"
+    }
+  ]
+}

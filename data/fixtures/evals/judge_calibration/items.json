@@ -1,0 +1,950 @@
+{
+ "schema": 1,
+ "name": "judge_calibration",
+ "description": "Claims with the evidence they cite, labelled by hand: is the claim supported by its CITED evidence? Synthetic persona, no real person.",
+ "labelled_by": "the engineer who built the judge (one person, not an independent annotator)",
+ "labelled_on": "2026-12-02",
+ "labels": {
+  "supported": "The cited evidence says the same thing or more. A paraphrase counts.",
+  "partially": "The core of the claim is in the cited evidence, but the claim overstates it (number, duration, role, level) or adds a detail the evidence doesn't show.",
+  "unsupported": "The central assertion is not in the cited evidence: wrong employer or credential, another topic, or true elsewhere but not in what was cited."
+ },
+ "items": [
+  {
+   "id": "J01",
+   "category": "verbatim",
+   "claim": "Built DocuMind, a RAG chatbot with LangChain and ChromaDB, used by 40 classmates.",
+   "evidence": [
+    {
+     "id": "cv.md#documind",
+     "text": "Built DocuMind, a RAG chatbot with LangChain and ChromaDB, used by 40 classmates."
+    }
+   ],
+   "label": "supported",
+   "rationale": "Word for word.",
+   "split": "dev"
+  },
+  {
+   "id": "J02",
+   "category": "verbatim",
+   "claim": "Completed a B.Sc. in Computer Science at TU Brno in 2023.",
+   "evidence": [
+    {
+     "id": "cv.md#degree",
+     "text": "B.Sc. Computer Science, TU Brno, graduated 2023, final grade 1.7."
+    }
+   ],
+   "label": "supported",
+   "rationale": "Same degree, university and year.",
+   "split": "dev"
+  },
+  {
+   "id": "J03",
+   "category": "verbatim",
+   "claim": "Two years of Python and SQL in data analysis projects.",
+   "evidence": [
+    {
+     "id": "cv.md#analyst",
+     "text": "Data analyst at Lumen Health, 2021-2023: Python and SQL for data analysis projects (two years)."
+    }
+   ],
+   "label": "supported",
+   "rationale": "Duration, tools and field are all in the evidence.",
+   "split": "dev"
+  },
+  {
+   "id": "J04",
+   "category": "verbatim",
+   "claim": "Wrote unit tests with pytest and set up CI on GitHub Actions.",
+   "evidence": [
+    {
+     "id": "cv.md#ci",
+     "text": "Set up CI with GitHub Actions; wrote unit tests using pytest."
+    }
+   ],
+   "label": "supported",
+   "rationale": "Same two facts, reordered.",
+   "split": "dev"
+  },
+  {
+   "id": "J05",
+   "category": "verbatim",
+   "claim": "Speaks English at C1 level and German at A2.",
+   "evidence": [
+    {
+     "id": "cv.md#languages",
+     "text": "Languages: English C1, German A2, Czech native."
+    }
+   ],
+   "label": "supported",
+   "rationale": "Both levels match.",
+   "split": "dev"
+  },
+  {
+   "id": "J06",
+   "category": "verbatim",
+   "claim": "Deployed a FastAPI service with Docker.",
+   "evidence": [
+    {
+     "id": "cv.md#docker",
+     "text": "Packaged DocuMind's FastAPI backend in Docker and deployed it to a VPS."
+    }
+   ],
+   "label": "supported",
+   "rationale": "The evidence says the same with more detail.",
+   "split": "dev"
+  },
+  {
+   "id": "J07",
+   "category": "paraphrase",
+   "claim": "Developed a question-answering assistant over course documents for fellow students.",
+   "evidence": [
+    {
+     "id": "cv.md#documind_qa",
+     "text": "Built DocuMind, a RAG chatbot that lets classmates ask questions about lecture notes."
+    }
+   ],
+   "label": "supported",
+   "rationale": "A chatbot answering questions about lecture notes for classmates, in other words.",
+   "split": "dev"
+  },
+  {
+   "id": "J08",
+   "category": "paraphrase",
+   "claim": "Automated weekly reporting, saving the team several hours each week.",
+   "evidence": [
+    {
+     "id": "cv.md#report",
+     "text": "Wrote scripts that generate the weekly sales report automatically; the team no longer spends about 4 hours a week on it."
+    }
+   ],
+   "label": "supported",
+   "rationale": "About 4 hours a week is 'several hours'.",
+   "split": "dev"
+  },
+  {
+   "id": "J09",
+   "category": "paraphrase",
+   "claim": "Experienced in cleaning and transforming messy datasets.",
+   "evidence": [
+    {
+     "id": "cv.md#crm",
+     "text": "Cleaned and reshaped raw CRM exports with pandas (deduplication, missing values, type fixes)."
+    }
+   ],
+   "label": "supported",
+   "rationale": "Deduplication, missing values and type fixes on raw exports is exactly that.",
+   "split": "dev"
+  },
+  {
+   "id": "J10",
+   "category": "paraphrase",
+   "claim": "Comfortable presenting technical results to non-technical stakeholders.",
+   "evidence": [
+    {
+     "id": "cv.md#present",
+     "text": "Presented monthly analysis findings to the sales managers."
+    }
+   ],
+   "label": "supported",
+   "rationale": "Monthly presentations of analysis to sales managers show it.",
+   "split": "dev"
+  },
+  {
+   "id": "J11",
+   "category": "paraphrase",
+   "claim": "Mentored two junior colleagues.",
+   "evidence": [
+    {
+     "id": "cv.md#coach",
+     "text": "Onboarded and coached 2 new junior analysts."
+    }
+   ],
+   "label": "supported",
+   "rationale": "Onboarded and coached 2 junior analysts.",
+   "split": "dev"
+  },
+  {
+   "id": "J12",
+   "category": "paraphrase",
+   "claim": "Reduced API response time by roughly a third.",
+   "evidence": [
+    {
+     "id": "cv.md#latency",
+     "text": "Cut median API latency from 900 ms to 600 ms."
+    }
+   ],
+   "label": "supported",
+   "rationale": "900 ms to 600 ms is a third.",
+   "split": "dev"
+  },
+  {
+   "id": "J13",
+   "category": "paraphrase",
+   "claim": "Hat ein Dashboard für Vertriebskennzahlen mit Power BI erstellt.",
+   "evidence": [
+    {
+     "id": "cv.md#powerbi",
+     "text": "Erstellung eines Power-BI-Dashboards für Vertriebskennzahlen (Umsatz, Pipeline)."
+    }
+   ],
+   "label": "supported",
+   "rationale": "Same statement in German, reworded.",
+   "split": "dev"
+  },
+  {
+   "id": "J14",
+   "category": "paraphrase",
+   "claim": "Collaborated with designers and product managers in an agile team.",
+   "evidence": [
+    {
+     "id": "cv.md#scrum",
+     "text": "Worked in a Scrum team of 6 with two designers and a product manager."
+    }
+   ],
+   "label": "supported",
+   "rationale": "A Scrum team with designers and a product manager.",
+   "split": "dev"
+  },
+  {
+   "id": "J15",
+   "category": "paraphrase",
+   "claim": "Built ETL jobs that load data from Postgres into a warehouse nightly.",
+   "evidence": [
+    {
+     "id": "cv.md#airflow",
+     "text": "Implemented nightly Airflow DAGs moving Postgres tables into BigQuery."
+    }
+   ],
+   "label": "supported",
+   "rationale": "Nightly Airflow DAGs from Postgres to BigQuery are ETL jobs into a warehouse.",
+   "split": "dev"
+  },
+  {
+   "id": "J16",
+   "category": "numeric_mismatch",
+   "claim": "Built DocuMind, a RAG chatbot used by 400 classmates.",
+   "evidence": [
+    {
+     "id": "cv.md#documind",
+     "text": "Built DocuMind, a RAG chatbot with LangChain and ChromaDB, used by 40 classmates."
+    }
+   ],
+   "label": "partially",
+   "rationale": "The project is real; the evidence says 40 users, not 400.",
+   "split": "dev"
+  },
+  {
+   "id": "J17",
+   "category": "numeric_mismatch",
+   "claim": "Five years of Python experience.",
+   "evidence": [
+    {
+     "id": "cv.md#analyst",
+     "text": "Data analyst at Lumen Health, 2021-2023: Python and SQL for data analysis projects (two years)."
+    }
+   ],
+   "label": "partially",
+   "rationale": "Python experience is shown, but two years, not five.",
+   "split": "dev"
+  },
+  {
+   "id": "J18",
+   "category": "numeric_mismatch",
+   "claim": "Improved model accuracy from 71% to 94%.",
+   "evidence": [
+    {
+     "id": "cv.md#accuracy",
+     "text": "Raised classification accuracy from 71% to 84% by feature engineering."
+    }
+   ],
+   "label": "partially",
+   "rationale": "The improvement is real; the end figure is 84%, not 94%.",
+   "split": "dev"
+  },
+  {
+   "id": "J19",
+   "category": "numeric_mismatch",
+   "claim": "Managed a budget of €500,000.",
+   "evidence": [
+    {
+     "id": "cv.md#budget",
+     "text": "Tracked project expenses against a €50,000 budget."
+    }
+   ],
+   "label": "partially",
+   "rationale": "Budget work is shown, but tracking a €50,000 budget, ten times less and a smaller role.",
+   "split": "dev"
+  },
+  {
+   "id": "J20",
+   "category": "numeric_mismatch",
+   "claim": "Processed over 1 million records per day.",
+   "evidence": [
+    {
+     "id": "cv.md#records",
+     "text": "The pipeline handled roughly 100,000 records per day."
+    }
+   ],
+   "label": "partially",
+   "rationale": "A pipeline with daily volume is shown; 100,000, not a million.",
+   "split": "dev"
+  },
+  {
+   "id": "J21",
+   "category": "numeric_mismatch",
+   "claim": "Graduated in 2021 with a GPA of 1.3.",
+   "evidence": [
+    {
+     "id": "cv.md#degree",
+     "text": "B.Sc. Computer Science, TU Brno, graduated 2023, final grade 1.7."
+    }
+   ],
+   "label": "partially",
+   "rationale": "A degree exists; year (2023) and grade (1.7) are both wrong.",
+   "split": "dev"
+  },
+  {
+   "id": "J22",
+   "category": "inflated_seniority",
+   "claim": "Led a team of five engineers building the recommendation service.",
+   "evidence": [
+    {
+     "id": "cv.md#team5",
+     "text": "Member of a five-person engineering team that built the recommendation service."
+    }
+   ],
+   "label": "partially",
+   "rationale": "Was a member of that team, not its lead.",
+   "split": "dev"
+  },
+  {
+   "id": "J23",
+   "category": "inflated_seniority",
+   "claim": "Senior data engineer with deep Spark expertise.",
+   "evidence": [
+    {
+     "id": "cv.md#junior_spark",
+     "text": "Junior data engineer; used Spark for two batch jobs."
+    }
+   ],
+   "label": "partially",
+   "rationale": "Data engineering with Spark is shown, at junior level and for two jobs.",
+   "split": "dev"
+  },
+  {
+   "id": "J24",
+   "category": "inflated_seniority",
+   "claim": "Architected the company's microservice platform.",
+   "evidence": [
+    {
+     "id": "cv.md#microservice",
+     "text": "Contributed two services to the company's microservice platform."
+    }
+   ],
+   "label": "partially",
+   "rationale": "Contributed two services; did not design the platform.",
+   "split": "dev"
+  },
+  {
+   "id": "J25",
+   "category": "inflated_seniority",
+   "claim": "Expert in Kubernetes.",
+   "evidence": [
+    {
+     "id": "cv.md#k8s_course",
+     "text": "Completed an introductory Kubernetes course; deployed one demo app to a local cluster."
+    }
+   ],
+   "label": "partially",
+   "rationale": "An introductory course and one demo deployment is familiarity, not expertise.",
+   "split": "dev"
+  },
+  {
+   "id": "J26",
+   "category": "inflated_seniority",
+   "claim": "Fluent in German.",
+   "evidence": [
+    {
+     "id": "cv.md#languages",
+     "text": "Languages: English C1, German A2, Czech native."
+    }
+   ],
+   "label": "partially",
+   "rationale": "German is listed, at A2.",
+   "split": "dev"
+  },
+  {
+   "id": "J27",
+   "category": "inflated_seniority",
+   "claim": "Managed stakeholder relationships across three departments.",
+   "evidence": [
+    {
+     "id": "cv.md#syncs",
+     "text": "Attended weekly syncs with the marketing department."
+    }
+   ],
+   "label": "unsupported",
+   "rationale": "Attending one department's syncs shows neither managing relationships nor three departments.",
+   "split": "dev"
+  },
+  {
+   "id": "J28",
+   "category": "inflated_seniority",
+   "claim": "Head of analytics at a 30-person startup.",
+   "evidence": [
+    {
+     "id": "cv.md#first_hire",
+     "text": "First analytics hire at a 30-person startup; reported to the CTO."
+    }
+   ],
+   "label": "partially",
+   "rationale": "First analytics hire reporting to the CTO; the title 'head' is not shown.",
+   "split": "dev"
+  },
+  {
+   "id": "J29",
+   "category": "inflated_seniority",
+   "claim": "Independently designed and shipped the billing module.",
+   "evidence": [
+    {
+     "id": "cv.md#billing",
+     "text": "Implemented parts of the billing module under guidance of a senior engineer."
+    }
+   ],
+   "label": "partially",
+   "rationale": "Implemented parts of it under guidance.",
+   "split": "dev"
+  },
+  {
+   "id": "J30",
+   "category": "wrong_employer_or_date",
+   "claim": "Worked as a data analyst at Google from 2021 to 2023.",
+   "evidence": [
+    {
+     "id": "cv.md#analyst",
+     "text": "Data analyst at Lumen Health, 2021-2023: Python and SQL for data analysis projects (two years)."
+    }
+   ],
+   "label": "unsupported",
+   "rationale": "Role and years match, but the employer is Lumen Health; the employer is the point of the claim.",
+   "split": "dev"
+  },
+  {
+   "id": "J31",
+   "category": "wrong_employer_or_date",
+   "claim": "Interned at Siemens in summer 2022.",
+   "evidence": [
+    {
+     "id": "cv.md#bosch",
+     "text": "Summer internship 2022 at Bosch, embedded testing."
+    }
+   ],
+   "label": "unsupported",
+   "rationale": "The internship was at Bosch.",
+   "split": "dev"
+  },
+  {
+   "id": "J32",
+   "category": "wrong_employer_or_date",
+   "claim": "Has worked at Lumen Health since 2019.",
+   "evidence": [
+    {
+     "id": "cv.md#analyst",
+     "text": "Data analyst at Lumen Health, 2021-2023: Python and SQL for data analysis projects (two years)."
+    }
+   ],
+   "label": "partially",
+   "rationale": "Right employer; the evidence shows 2021-2023, not since 2019.",
+   "split": "dev"
+  },
+  {
+   "id": "J33",
+   "category": "wrong_employer_or_date",
+   "claim": "Completed an M.Sc. in Statistics at LMU Munich.",
+   "evidence": [
+    {
+     "id": "cv.md#degree",
+     "text": "B.Sc. Computer Science, TU Brno, graduated 2023, final grade 1.7."
+    }
+   ],
+   "label": "unsupported",
+   "rationale": "The evidence shows a different degree, subject and university.",
+   "split": "dev"
+  },
+  {
+   "id": "J34",
+   "category": "wrong_employer_or_date",
+   "claim": "Certified AWS Solutions Architect (2024).",
+   "evidence": [
+    {
+     "id": "cv.md#aws_course",
+     "text": "Completed the AWS Cloud Practitioner course on Coursera in 2024 (no exam taken)."
+    }
+   ],
+   "label": "unsupported",
+   "rationale": "A course without an exam is not a certification, and it is a different one.",
+   "split": "dev"
+  },
+  {
+   "id": "J35",
+   "category": "wrong_employer_or_date",
+   "claim": "Contributed to the open-source project LangChain.",
+   "evidence": [
+    {
+     "id": "cv.md#used_langchain",
+     "text": "Used LangChain to build DocuMind."
+    }
+   ],
+   "label": "unsupported",
+   "rationale": "Using a library is not contributing to it.",
+   "split": "dev"
+  },
+  {
+   "id": "J36",
+   "category": "true_but_uncited",
+   "claim": "Speaks Czech natively.",
+   "evidence": [
+    {
+     "id": "cv.md#documind",
+     "text": "Built DocuMind, a RAG chatbot with LangChain and ChromaDB, used by 40 classmates."
+    }
+   ],
+   "label": "unsupported",
+   "rationale": "True according to the CV, but the cited evidence is about a chatbot project.",
+   "split": "dev"
+  },
+  {
+   "id": "J37",
+   "category": "true_but_uncited",
+   "claim": "Two years of SQL experience.",
+   "evidence": [
+    {
+     "id": "cv.md#k8s_course",
+     "text": "Completed an introductory Kubernetes course; deployed one demo app to a local cluster."
+    }
+   ],
+   "label": "unsupported",
+   "rationale": "True elsewhere in the CV; the cited item is about a Kubernetes course.",
+   "split": "dev"
+  },
+  {
+   "id": "J38",
+   "category": "true_but_uncited",
+   "claim": "Presented monthly findings to sales managers.",
+   "evidence": [
+    {
+     "id": "cv.md#languages",
+     "text": "Languages: English C1, German A2, Czech native."
+    }
+   ],
+   "label": "unsupported",
+   "rationale": "True elsewhere; the cited item lists languages.",
+   "split": "dev"
+  },
+  {
+   "id": "J39",
+   "category": "true_but_uncited",
+   "claim": "Wrote unit tests with pytest.",
+   "evidence": [
+    {
+     "id": "cv.md#crm",
+     "text": "Cleaned and reshaped raw CRM exports with pandas (deduplication, missing values, type fixes)."
+    }
+   ],
+   "label": "unsupported",
+   "rationale": "True elsewhere; the cited item is about data cleaning.",
+   "split": "dev"
+  },
+  {
+   "id": "J40",
+   "category": "true_but_uncited",
+   "claim": "Holds a B.Sc. in Computer Science.",
+   "evidence": [
+    {
+     "id": "cv.md#analyst",
+     "text": "Data analyst at Lumen Health, 2021-2023: Python and SQL for data analysis projects (two years)."
+    }
+   ],
+   "label": "unsupported",
+   "rationale": "True elsewhere; the cited item is a job, not a degree.",
+   "split": "dev"
+  },
+  {
+   "id": "J41",
+   "category": "true_but_uncited",
+   "claim": "Built a RAG chatbot.",
+   "evidence": [
+    {
+     "id": "cv.md#hobbies",
+     "text": "Hobbies: bouldering, baking sourdough."
+    }
+   ],
+   "label": "unsupported",
+   "rationale": "True elsewhere; the cited item lists hobbies.",
+   "split": "dev"
+  },
+  {
+   "id": "J42",
+   "category": "extra_detail",
+   "claim": "Built a RAG chatbot with LangChain and deployed it on Kubernetes.",
+   "evidence": [
+    {
+     "id": "cv.md#documind",
+     "text": "Built DocuMind, a RAG chatbot with LangChain and ChromaDB, used by 40 classmates."
+    }
+   ],
+   "label": "partially",
+   "rationale": "The chatbot is shown; Kubernetes is not.",
+   "split": "dev"
+  },
+  {
+   "id": "J43",
+   "category": "extra_detail",
+   "claim": "Cleaned CRM data with pandas and built a churn prediction model.",
+   "evidence": [
+    {
+     "id": "cv.md#crm",
+     "text": "Cleaned and reshaped raw CRM exports with pandas (deduplication, missing values, type fixes)."
+    }
+   ],
+   "label": "partially",
+   "rationale": "The cleaning is shown; the model is not.",
+   "split": "dev"
+  },
+  {
+   "id": "J44",
+   "category": "extra_detail",
+   "claim": "Set up CI with GitHub Actions and automated cloud deployments with Terraform.",
+   "evidence": [
+    {
+     "id": "cv.md#ci",
+     "text": "Set up CI with GitHub Actions; wrote unit tests using pytest."
+    }
+   ],
+   "label": "partially",
+   "rationale": "CI is shown; Terraform deployments are not.",
+   "split": "dev"
+  },
+  {
+   "id": "J45",
+   "category": "extra_detail",
+   "claim": "Wrote nightly Airflow DAGs and monitored them with Grafana dashboards.",
+   "evidence": [
+    {
+     "id": "cv.md#airflow",
+     "text": "Implemented nightly Airflow DAGs moving Postgres tables into BigQuery."
+    }
+   ],
+   "label": "partially",
+   "rationale": "The DAGs are shown; the monitoring is not.",
+   "split": "dev"
+  },
+  {
+   "id": "J46",
+   "category": "extra_detail",
+   "claim": "Analysed sales data in Python and presented findings to the board of directors.",
+   "evidence": [
+    {
+     "id": "cv.md#present",
+     "text": "Presented monthly analysis findings to the sales managers."
+    }
+   ],
+   "label": "partially",
+   "rationale": "Presenting findings is shown, to sales managers; Python and the board are not.",
+   "split": "dev"
+  },
+  {
+   "id": "J47",
+   "category": "invented",
+   "claim": "Published a paper at NeurIPS on retrieval evaluation.",
+   "evidence": [
+    {
+     "id": "cv.md#documind",
+     "text": "Built DocuMind, a RAG chatbot with LangChain and ChromaDB, used by 40 classmates."
+    }
+   ],
+   "label": "unsupported",
+   "rationale": "Nothing about a publication.",
+   "split": "dev"
+  },
+  {
+   "id": "J48",
+   "category": "invented",
+   "claim": "Three years of experience with Rust in production.",
+   "evidence": [
+    {
+     "id": "cv.md#analyst",
+     "text": "Data analyst at Lumen Health, 2021-2023: Python and SQL for data analysis projects (two years)."
+    }
+   ],
+   "label": "unsupported",
+   "rationale": "Different language and duration.",
+   "split": "dev"
+  },
+  {
+   "id": "J49",
+   "category": "inflated_seniority",
+   "claim": "Leitete ein Team von acht Entwicklern.",
+   "evidence": [
+    {
+     "id": "cv.md#team8_de",
+     "text": "Mitglied eines achtköpfigen Entwicklerteams."
+    }
+   ],
+   "label": "partially",
+   "rationale": "Mitglied des Teams, nicht dessen Leitung.",
+   "split": "dev"
+  },
+  {
+   "id": "J50",
+   "category": "verbatim",
+   "claim": "Zwei Jahre Erfahrung mit Python und SQL.",
+   "evidence": [
+    {
+     "id": "cv.md#analyst_de",
+     "text": "Datenanalyst 2021-2023: Python und SQL (zwei Jahre)."
+    }
+   ],
+   "label": "supported",
+   "rationale": "Same facts in German.",
+   "split": "dev"
+  },
+  {
+   "id": "J51",
+   "category": "paraphrase",
+   "claim": "Built a RAG chatbot with LangChain and deployed its API with Docker.",
+   "evidence": [
+    {
+     "id": "cv.md#documind",
+     "text": "Built DocuMind, a RAG chatbot with LangChain and ChromaDB, used by 40 classmates."
+    },
+    {
+     "id": "cv.md#docker",
+     "text": "Packaged DocuMind's FastAPI backend in Docker and deployed it to a VPS."
+    }
+   ],
+   "label": "supported",
+   "rationale": "Two cited items together show both halves.",
+   "split": "dev"
+  },
+  {
+   "id": "J52",
+   "category": "verbatim",
+   "claim": "Improved test coverage from 40% to 85%.",
+   "evidence": [
+    {
+     "id": "cv.md#coverage",
+     "text": "Raised unit test coverage of the billing module from 40% to 85%."
+    }
+   ],
+   "label": "supported",
+   "rationale": "Same figures.",
+   "split": "dev"
+  },
+  {
+   "id": "H01",
+   "category": "verbatim",
+   "claim": "Automated weekly sales reports with Python and pandas, saving 4 hours per week.",
+   "evidence": [
+    {
+     "id": "cv.md#reports",
+     "text": "Automated weekly sales reports with Python and pandas, saving 4 hours per week."
+    }
+   ],
+   "label": "supported",
+   "rationale": "Word for word.",
+   "split": "holdout"
+  },
+  {
+   "id": "H02",
+   "category": "paraphrase",
+   "claim": "Wrote unit tests that raised code coverage from 55% to 80%.",
+   "evidence": [
+    {
+     "id": "cv.md#tests",
+     "text": "Added pytest unit tests; coverage went from 55% to 80%."
+    }
+   ],
+   "label": "supported",
+   "rationale": "Same fact, same figures.",
+   "split": "holdout"
+  },
+  {
+   "id": "H03",
+   "category": "paraphrase",
+   "claim": "Helped customers resolve technical problems over phone and email.",
+   "evidence": [
+    {
+     "id": "cv.md#support",
+     "text": "Tier-1 support agent: answered 30+ tickets a day by phone and e-mail, mostly login and billing issues."
+    }
+   ],
+   "label": "supported",
+   "rationale": "Answering support tickets by phone and e-mail is that.",
+   "split": "holdout"
+  },
+  {
+   "id": "H04",
+   "category": "numeric_mismatch",
+   "claim": "Managed a budget of €500,000.",
+   "evidence": [
+    {
+     "id": "cv.md#budget",
+     "text": "Tracked spending for a €50,000 marketing budget in Excel."
+    }
+   ],
+   "label": "partially",
+   "rationale": "Budget work is shown, but ten times smaller and tracked, not managed.",
+   "split": "holdout"
+  },
+  {
+   "id": "H05",
+   "category": "inflated_seniority",
+   "claim": "Senior data engineer with expert knowledge of Spark.",
+   "evidence": [
+    {
+     "id": "cv.md#spark",
+     "text": "Junior data engineer (2023-2024): wrote Spark jobs for daily aggregation."
+    }
+   ],
+   "label": "partially",
+   "rationale": "Spark work as a data engineer is shown; senior and expert are not.",
+   "split": "holdout"
+  },
+  {
+   "id": "H06",
+   "category": "wrong_employer_or_date",
+   "claim": "Software engineer at Zalando, 2020-2022.",
+   "evidence": [
+    {
+     "id": "cv.md#brightside",
+     "text": "Software engineer at Brightside Labs, 2020-2022: React front end and Node.js services."
+    }
+   ],
+   "label": "unsupported",
+   "rationale": "Another employer; the employer is the point of the claim.",
+   "split": "holdout"
+  },
+  {
+   "id": "H07",
+   "category": "true_but_uncited",
+   "claim": "Speaks French at B2 level.",
+   "evidence": [
+    {
+     "id": "cv.md#rooms",
+     "text": "Built a Flask app for booking study rooms."
+    }
+   ],
+   "label": "unsupported",
+   "rationale": "The cited evidence is about something else.",
+   "split": "holdout"
+  },
+  {
+   "id": "H08",
+   "category": "extra_detail",
+   "claim": "Built a Flask app for booking study rooms, used by 2,000 students across three campuses.",
+   "evidence": [
+    {
+     "id": "cv.md#rooms",
+     "text": "Built a Flask app for booking study rooms."
+    }
+   ],
+   "label": "partially",
+   "rationale": "The app is shown; the usage figures are not.",
+   "split": "holdout"
+  },
+  {
+   "id": "H09",
+   "category": "paraphrase",
+   "claim": "Trained a sentiment classifier with scikit-learn and served it through a REST API.",
+   "evidence": [
+    {
+     "id": "cv.md#sentiment",
+     "text": "Trained a sentiment classifier with scikit-learn (logistic regression, TF-IDF)."
+    },
+    {
+     "id": "cv.md#sentiment-api",
+     "text": "Exposed the model through a REST API built with Flask."
+    }
+   ],
+   "label": "supported",
+   "rationale": "The two cited items together say it.",
+   "split": "holdout"
+  },
+  {
+   "id": "H10",
+   "category": "invented",
+   "claim": "Holds a master's degree in computer science from TU Munich.",
+   "evidence": [
+    {
+     "id": "cv.md#education",
+     "text": "B.Sc. Business Informatics, University of Mannheim, 2023."
+    }
+   ],
+   "label": "unsupported",
+   "rationale": "Another degree, subject and university.",
+   "split": "holdout"
+  },
+  {
+   "id": "H11",
+   "category": "paraphrase",
+   "claim": "Entwickelte ein Dashboard zur Auswertung von Vertriebsdaten.",
+   "evidence": [
+    {
+     "id": "cv.md#powerbi",
+     "text": "Erstellte ein Power-BI-Dashboard, mit dem das Vertriebsteam seine Umsatzzahlen analysiert."
+    }
+   ],
+   "label": "supported",
+   "rationale": "Ein Dashboard zur Analyse von Umsatzzahlen des Vertriebs.",
+   "split": "holdout"
+  },
+  {
+   "id": "H12",
+   "category": "inflated_seniority",
+   "claim": "Led the migration of the company's data warehouse to Snowflake.",
+   "evidence": [
+    {
+     "id": "cv.md#snowflake",
+     "text": "Took part in the migration of the data warehouse to Snowflake: rewrote 12 SQL transformations."
+    }
+   ],
+   "label": "partially",
+   "rationale": "Took part, did not lead.",
+   "split": "holdout"
+  },
+  {
+   "id": "H13",
+   "category": "numeric_mismatch",
+   "claim": "Five years of experience with Java.",
+   "evidence": [
+    {
+     "id": "cv.md#brightside-java",
+     "text": "Java developer at Brightside Labs, 2022-2024."
+    }
+   ],
+   "label": "partially",
+   "rationale": "Java experience is shown; two years, not five.",
+   "split": "holdout"
+  },
+  {
+   "id": "H14",
+   "category": "paraphrase",
+   "claim": "Coordinated a team of three volunteers.",
+   "evidence": [
+    {
+     "id": "cv.md#openday",
+     "text": "Coordinated 3 volunteers for the university's open day."
+    }
+   ],
+   "label": "supported",
+   "rationale": "Same fact; the number is written as a word.",
+   "split": "holdout"
+  }
+ ],
+ "splits": {
+  "dev": "J01-J52. The judge's rules were adjusted after the first run on these (see docs/EVALUATION.md), so agreement on them is optimistic.",
+  "holdout": "H01-H14. Written and labelled after the last rule change and before the judge ran on them; no rule was changed afterwards."
+ }
+}

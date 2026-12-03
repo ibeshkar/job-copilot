@@ -1,0 +1,24 @@
+# What: an override that runs the whole stack as the OFFLINE DEMO.
+# Why: no keys, no paid calls, nothing leaves the machine. The model, embeddings, web search,
+#      job boards and mailbox are deterministic local stand-ins with synthetic data, and the
+#      app labels their results as fixture data (docs/OFFLINE.md).
+# Run: docker compose -f compose.yaml -f compose.offline.yaml up -d --build
+#      then open https://localhost:${HTTPS_PORT:-443} and register the first account.
+# Its data lives in a separate volume, so it never mixes with a real installation.
+
+services:
+  api:
+    # Ignore the host's .env: the demo must not see real keys.
+    env_file: !reset []
+    environment:
+      JOBCOPILOT_OFFLINE: "true"
+      LANGSMITH_TRACING: "false"
+      STARTUP_KEY_CHECK: "false"
+      ALLOW_REGISTRATION: "true"
+    volumes: !override
+      - demo_data:/data
+    # The demo needs no outbound access at all.
+    networks: !override [internal]
+
+volumes:
+  demo_data:

@@ -1,0 +1,54 @@
+.badge {
+  --jc-badge-bg: var(--jc-tone-neutral-bg);
+  --jc-badge-fg: var(--jc-tone-neutral-fg);
+  --jc-badge-bd: 1px solid transparent;
+
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+/* Mantine sets --badge-bg/--badge-color inline for its variant, which beats any class rule
+   that only sets those variables. So the colours are set directly, with a selector more
+   specific than Mantine's own class. */
+.badge[data-tone] {
+  background: var(--jc-badge-bg);
+  color: var(--jc-badge-fg);
+  border: var(--jc-badge-bd);
+}
+
+.badge[data-tone="blue"] {
+  --jc-badge-bg: var(--jc-tone-blue-bg);
+  --jc-badge-fg: var(--jc-tone-blue-fg);
+}
+
+.badge[data-tone="violet"] {
+  --jc-badge-bg: var(--jc-tone-violet-bg);
+  --jc-badge-fg: var(--jc-tone-violet-fg);
+}
+
+.badge[data-tone="green"] {
+  --jc-badge-bg: var(--jc-tone-green-bg);
+  --jc-badge-fg: var(--jc-tone-green-fg);
+}
+
+.badge[data-tone="red"] {
+  --jc-badge-bg: var(--jc-tone-red-bg);
+  --jc-badge-fg: var(--jc-tone-red-fg);
+}
+
+.badge[data-tone="amber"] {
+  --jc-badge-bg: var(--jc-tone-amber-bg);
+  --jc-badge-fg: var(--jc-tone-amber-fg);
+}
+
+.badge[data-tone="orange"] {
+  --jc-badge-bg: var(--jc-tone-orange-bg);
+  --jc-badge-fg: var(--jc-tone-orange-fg);
+}
+
+/* Fixture data is marked by shape as well as colour. */
+.badge[data-kind="origin"][data-value="fixture"] {
+  --jc-badge-bd: 1px dashed currentcolor;
+}

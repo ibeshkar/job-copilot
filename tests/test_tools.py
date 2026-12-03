@@ -9,7 +9,6 @@ from datetime import date
 import httpx
 import pytest
 from pydantic import SecretStr, ValidationError
-from tenacity import wait_none
 
 from app.agent.prompts import TOOL_DESCRIPTIONS
 from app.config import get_settings
@@ -102,6 +101,10 @@ def test_read_job_posting_from_text() -> None:
     assert "Title: Junior AI Engineer" in facts
     assert "Company: Lumen Health" in facts
     assert "not on the board yet" in facts
+    # Everything written from the posting is inside the untrusted block; the app's note isn't.
+    inside = facts.split("<untrusted_web_content>")[1].split("</untrusted_web_content>")[0]
+    assert "Title: Junior AI Engineer" in inside and "Summary:" in inside
+    assert "not on the board yet" not in inside
 
 
 def test_read_job_posting_from_url_uses_the_fetcher() -> None:
@@ -301,8 +304,9 @@ def arbeitnow(monkeypatch):
     monkeypatch.setattr(
         job_search, "_client", lambda: httpx.Client(transport=httpx.MockTransport(handler))
     )
-    monkeypatch.setattr(job_search._get.retry, "wait", wait_none())  # no sleeping in tests
+    monkeypatch.setattr(job_search, "_sleep", lambda _seconds: None)  # no sleeping in tests
     monkeypatch.setattr(job_search, "_cache", {})
+    monkeypatch.setattr(job_search, "_backoff", {})
     return requests, responses
 
 
@@ -414,8 +418,10 @@ def test_get_applications_lists_newest_first(app_db) -> None:
 
     lines = get_applications.invoke({}).splitlines()
 
-    assert lines[0].startswith(f"- id {new}: Junior AI Engineer at Lumen Health | saved")
-    assert lines[1].startswith(f"- id {old}: Data Engineer")
+    # Titles and companies come from postings: the listing reaches the model as untrusted data.
+    assert (lines[0], lines[-1]) == ("<untrusted_web_content>", "</untrusted_web_content>")
+    assert lines[1].startswith(f"- id {new}: Junior AI Engineer at Lumen Health | saved")
+    assert lines[2].startswith(f"- id {old}: Data Engineer")
     assert get_applications.invoke({"status": "applied"}) == "No jobs with status applied."
 
 
@@ -431,7 +437,7 @@ def test_update_tracker_changes_status_note_and_next_action(app_db) -> None:
         f"Job #{new} (Junior AI Engineer at Lumen Health): move to Applied, "
         'add the note "Sent via website"'
     )
-    assert result.startswith("Done.")
+    assert result.startswith("Done. <untrusted_web_content>")  # it names the job: untrusted
     with repo.session_scope() as session:
         job = repo.get_job(session, new)
     assert (job.status, job.next_action) == ("applied", "Follow up")

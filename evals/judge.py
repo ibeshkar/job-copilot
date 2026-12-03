@@ -4,7 +4,11 @@
 # Why: DeepEval calls OpenAI directly by default, but this project only has an OpenRouter key
 #      (DECISIONS.md D7). Wrapping our factory also means judge calls are counted by the same
 #      token/cost tracking as the app's own calls.
-# Used by: evals/runners.py, tests/test_evals.py (with a fake chat model).
+#      `judge_llm()` is the one place the judge's chat model is created: DeepEval calls it
+#      directly, outside `invoke_structured` / `invoke_chat` (which own the retries of the
+#      app's calls), so the SDK's own retries are switched on for it.
+# Used by: evals/runners.py, evals/run_evals.py, evals/conftest.py, tests/test_evals.py (with a
+#          fake chat model).
 
 import asyncio
 from typing import Any
@@ -18,6 +22,12 @@ logger = get_logger(__name__)
 
 # Thresholds a case must reach to "pass". Faithfulness is strict on purpose: a cover letter
 # that states one unbacked fact about the candidate is a real problem.
+# The judge model is called by DeepEval directly, so nothing of ours retries a transient
+# failure (429, 5xx, a dropped connection) for it. `get_llm()` defaults to 0 SDK retries
+# because the app's own calls are retried by `invoke_*`; the judge asks the SDK instead.
+JUDGE_MAX_RETRIES = 2
+JUDGE_MAX_TOKENS = 4000  # DeepEval's verdict lists are long
+
 FAITHFULNESS_THRESHOLD = 0.9
 RELEVANCY_THRESHOLD = 0.7
 TAILORING_THRESHOLD = 0.6
@@ -93,6 +103,30 @@ class OpenRouterJudge:
 
     def get_model_name(self) -> str:
         return f"{self.model_name} (via OpenRouter)"
+
+
+def judge_llm(model: str, settings: Any = None) -> Any:
+    """The chat model of the evaluation judge: temperature 0, long answers, SDK retries on.
+
+    Both entry points build the judge here (`run_evals.py` and the `metrics` fixture of
+    evals/conftest.py), so the retry setting cannot differ between them.
+
+    Args:
+        model: OpenRouter model id of the judge, e.g. "openai/gpt-4.1-mini".
+        settings: the app settings; defaults to `get_settings()`.
+
+    Raises:
+        ConfigError: no OpenRouter API key is set (and offline mode is off).
+    """
+    from app.agent.llm import get_llm
+
+    return get_llm(
+        settings,
+        model=model,
+        temperature=0.0,
+        max_tokens=JUDGE_MAX_TOKENS,
+        max_retries=JUDGE_MAX_RETRIES,
+    )
 
 
 def make_judge(llm: BaseChatModel, model_name: str) -> Any:

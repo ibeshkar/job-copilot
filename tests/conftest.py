@@ -14,6 +14,8 @@ os.environ["RUNTIME_DIR"] = tempfile.mkdtemp(prefix="job-copilot-tests-")
 # and never send traces to LangSmith, even if .env switches tracing on.
 os.environ["STARTUP_KEY_CHECK"] = "false"
 os.environ["LANGSMITH_TRACING"] = "false"
+# Importing deepeval (evals/judge.py does) would copy .env, with real keys, into os.environ.
+os.environ["DEEPEVAL_DISABLE_DOTENV"] = "1"
 
 import pytest  # noqa: E402
 from sqlalchemy.pool import StaticPool  # noqa: E402
@@ -22,16 +24,35 @@ from sqlmodel import Session, create_engine  # noqa: E402
 from app.db.repo import init_db  # noqa: E402
 
 
+def pytest_configure(config: pytest.Config) -> None:
+    """Offline runs never read the developer's .env, so they pass the same way on every
+    machine and in CI. Only `pytest -m live` keeps it: live tests need the real keys."""
+    import re
+
+    from app.config import Settings, get_settings
+
+    if not re.search(r"(?<!not )\blive\b", config.getoption("markexpr") or ""):
+        Settings.model_config["env_file"] = None
+        get_settings.cache_clear()
+
+
 def clear_app_caches() -> None:
     """Forget cached settings, engine, memory store and vector store, so the next call
     opens them again from the current RUNTIME_DIR."""
     from app.agent.application_graph import get_application_graph
+
+    # Close the checkpoint and memory-store connections before forgetting them (and every
+    # checkpointer a test opened with `make_checkpointer`), so no SQLite handle leaks.
+    from app.agent.checkpoint import close_checkpointers
     from app.agent.copilot_graph import get_copilot_graph
     from app.agent.interview_graph import get_interview_graph
     from app.config import get_settings
     from app.db.repo import get_engine
-    from app.memory.store import get_store
+    from app.memory.store import close_store, get_store
     from app.rag.ingest import get_vectorstore
+
+    close_checkpointers()
+    close_store()
 
     for cached in (
         get_settings,
@@ -44,6 +65,16 @@ def clear_app_caches() -> None:
     ):
         cached.cache_clear()
 
+    # The Streamlit app caches per process too (e.g. the key check, `st.cache_data`), and
+    # AppTest runs it inside this process: forget those as well, once Streamlit is loaded.
+    import sys
+
+    if "streamlit" in sys.modules:
+        import streamlit as st
+
+        st.cache_data.clear()
+        st.cache_resource.clear()
+
 
 @pytest.fixture
 def session() -> Iterator[Session]:
@@ -55,6 +86,18 @@ def session() -> Iterator[Session]:
     init_db(engine)
     with Session(engine, expire_on_commit=False) as s:
         yield s
+
+
+def use_fake_keys(monkeypatch: pytest.MonkeyPatch, *, tavily: bool = False) -> None:
+    """Fake provider keys for a test whose code checks that a key is configured. The test
+    replaces the model and the search, so nothing is ever sent with them. Forgets the cached
+    settings, so the keys apply even when a fixture already loaded them."""
+    from app.config import get_settings
+
+    monkeypatch.setenv("OPENROUTER_API_KEY", "sk-or-test")
+    if tavily:
+        monkeypatch.setenv("TAVILY_API_KEY", "tvly-test")
+    get_settings.cache_clear()
 
 
 @pytest.fixture
@@ -132,3 +175,30 @@ def copilot_app(app_db, monkeypatch):
         return llm
 
     return setup
+
+
+@pytest.fixture
+def offline_app(app_db, monkeypatch):
+    """The real app in offline mode (JOBCOPILOT_OFFLINE=true) on a temporary runtime folder:
+    the offline model, embeddings and web (app/offline/), the demo persona's documents
+    indexed, runs inline. Real-looking keys are set, and any HTTP request fails the test.
+
+    Returns the runtime folder.
+    """
+    import httpx
+
+    from app.services import onboarding
+
+    def no_request(self, request):
+        raise AssertionError(f"offline mode sent a request to {request.url.host}")
+
+    monkeypatch.setenv("JOBCOPILOT_OFFLINE", "true")
+    monkeypatch.setenv("OPENROUTER_API_KEY", "sk-or-v1-looks-real-but-is-not")
+    monkeypatch.setenv("TAVILY_API_KEY", "tvly-looks-real-but-is-not")
+    monkeypatch.setenv("RUNS_INLINE", "true")
+    monkeypatch.setattr(httpx.HTTPTransport, "handle_request", no_request)
+    clear_app_caches()
+    init_db()
+    onboarding.use_demo_persona()
+    yield app_db
+    clear_app_caches()

@@ -1,8 +1,12 @@
 # What: the evaluation entry point. Loads the demo persona into a throwaway runtime folder,
 #       runs the four evaluations (requirements extraction, drafting, chat, fit-score
-#       consistency) and writes the report into docs/EVALUATION.md and evals/results/latest.json.
+#       consistency) and writes the report into docs/EVALUATION.md, evals/results/latest.json
+#       and a dated artifact in evals/results/ that later runs never overwrite.
 # Why: the Phase 9 "done when": one command produces the evaluation report. It uses real API
 #      calls (about $0.05-0.10 per full run with gpt-4o-mini), so it is not part of `pytest`.
+#      Every run records the configuration that produced its numbers (models, provider, prompt
+#      release, the version of each prompt it rendered, live or mocked, code revision), so a
+#      result can be compared with the prompts the app ships (docs/PROMPTS.md).
 # Used by: developers, from the project root:
 #     uv run python evals/run_evals.py                      # everything
 #     uv run python evals/run_evals.py --only extraction    # one part (repeat --only for more)
@@ -10,6 +14,7 @@
 
 import argparse
 import os
+import subprocess
 import sys
 import tempfile
 from collections.abc import Iterator
@@ -33,6 +38,43 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
+def code_revision() -> str | None:
+    """The git commit of the code that runs, e.g. "473dc85" or "473dc85-dirty" when files
+    differ from that commit. None if this isn't a git checkout."""
+    try:
+        commit = subprocess.run(
+            ["git", "rev-parse", "--short", "HEAD"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=10,
+        ).stdout.strip()
+        changed = subprocess.run(
+            ["git", "status", "--porcelain"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=10,
+        ).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return f"{commit}-dirty" if changed else commit or None
+
+
+def run_mode(app_llm: object) -> str:
+    """ "live" if the app model is the real provider client, else "mocked".
+
+    Decided from the model object that will answer, not from a setting: a local stand-in
+    (offline mode, a scripted double) is never a `ChatOpenAI`, and numbers produced by one
+    say nothing about quality, so the report labels them.
+    """
+    from langchain_openai import ChatOpenAI
+
+    return "live" if isinstance(app_llm, ChatOpenAI) else "mocked"
+
+
 def main() -> int:
     args = parse_args()
     parts = args.only or list(PARTS)
@@ -45,17 +87,17 @@ def main() -> int:
     sys.path.insert(0, str(ROOT))  # so `import evals...` works when run as a script
 
     from app.agent.llm import get_llm
-    from app.agent.prompts import PROMPT_VERSION
     from app.config import get_settings
     from app.db.repo import init_db
     from app.memory.store import save_preferences, save_profile
+    from app.prompts import provenance, registry
     from app.services.observability import configure_tracing
     from app.services.onboarding import DEMO_PREFERENCES, DEMO_PROFILE, load_demo_documents
     from app.services.usage import track_usage
     from app.tools.registry import default_toggles
     from evals import runners
     from evals.data import load_chat_questions, load_drafting_cases, load_labelled_postings
-    from evals.judge import make_judge, make_metrics
+    from evals.judge import judge_llm, make_judge, make_metrics
     from evals.report import EvalRun, render_results, write_report
 
     settings = get_settings()
@@ -65,11 +107,21 @@ def main() -> int:
     init_db()
     configure_tracing(settings)  # LangSmith traces get the "eval_*" action tags if tracing is on
 
+    app_llm = get_llm(settings)
+    mode = run_mode(app_llm)
+    release = registry.release_label()
     run = EvalRun(
         started_at=datetime.now().strftime("%Y-%m-%d %H:%M"),
         app_model=settings.default_model,
         judge_model=args.judge_model,
-        prompt_version=PROMPT_VERSION,
+        prompt_version=release,
+        mode=mode,
+        app_provider=provenance.provider_of(settings.default_model),
+        judge_provider=provenance.provider_of(args.judge_model),
+        gateway=provenance.GATEWAY_OPENROUTER if mode == "live" else provenance.OFFLINE,
+        app_temperature=settings.temperature,
+        prompt_versions=dict(sorted(registry.prompt_versions().items())),
+        code_revision=code_revision(),
     )
 
     def progress(message: str) -> None:
@@ -77,11 +129,21 @@ def main() -> int:
 
     @contextmanager
     def tracked(part: str) -> Iterator[None]:
-        """Count the tokens of one part of the run (like the app does) into `run.costs`."""
+        """Count the tokens of one part of the run (like the app does) into `run.costs`, and
+        note which prompts (id → version) the part really rendered into `run.prompts_used`."""
         usage = None
+        collecting = provenance.collect(
+            f"eval_{part}",
+            model=args.judge_model if "judge" in part else settings.default_model,
+            prompt_release=release,
+            gateway=run.gateway,
+        )
         try:
-            with track_usage(f"eval_{part}") as usage:
-                yield
+            with collecting as record, track_usage(f"eval_{part}") as usage:
+                try:
+                    yield
+                finally:
+                    run.prompts_used[part] = record.snapshot().prompt_versions
         finally:
             if usage is not None:
                 run.costs[part] = {
@@ -89,11 +151,10 @@ def main() -> int:
                     "cost_usd": round(usage.cost_usd, 6),
                 }
 
-    app_llm = get_llm(settings)
     judge = None
     if {"drafting", "chat"} & set(parts):
-        judge_llm = get_llm(settings, model=args.judge_model, temperature=0.0, max_tokens=4000)
-        judge = make_judge(judge_llm, args.judge_model)
+        # Built with the SDK's retries on: DeepEval calls the judge outside `invoke_*`.
+        judge = make_judge(judge_llm(args.judge_model, settings), args.judge_model)
         metrics = make_metrics(judge)
 
     if {"chat", "consistency"} & set(parts):
@@ -148,8 +209,11 @@ def main() -> int:
         print(render_results(run))
     else:
         doc = ROOT / "docs" / "EVALUATION.md"
-        write_report(run, doc, ROOT / "evals" / "results" / "latest.json")
-        print(f"\nReport written to {doc.relative_to(ROOT)} and evals/results/latest.json")
+        artifact = write_report(run, doc, ROOT / "evals" / "results" / "latest.json")
+        print(
+            f"\nReport written to {doc.relative_to(ROOT)}, evals/results/latest.json and "
+            f"{artifact.relative_to(ROOT)} (prompt release {release}, {run.mode})"
+        )
     total = sum(c["cost_usd"] for c in run.costs.values())
     print(f"Total cost of this run: ${total:.4f}")
     return 0

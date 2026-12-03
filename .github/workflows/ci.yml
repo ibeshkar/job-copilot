@@ -1,0 +1,149 @@
+# What: the checks every push and pull request must pass.
+# Why: nothing here needs a key or costs money. The tests use scripted models; the acceptance
+#      job runs the real web app and API in offline mode (synthetic data, local stand-ins).
+#      Paid evaluations are a separate, manually started workflow (live-evals.yml).
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_VERSION: "0.12.17"
+  # No job in this file may reach a paid provider.
+  JOBCOPILOT_OFFLINE: "true"
+  LANGSMITH_TRACING: "false"
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  backend:
+    name: Backend (lint, tests, offline evaluations)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Unit tests script their own models; offline mode is switched on per test where needed.
+      JOBCOPILOT_OFFLINE: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+      - name: Install exactly what uv.lock says
+        run: uv sync --locked
+      - name: Format
+        run: uv run ruff format --check .
+      - name: Lint
+        run: uv run ruff check .
+      - name: Prompts match the committed versions
+        run: uv run python -m app.prompts.check
+      - name: Tests
+        run: uv run pytest --junitxml=reports/pytest.xml
+      - name: Offline retrieval evaluation
+        run: uv run python -m evals.retrieval.run --embeddings offline
+      - name: Offline workflow evaluation
+        env:
+          JOBCOPILOT_OFFLINE: "true"
+        run: uv run python -m evals.offline.run
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: backend-reports
+          path: |
+            reports/
+            evals/results/*offline*
+          if-no-files-found: ignore
+
+  web:
+    name: Web (lint, types, unit tests, build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: web/.nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run test
+      - run: npm run build
+
+  api-schema:
+    name: Web client matches the API
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+      - run: uv sync --locked --no-dev
+      - name: The committed OpenAPI file is what the API serves
+        run: |
+          RUNTIME_DIR="$(mktemp -d)" uv run python -m app.api.dump_openapi /tmp/openapi.json
+          diff -u web/openapi.json /tmp/openapi.json
+
+  acceptance:
+    name: Browser acceptance (offline stack, Streamlit not running)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: [backend, web]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: web/.nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: uv sync --locked --no-dev
+      - working-directory: web
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          npm run build
+      - name: Run the journeys in a real browser
+        working-directory: web
+        run: npm run e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: acceptance-report
+          path: |
+            web/playwright-report/
+            web/test-results/
+            web/e2e/screenshots/
+          if-no-files-found: ignore
+
+  images:
+    name: Container images build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compose file is valid
+        run: |
+          docker compose -f compose.yaml config -q
+          docker compose -f compose.yaml -f compose.offline.yaml config -q
+      - name: Build both images
+        run: docker compose -f compose.yaml -f compose.offline.yaml build

@@ -8,13 +8,17 @@
 from langgraph.types import Command
 
 from app.agent.nodes.drafting import find_rejected_claims
-from app.agent.state import Claim, Drafts
+from app.agent.state import Claim, Drafts, SupportVerdicts
 from tests.graph_fakes import (
+    PARAPHRASE,
+    PARAPHRASES,
     UNSUPPORTED_CLAIM,
     FakeMemory,
     answer_drafts,
+    answer_support,
     make_deps,
     make_llm,
+    paraphrasing_writer,
     run,
     with_paragraph,
 )
@@ -142,8 +146,55 @@ def test_clean_draft_passes_the_guard_and_is_saved() -> None:
     state = graph.get_state(config)
     assert state.next == ("draft_review",)
     assert state.values["guard_issues"] == []
-    assert llm.schemas_called()[-3:] == ["ClaimPlan", "Drafts", "GuardReport"]
+    # Every statement is an approved claim word for word: the Python checks settle all of
+    # them, so the LLM judge is not asked at all.
+    assert llm.schemas_called()[-2:] == ["ClaimPlan", "Drafts"]
+    report = state.values["fact_check"]
+    assert (report.status, report.judge, state.values["guard_status"]) == (
+        "passed",
+        "not_needed",
+        "checked",
+    )
+    assert {s.verdict for s in report.statements} == {"supported"}
+    assert {s.method for s in report.statements} == {"deterministic"}
     assert [(job_id, edited) for job_id, _, edited in memory.drafts] == [(7, False)]
+
+
+def test_only_the_paraphrased_sentences_go_to_the_llm_judge() -> None:
+    llm = make_llm({Drafts: paraphrasing_writer})
+    graph, config = to_draft_review(make_deps(llm))
+
+    state = graph.get_state(config)
+    assert llm.schemas_called()[-2:] == ["Drafts", "SupportVerdicts"]  # one judge request
+    asked = next(msgs[-1].content for name, msgs in llm.calls if name == "SupportVerdicts")
+    draft_block = asked.split("<draft>")[1].split("</draft>")[0].strip().splitlines()
+    assert [line.split(": ", 1)[1] for line in draft_block] == list(PARAPHRASES)
+    report = state.values["fact_check"]
+    assert (report.status, report.judge) == ("passed", "used")
+    by_text = {s.text: s for s in report.statements}
+    judged = by_text[PARAPHRASE]
+    # The verdict names the approved claim and, through it, the evidence it was checked on.
+    assert (judged.verdict, judged.method, judged.claim_ids) == ("supported", "llm", ["C2"])
+    assert judged.evidence_ids == ["documind.md#0"]
+    assert by_text[RAG_CLAIM].method == "deterministic"
+    payload = state.tasks[0].interrupts[0].value
+    assert payload["guard_status"] == "checked" and payload["fact_check"]["judge"] == "used"
+
+
+def test_a_judge_verdict_citing_an_invented_claim_is_not_trusted() -> None:
+    def judge_inventing_sources(messages) -> SupportVerdicts:
+        honest = answer_support(messages)
+        return SupportVerdicts(
+            verdicts=[v.model_copy(update={"source_ids": ["C99"]}) for v in honest.verdicts]
+        )
+
+    llm = make_llm({Drafts: paraphrasing_writer, SupportVerdicts: judge_inventing_sources})
+    graph, config = to_draft_review(make_deps(llm))
+
+    state = graph.get_state(config)
+    report = state.values["fact_check"]
+    assert report.status == "needs_review" and state.values["guard_status"] == "unavailable"
+    assert [s.text for s in report.unchecked] == list(PARAPHRASES)
 
 
 def test_output_guard_flags_injected_fake_claim_and_draft_is_rewritten() -> None:
@@ -159,7 +210,8 @@ def test_output_guard_flags_injected_fake_claim_and_draft_is_rewritten() -> None
     llm = make_llm({Drafts: writer_that_invents_once})
     graph, config = to_draft_review(make_deps(llm))
 
-    assert llm.schemas_called()[-4:] == ["Drafts", "GuardReport", "Drafts", "GuardReport"]
+    # "50" and "Google" are in no approved claim: Python catches it, no judge request.
+    assert llm.schemas_called()[-2:] == ["Drafts", "Drafts"]
     # The rewrite prompt told the writer exactly what to drop.
     assert FAKE_CLAIM in drafting_prompts(llm)[1]
     state = graph.get_state(config)
@@ -212,8 +264,14 @@ def test_style_rules_and_tone_reach_the_drafting_prompt() -> None:
     llm = make_llm()
     to_draft_review(make_deps(llm, memory=FakeMemory(rules=["Avoid the word 'passionate'"])))
 
-    system = next(msgs[0].content for name, msgs in llm.calls if name == "Drafts")
-    assert "- Avoid the word 'passionate'" in system
+    system, human = next(
+        (msgs[0].content, msgs[-1].content) for name, msgs in llm.calls if name == "Drafts"
+    )
+    # Learned rules are data from memory: they sit in a tagged block of the human message,
+    # never in the system prompt (docs/SECURITY.md).
+    assert "<learned_style_rules>\n- Avoid the word 'passionate'\n</learned_style_rules>" in human
+    assert "Avoid the word 'passionate'" not in system
+    assert "<learned_style_rules>" in system  # the rule that says how to treat the block
     assert "Warm and natural" in system  # the default "friendly" tone
 
 

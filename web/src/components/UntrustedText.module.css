@@ -1,0 +1,20 @@
+.text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  /* Each paragraph is laid out in its own direction; mixed-direction text cannot reorder
+     neighbouring content. */
+  unicode-bidi: plaintext;
+}
+
+.text[data-single-line] {
+  white-space: normal;
+}
+
+.text[data-clamp] {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--untrusted-lines);
+  line-clamp: var(--untrusted-lines);
+}

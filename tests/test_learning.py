@@ -14,6 +14,7 @@ from app.agent.nodes.learning import edit_diff, is_duplicate, propose_rules
 from app.agent.state import (
     CoverLetter,
     Drafts,
+    LearnedRuleRef,
     ProposedStyleRule,
     StyleRule,
     StyleRuleProposal,
@@ -170,8 +171,9 @@ def test_accepting_an_edit_learns_and_remembers_a_rule() -> None:
 
     state = graph.get_state(config)
     assert state.next == ()  # finished
+    # Typed since finding E: a LearnedRuleRef, no longer a loose {"key", "rule"} dict.
     assert state.values["learned_rules"] == [
-        {"key": "rule-1", "rule": "Avoid the word 'passionate'"}
+        LearnedRuleRef(key="rule-1", rule="Avoid the word 'passionate'")
     ]
     assert [(r.rule, r.avoid_phrases, r.source) for r in memory.rules] == [
         ("Avoid the word 'passionate'", ["passionate"], "edit_diff")

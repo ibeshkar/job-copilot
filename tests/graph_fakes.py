@@ -35,6 +35,8 @@ from app.agent.state import (
     SearchQuery,
     StyleRule,
     StyleRuleProposal,
+    SupportVerdict,
+    SupportVerdicts,
     UnsupportedStatement,
 )
 from app.memory.store import Preferences, Profile
@@ -182,10 +184,11 @@ def with_paragraph(drafts: Drafts, paragraph: str) -> Drafts:
 
 
 def passionate_writer(messages) -> Drafts:
-    """A writer that says "passionate" unless a style rule in its prompt bans it (like a real
-    model following its instructions)."""
+    """A writer that says "passionate" unless a learned style rule bans it (like a real model
+    following its instructions). Style rules reach the writer as the <learned_style_rules>
+    data block of the human message, not in the system prompt."""
     drafts = answer_drafts(messages)
-    if "'passionate'" not in messages[0].content:
+    if "'passionate'" not in _tag(messages, "learned_style_rules"):
         drafts.cover_letter.body_paragraphs.append(PASSIONATE)
     return drafts
 
@@ -203,6 +206,58 @@ def answer_guard(messages) -> GuardReport:
             if line and not line.endswith(":") and line not in allowed and line not in basics
         ]
     )
+
+
+# A sentence in the writer's own words for each corpus claim. The Python checks cannot settle
+# a paraphrase, so these are what makes the output guard ask the LLM judge.
+PARAPHRASES = {
+    "I write Python and SQL daily.": "Two years of Python and SQL.",
+    "I created a retrieval chatbot using LangChain.": (
+        "Built a RAG chatbot with LangChain and ChromaDB."
+    ),
+}
+PARAPHRASE = "I created a retrieval chatbot using LangChain."
+
+
+def paraphrasing_writer(messages) -> Drafts:
+    """A writer that adds one sentence in its own words for every approved claim it knows."""
+    drafts = answer_drafts(messages)
+    approved = set(approved_claims(messages).values())
+    for sentence, claim in PARAPHRASES.items():
+        if claim in approved:
+            drafts = with_paragraph(drafts, sentence)
+    return drafts
+
+
+def answer_support(messages) -> SupportVerdicts:
+    """An "LLM judge" for sentences of a draft ("S3: sentence" lines in <draft>) and for
+    planned claims ("C1: claim (cites: ids)" lines). A sentence is supported if it is an
+    approved claim word for word or a known paraphrase of one; anything else is unsupported.
+    A planned claim is supported by the first evidence item it cites."""
+    content = messages[-1].content
+    verdicts = []
+    if "<draft>" in content:
+        by_text = {text: cid for cid, text in approved_claims(messages).items()}
+        for sid, text in re.findall(r"^(S\d+): (.*)$", _tag(messages, "draft"), re.M):
+            source = by_text.get(text) or by_text.get(PARAPHRASES.get(text, ""))
+            verdicts.append(
+                SupportVerdict(
+                    statement_id=sid,
+                    verdict="supported" if source else "unsupported",
+                    source_ids=[source] if source else [],
+                    reason="Backed by an approved claim."
+                    if source
+                    else "Not in the approved claims.",
+                )
+            )
+        return SupportVerdicts(verdicts=verdicts)
+    lines = re.findall(r"^(C\d+): .* \(cites: ([^)]*)\)$", _tag(messages, "approved_claims"), re.M)
+    for cid, cites in lines:
+        ids = [i.strip() for i in cites.split(",") if i.strip()]
+        verdicts.append(
+            SupportVerdict(statement_id=cid, verdict="supported", source_ids=ids[:1], reason="ok")
+        )
+    return SupportVerdicts(verdicts=verdicts)
 
 
 def answer_style_rules(messages) -> StyleRuleProposal:
@@ -283,7 +338,8 @@ def make_llm(overrides: dict | None = None) -> FakeStructuredLLM:
         FitAssessment: answer_fit,
         ClaimPlan: answer_claims,
         Drafts: answer_drafts,
-        GuardReport: answer_guard,
+        GuardReport: answer_guard,  # the whole-draft check of earlier releases (unused now)
+        SupportVerdicts: answer_support,
         StyleRuleProposal: answer_style_rules,
         InterviewQuestion: answer_question,
         AnswerFeedback: answer_feedback,

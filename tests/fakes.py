@@ -111,3 +111,148 @@ class FakeToolLLM:
         self.calls.append(messages)
         answer = self.script.pop(0)
         return answer(messages) if callable(answer) else answer
+
+
+# ---------------------------------------------------------------- time and a scripted provider
+# For the reliability tests (deadlines, retries, typed errors, structured-output methods):
+# a clock that only moves when a test moves it, and an OpenAI-compatible endpoint on httpx's
+# mock transport, so the REAL client code runs (LangChain → openai SDK → httpx) and a test
+# can read what actually went over the wire: the timeout of every request and its body.
+
+
+class FakeClock:
+    """A clock that tests move by hand: `clock()` is the time, `clock.sleep(s)` advances it.
+
+    Example:
+        clock = FakeClock()
+        monkeypatch.setattr(llm_module, "_clock", clock)
+        monkeypatch.setattr(llm_module, "_sleep", clock.sleep)
+    """
+
+    def __init__(self, start: float = 1000.0) -> None:
+        self.now = start
+        self.sleeps: list[float] = []
+
+    def __call__(self) -> float:
+        return self.now
+
+    def sleep(self, seconds: float) -> None:
+        self.sleeps.append(seconds)
+        self.now += seconds
+
+    def advance(self, seconds: float) -> None:
+        self.now += seconds
+
+
+def completion(
+    content: str | None = "{}",
+    *,
+    finish_reason: str = "stop",
+    refusal: str | None = None,
+    tool_call: tuple[str, dict] | None = None,
+    model: str = "openai/gpt-4o-mini",
+    usage: tuple[int, int] = (10, 5),
+):
+    """A chat-completion HTTP answer. `tool_call=("TopicCheck", {...})` answers with a tool
+    call (the "function_calling" method); `refusal="…"` is OpenAI's refusal field."""
+    import json
+
+    import httpx
+
+    message: dict = {"role": "assistant", "content": content}
+    if refusal is not None:
+        message["refusal"] = refusal
+    if tool_call is not None:
+        name, arguments = tool_call
+        message["content"] = None
+        message["tool_calls"] = [
+            {
+                "id": "call_1",
+                "type": "function",
+                "function": {"name": name, "arguments": json.dumps(arguments)},
+            }
+        ]
+    body = {
+        "id": "cmpl-test",
+        "object": "chat.completion",
+        "created": 0,
+        "model": model,
+        "choices": [{"index": 0, "finish_reason": finish_reason, "message": message}],
+        "usage": {
+            "prompt_tokens": usage[0],
+            "completion_tokens": usage[1],
+            "total_tokens": sum(usage),
+        },
+    }
+    return httpx.Response(200, json=body)
+
+
+def provider_error(status: int, headers: dict | None = None, message: str = "provider error"):
+    """An HTTP error answer in the provider's shape, e.g. `provider_error(429, {"retry-after":
+    "30"})`."""
+    import httpx
+
+    return httpx.Response(
+        status, json={"error": {"message": message, "code": status}}, headers=headers or {}
+    )
+
+
+class FakeProvider:
+    """An OpenAI-compatible chat endpoint for tests. No network: httpx's mock transport.
+
+    `script` holds one entry per expected HTTP request: an `httpx.Response`, an exception to
+    raise instead (e.g. `httpx.ConnectError("down")`), or a function `(number, body)` → one
+    of those. The last entry repeats. Every request is recorded in `requests` as
+    (timeout in seconds, JSON body), so a test can check the timeout really used per request.
+    `seconds_per_request` moves the fake clock while a request is "in flight"; a request that
+    would take longer than the timeout it was given is cut off at that timeout with
+    `httpx.ReadTimeout`, which is what the real HTTP client does.
+    """
+
+    def __init__(
+        self, script: list, clock: FakeClock | None = None, seconds_per_request: float = 0.0
+    ) -> None:
+        self.script = list(script)
+        self.clock = clock
+        self.seconds_per_request = seconds_per_request
+        self.requests: list[tuple[float | None, dict]] = []
+
+    def _handle(self, request):
+        import json
+
+        import httpx
+
+        timeout = (request.extensions.get("timeout") or {}).get("read")
+        body = json.loads(request.content)
+        self.requests.append((timeout, body))
+        if self.clock is not None:
+            if timeout is not None and self.seconds_per_request > timeout:
+                self.clock.advance(timeout)
+                raise httpx.ReadTimeout("timed out", request=request)
+            self.clock.advance(self.seconds_per_request)
+        number = len(self.requests)
+        entry = self.script[min(number, len(self.script)) - 1]
+        answer = entry(number, body) if callable(entry) else entry
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    @property
+    def timeouts(self) -> list[float | None]:
+        return [timeout for timeout, _ in self.requests]
+
+    def chat_model(self, model: str = "openai/gpt-4o-mini", **options):
+        """A real `ChatOpenAI` whose HTTP requests go to this fake. SDK retries are off, as
+        in `get_llm()`."""
+        import httpx
+        from langchain_openai import ChatOpenAI
+
+        return ChatOpenAI(
+            model=model,
+            api_key="test-key-not-real",
+            base_url="https://provider.invalid/v1",
+            timeout=60,
+            max_retries=0,
+            http_client=httpx.Client(transport=httpx.MockTransport(self._handle)),
+            **options,
+        )

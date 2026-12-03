@@ -1,0 +1,128 @@
+{
+  "note": "Synthetic web content for offline mode (JOBCOPILOT_OFFLINE=true). Every company here is made up; nothing describes a real employer, a real salary survey or a real web page.",
+  "companies": [
+    {
+      "name": "Kranich Health GmbH",
+      "match": "kranich health",
+      "pages": [
+        {
+          "title": "Kranich Health - software for outpatient clinics (synthetic sample)",
+          "url": "https://kranich-health.example/about",
+          "content": "Kranich Health builds appointment and triage software for outpatient clinics in Germany. The product is used by front desk staff to book visits and answer patient questions. The company has a team of 35 people in Berlin and works hybrid, with two office days per week."
+        },
+        {
+          "title": "Engineering at Kranich Health (synthetic sample)",
+          "url": "https://kranich-health.example/engineering",
+          "content": "The engineering team builds its services with Python, FastAPI and PostgreSQL and runs them in Docker containers. A new assistant reads clinic guidelines with a RAG pipeline on ChromaDB. The team values written documentation, code review and mentoring for junior engineers."
+        },
+        {
+          "title": "Working at Kranich Health (synthetic sample)",
+          "url": "https://kranich-health.example/careers",
+          "content": "Kranich Health offers a learning budget of 1,500 euros per year and 30 vacation days. The culture is described as calm and feedback-friendly, with a flat hierarchy. Interviews include a take-home task about a small retrieval feature."
+        }
+      ],
+      "news": [
+        {
+          "title": "Kranich Health opens its assistant pilot to 20 clinics (synthetic sample)",
+          "url": "https://news.example/kranich-health-assistant-pilot",
+          "content": "Kranich Health started a pilot of its guideline assistant with 20 outpatient clinics in Berlin and Brandenburg.",
+          "days_ago": 45
+        },
+        {
+          "title": "Kranich Health raises a seed extension (synthetic sample)",
+          "url": "https://news.example/kranich-health-seed-extension",
+          "content": "Kranich Health announced a seed extension to grow its engineering team.",
+          "days_ago": 160
+        },
+        {
+          "title": "Kranich Health founded in Berlin (synthetic sample)",
+          "url": "https://news.example/kranich-health-founded",
+          "content": "Kranich Health was founded to simplify appointment booking for clinics.",
+          "days_ago": 900
+        }
+      ]
+    },
+    {
+      "name": "Nordlicht Mobility GmbH",
+      "match": "nordlicht mobility",
+      "pages": [
+        {
+          "title": "Nordlicht Mobility - ride pooling in northern Germany (synthetic sample)",
+          "url": "https://nordlicht-mobility.example/about",
+          "content": "Nordlicht Mobility runs a ride-pooling service in Hamburg, Kiel and Bremen. Its rider app has 300,000 monthly users. The company employs about 120 people and its product teams work on-site in Hamburg four days per week."
+        },
+        {
+          "title": "Nordlicht Mobility tech blog (synthetic sample)",
+          "url": "https://nordlicht-mobility.example/tech",
+          "content": "The Android rider app is written in Kotlin with Jetpack Compose. The backend services use Kotlin and Go and are deployed with Kubernetes. The mobile team releases every two weeks and mentors junior engineers in pairs."
+        }
+      ],
+      "news": [
+        {
+          "title": "Nordlicht Mobility starts service in Bremen (synthetic sample)",
+          "url": "https://news.example/nordlicht-mobility-bremen",
+          "content": "Nordlicht Mobility expanded its ride-pooling service to Bremen with 60 electric vans.",
+          "days_ago": 30
+        }
+      ]
+    },
+    {
+      "name": "Hafenlicht Energie GmbH",
+      "match": "hafenlicht energie",
+      "pages": [
+        {
+          "title": "Hafenlicht Energie - Ladeparks in Norddeutschland (synthetic sample)",
+          "url": "https://hafenlicht-energie.example/ueber-uns",
+          "content": "Hafenlicht Energie operates charging parks for electric vehicles in northern Germany. The company offers a charging service for fleets and private drivers. Its data team in Hamburg analyses charging sessions to plan new sites. The working language is German and the team works hybrid."
+        },
+        {
+          "title": "Data platform at Hafenlicht Energie (synthetic sample)",
+          "url": "https://hafenlicht-energie.example/data",
+          "content": "The data platform is built with Python, SQL and Airflow on AWS. Dashboards for the site planning team are made with Power BI."
+        }
+      ],
+      "news": [
+        {
+          "title": "Hafenlicht Energie opens its tenth charging park (synthetic sample)",
+          "url": "https://news.example/hafenlicht-energie-tenth-park",
+          "content": "Hafenlicht Energie opened its tenth charging park near the port of Hamburg.",
+          "days_ago": 75
+        }
+      ]
+    }
+  ],
+  "salaries": {
+    "note": "Made-up yearly gross salaries in EUR for a mid-level role in a large German city. Not survey data.",
+    "families": [
+      {"name": "AI Engineer", "match": ["ai engineer", "ml engineer", "machine learning", "llm", "data scientist", "ki"], "typical": 64000},
+      {"name": "Data Engineer", "match": ["data engineer", "analytics engineer", "data analyst", "daten"], "typical": 62000},
+      {"name": "Android Engineer", "match": ["android", "ios", "mobile"], "typical": 66000},
+      {"name": "Backend Engineer", "match": ["backend", "back-end", "python developer", "software engineer", "software developer", "fullstack", "full-stack", "frontend", "devops", "softwareentwickler"], "typical": 63000}
+    ],
+    "levels": {"intern": 0.45, "junior": 0.84, "mid": 1.0, "senior": 1.28, "lead": 1.42, "staff": 1.5},
+    "places": {"berlin": 1.0, "hamburg": 1.02, "munich": 1.1, "münchen": 1.1, "frankfurt": 1.08, "köln": 0.98, "cologne": 0.98, "stuttgart": 1.06, "leipzig": 0.9, "remote": 0.97}
+  },
+  "postings": [
+    {
+      "url": "https://careers.kranich-health.example/jobs/ai-engineer-python",
+      "file": "postings/kranich_health_ai_engineer.md",
+      "title": "AI Engineer (Python, LLM Applications)",
+      "company": "Kranich Health GmbH",
+      "demo_role": "good fit"
+    },
+    {
+      "url": "https://careers.nordlicht-mobility.example/jobs/offline-senior-android-engineer",
+      "file": "postings/nordlicht_mobility_android_engineer.md",
+      "title": "Senior Android Engineer (m/f/d)",
+      "company": "Nordlicht Mobility GmbH",
+      "demo_role": "poor fit: Kotlin and Android are required and not in the demo CV"
+    },
+    {
+      "url": "https://karriere.hafenlicht-energie.example/stellen/data-engineer",
+      "file": "postings/hafenlicht_energie_data_engineer.md",
+      "title": "Data Engineer (m/w/d)",
+      "company": "Hafenlicht Energie GmbH",
+      "demo_role": "German posting: asks for German C1, the demo profile has A2"
+    }
+  ]
+}
