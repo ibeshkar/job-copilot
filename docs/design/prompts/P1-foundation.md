@@ -9,6 +9,28 @@ decisions" and "Phased plan → P1") and `docs/design/PROGRESS.md` first. You ar
 Make the whole app use the new design language through tokens, theme defaults and a new shell,
 so every page already looks close to the mockups before any page-specific work.
 
+## Step 0 · Housekeeping from the P0 report (do this first)
+
+1. **Screenshots out of git.** P0 committed 108 PNGs (about 32 MB) under `docs/design/baseline/`,
+   and every later phase would add as much again. Check that `HEAD` is the P0 commit
+   (`redesign(p0): …`) and that `redesign/ui` has never been pushed (`git branch -vv` shows no
+   upstream). If both are true:
+   - add `docs/design/baseline/` and `docs/design/screenshots/` to `.gitignore` (the files stay
+     on disk and keep working for comparisons);
+   - `git rm -r --cached docs/design/baseline`;
+   - `git commit --amend --no-edit` with **only** those two changes staged.
+   If HEAD isn't the P0 commit or the branch was pushed, don't rewrite history: make a normal
+   commit that removes them from tracking, and tell me.
+2. Then commit the updated prompt files under `docs/design/prompts/` (they were changed after
+   P0) as `docs(design): prompt updates after P0`.
+3. **`npm run e2e` leaves the tree dirty.** `web/e2e/shell.spec.ts` rewrites the 48 committed
+   PNGs in `web/e2e/screenshots/` on every run. Write them to a gitignored folder
+   (`web/test-results/screenshots/` or similar) and stop tracking the old ones (the user guide
+   uses `docs/assets/`, not these; check nothing else references them first).
+4. **Avatar initials bug:** `initials()` in `src/components/shell/UserMenu.tsx` turns
+   "Alex Novak (demo)" into "A(". Use only letters from the name's words (Unicode-aware, so
+   "Łukasz Öz" gives "ŁÖ"), with a unit test. Do this as part of the new shell below.
+
 ## Tasks
 
 1. **Tokens** (`web/src/theme/tokens.ts`): replace the palette with the values from the Final
