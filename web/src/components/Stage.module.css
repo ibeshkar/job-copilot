@@ -1,0 +1,111 @@
+/* Stage colours come from --jc-stage-<name>-dot|bg|fg (tokens.ts → stages). */
+
+.dotLabel,
+.chip {
+  --jc-stage-dot: var(--jc-stage-saved-dot);
+  --jc-stage-bg: var(--jc-stage-saved-bg);
+  --jc-stage-fg: var(--jc-stage-saved-fg);
+}
+
+.dotLabel[data-stage="applied"],
+.chip[data-stage="applied"] {
+  --jc-stage-dot: var(--jc-stage-applied-dot);
+  --jc-stage-bg: var(--jc-stage-applied-bg);
+  --jc-stage-fg: var(--jc-stage-applied-fg);
+}
+
+.dotLabel[data-stage="interview"],
+.chip[data-stage="interview"] {
+  --jc-stage-dot: var(--jc-stage-interview-dot);
+  --jc-stage-bg: var(--jc-stage-interview-bg);
+  --jc-stage-fg: var(--jc-stage-interview-fg);
+}
+
+.dotLabel[data-stage="offer"],
+.chip[data-stage="offer"] {
+  --jc-stage-dot: var(--jc-stage-offer-dot);
+  --jc-stage-bg: var(--jc-stage-offer-bg);
+  --jc-stage-fg: var(--jc-stage-offer-fg);
+}
+
+.dotLabel[data-stage="closed"],
+.chip[data-stage="closed"] {
+  --jc-stage-dot: var(--jc-stage-closed-dot);
+  --jc-stage-bg: var(--jc-stage-closed-bg);
+  --jc-stage-fg: var(--jc-stage-closed-fg);
+}
+
+.dotLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  color: var(--jc-color-heading);
+  font-size: var(--mantine-font-size-lg);
+  font-weight: 650;
+  line-height: 1.3333;
+}
+
+.dotLabel[data-size="sm"] {
+  gap: 8px;
+  color: var(--jc-color-text);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 500;
+  line-height: 1.4286;
+}
+
+.dot {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--jc-stage-dot);
+}
+
+.dotLabel[data-size="sm"] .dot {
+  width: 8px;
+  height: 8px;
+}
+
+.dotText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 26px;
+  padding-inline: 8px;
+  border-radius: 999px;
+  background: var(--jc-color-sunken);
+  color: var(--jc-color-text-secondary);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+  line-height: 1;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 12px;
+  border-radius: var(--mantine-radius-sm);
+  background: var(--jc-stage-bg);
+  color: var(--jc-stage-fg);
+  font-size: var(--mantine-font-size-md);
+  font-weight: 600;
+  line-height: 1.375;
+  white-space: nowrap;
+}
+
+.chip[data-size="sm"] {
+  min-height: 24px;
+  padding: 2px 8px;
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.4286;
+}

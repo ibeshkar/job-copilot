@@ -28,6 +28,7 @@ import { ApiError, toRun, type Run, type RunOut } from "@/lib/api";
 import { ACCEPT_CV, MAX_DOCUMENT_BYTES } from "@/lib/files";
 import { BOARD_STAGES, DATA_ORIGINS, WORKFLOW_STATES } from "@/theme";
 
+import { Foundation } from "./Foundation";
 import classes from "./gallery.module.css";
 
 const PROGRESS = [
@@ -130,11 +131,13 @@ export function Gallery() {
     <main id="main-content" className={classes.page}>
       <PageHeader
         title="Component gallery"
-        description="Development only. Every building block with sample data — check both colour schemes and a narrow window."
+        description="Development only. Every building block with sample data. The palette shows both colour schemes; switch the scheme to see every component in it, and try a narrow window."
         meta={<StatusBadge kind="origin" value="fixture" />}
         secondaryActions={<ColorSchemeToggle />}
         action={<LinkButton href="/board">Open the app</LinkButton>}
       />
+
+      <Foundation />
 
       <Section title="StatusBadge">
         <Group gap="xs">

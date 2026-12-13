@@ -1,28 +1,21 @@
-// What: the account menu in the header: who is signed in, Settings, Sign out.
+// What: the account menu behind the avatar in the header: who is signed in, Settings,
+//       Sign out.
 
 "use client";
 
 import { Menu, UnstyledButton, VisuallyHidden } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
-import { IconChevronDown, IconLogout, IconSettings } from "@tabler/icons-react";
+import { IconLogout, IconSettings } from "@tabler/icons-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { useSignOut, useUser } from "@/hooks/useSession";
 import { LOGIN_PATH } from "@/lib/routes";
 
-import classes from "./shell.module.css";
+import { Icon } from "../Icon";
 
-function initials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  const letters = parts.length > 1 ? [parts[0], parts[parts.length - 1]] : [parts[0]];
-  return (
-    letters
-      .map((part) => Array.from(part ?? "")[0] ?? "")
-      .join("")
-      .toUpperCase() || "?"
-  );
-}
+import { initials } from "./initials";
+import classes from "./shell.module.css";
 
 export function UserMenu() {
   const user = useUser();
@@ -36,29 +29,23 @@ export function UserMenu() {
   const name = user.display_name || user.email;
 
   return (
-    <Menu position="bottom-end" width={240} withinPortal>
+    <Menu position="bottom-end" width={260} withinPortal>
       <Menu.Target>
         <UnstyledButton className={classes.userButton} data-testid="user-menu">
           <span className={classes.avatar} aria-hidden="true">
             {initials(name)}
           </span>
-          <VisuallyHidden>Account menu for </VisuallyHidden>
-          <span className={classes.userName}>{name}</span>
-          <IconChevronDown size={14} aria-hidden="true" className="mantine-visible-from-sm" />
+          <VisuallyHidden>Account menu for {name}</VisuallyHidden>
         </UnstyledButton>
       </Menu.Target>
       <Menu.Dropdown>
         <Menu.Label>Signed in as {user.email}</Menu.Label>
-        <Menu.Item
-          component={Link}
-          href="/settings"
-          leftSection={<IconSettings size={16} aria-hidden="true" />}
-        >
+        <Menu.Item component={Link} href="/settings" leftSection={<Icon icon={IconSettings} />}>
           Settings
         </Menu.Item>
         <Menu.Divider />
         <Menu.Item
-          leftSection={<IconLogout size={16} aria-hidden="true" />}
+          leftSection={<Icon icon={IconLogout} />}
           disabled={signOut.isPending}
           closeMenuOnClick={false}
           onClick={() =>

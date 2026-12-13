@@ -45,7 +45,7 @@ async function registerNewUser(page: Page, user: { name: string; email: string }
   await page.getByRole("textbox", { name: "Password", exact: true }).fill(USER.password);
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/\/board$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Board" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Applications" })).toBeVisible();
 }
 
 async function signInAs(page: Page, email: string) {
@@ -130,7 +130,7 @@ test.describe("first run, board, memory, settings and help (offline)", () => {
       // ---- A new user is guided from the board to the first-run steps -------------------
       await registerNewUser(page, USER);
       // The offline demo's key check always passes: no AI key banner.
-      await expect(page.getByRole("heading", { level: 1, name: "Board" })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1, name: "Applications" })).toBeVisible();
       await expect(page.getByTestId("ai-key-banner")).toHaveCount(0);
       // The chat works before setup but says it doesn't know the user yet.
       await page.goto("/chat");
@@ -207,7 +207,7 @@ test.describe("first run, board, memory, settings and help (offline)", () => {
 
       // ---- The board: the card is in Saved; setup is complete ----------------------------
       await page.goto("/board");
-      await expect(page.getByRole("heading", { level: 1, name: "Board" })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1, name: "Applications" })).toBeVisible();
       await expect(page.getByTestId("setup-callout")).toHaveCount(0);
       await expect(card(page.getByTestId("column-saved"), JOB.title)).toBeVisible();
       await expect(page.getByTestId("board-count")).toHaveText("1 job");
@@ -272,17 +272,13 @@ test.describe("first run, board, memory, settings and help (offline)", () => {
       await expect(reopened).toBeHidden();
       await screenshot(page, "core-board-desktop.png");
 
-      // ---- What I know about you ---------------------------------------------------------
+      // ---- Memory ("What I know about you") ---------------------------------------------
       await page
         .getByRole("navigation", { name: "Main" })
-        .getByRole("link", {
-          name: "What I know about you",
-        })
+        .getByRole("link", { name: "Memory" })
         .click();
       await expect(page).toHaveURL(/\/memory$/);
-      await expect(
-        page.getByRole("heading", { level: 1, name: "What I know about you" }),
-      ).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1, name: "Memory" })).toBeVisible();
       await expect(page.getByTestId("memory-profile")).toContainText(USER.name);
       await expect(page.getByTestId("memory-profile")).toContainText("AI Engineer");
       await expect(page.getByTestId("memory-preferences")).toContainText("Concise");
@@ -373,7 +369,7 @@ test.describe("first run, board, memory, settings and help (offline)", () => {
     }) => {
       const problems = watchPage(page, baseURL!);
       await signInAs(page, USER.email);
-      await expect(page.getByRole("heading", { level: 1, name: "Board" })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1, name: "Applications" })).toBeVisible();
       await expect(page.getByTestId("board-list")).toBeVisible();
       await expect(page.getByTestId("board-columns")).toHaveCount(0);
       const stages = page.getByRole("radiogroup", { name: "Stage" });

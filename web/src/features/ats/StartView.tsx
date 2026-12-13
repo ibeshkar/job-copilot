@@ -161,7 +161,7 @@ export function StartView({ job = null, listing = null }: StartViewProps) {
   return (
     <>
       <PageHeader
-        title="ATS CV review"
+        title="CV Studio"
         description="See what an applicant tracking system reads from your CV, fix what gets lost, and export a version that was read back and measured."
       />
       <div className={classes.stack}>

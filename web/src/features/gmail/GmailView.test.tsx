@@ -76,7 +76,7 @@ describe("<GmailView> — one view per mailbox state", () => {
     server(makeStatus());
     renderWithProviders(<GmailView />);
     await pageState("not_connected");
-    expect(screen.getByRole("heading", { level: 1, name: "Gmail tracking" })).toBeVisible();
+    expect(screen.getByRole("heading", { level: 1, name: "Inbox" })).toBeVisible();
     expect(screen.getByTestId("gmail-not-connected")).toHaveTextContent("Gmail is not connected.");
     expect(
       await screen.findByRole("heading", { level: 2, name: "Before you connect" }),

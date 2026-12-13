@@ -5,7 +5,7 @@ import type { Metadata } from "next";
 
 import { BoardView } from "@/features/board/BoardView";
 
-export const metadata: Metadata = { title: "Board" };
+export const metadata: Metadata = { title: "Applications" };
 
 export default function BoardPage() {
   return <BoardView />;

@@ -35,7 +35,7 @@ import { StatusHeader } from "./StatusHeader";
 import type { GmailSyncResult } from "./types";
 import { useFollowedRun } from "./useFollowedRun";
 
-export const PAGE_TITLE = "Gmail tracking";
+export const PAGE_TITLE = "Inbox";
 export const PAGE_DESCRIPTION =
   "Keep the board up to date from application emails. Read-only access, and only for the period you choose.";
 

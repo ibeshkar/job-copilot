@@ -69,7 +69,7 @@ async function expectNoScore(page: Page): Promise<void> {
 
 async function openStart(page: Page): Promise<void> {
   await page.goto("/cv");
-  await expect(page.getByRole("heading", { level: 1, name: "ATS CV review" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "CV Studio" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Start with your CV" })).toBeVisible();
 }
 
@@ -79,7 +79,7 @@ async function upload(page: Page, name: string): Promise<number> {
   await page.waitForURL(/\/cv\/\d+/, { timeout: 30_000 });
   const id = Number(/\/cv\/(\d+)/.exec(page.url())?.[1]);
   expect(id).toBeGreaterThan(0);
-  await expect(page.getByRole("heading", { level: 1, name: "ATS CV review" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "CV Studio" })).toBeVisible();
   return id;
 }
 

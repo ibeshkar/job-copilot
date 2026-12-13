@@ -424,8 +424,7 @@ export function ClaimReview({
                 ))}
               </ul>
               <p>
-                You can review or remove them under{" "}
-                <Link href="/memory">What I know about you</Link>.
+                You can review or remove them under <Link href="/memory">Memory</Link>.
               </p>
             </Notice>
           ) : null}

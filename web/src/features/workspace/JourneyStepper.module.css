@@ -78,8 +78,8 @@
 
 .step[data-state="current"] .marker {
   border-color: var(--jc-color-accent);
-  background: var(--jc-color-accent);
-  color: var(--jc-color-on-accent);
+  background: var(--jc-color-primary);
+  color: var(--jc-color-on-primary);
 }
 
 /* The open section is marked by an underline as well as weight, not by colour alone. */

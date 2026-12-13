@@ -254,10 +254,7 @@ describe("ClaimReview — after the review", () => {
 
     const facts = screen.getByTestId("new-facts");
     expect(facts).toHaveTextContent("Mentored two engineers.");
-    expect(within(facts).getByRole("link", { name: "What I know about you" })).toHaveAttribute(
-      "href",
-      "/memory",
-    );
+    expect(within(facts).getByRole("link", { name: "Memory" })).toHaveAttribute("href", "/memory");
     // The choices kept in this browser are gone once the decisions were sent.
     expect(window.localStorage.getItem(claimsDraftKey(TEST_USER.id, JOB_ID, reviewed))).toBeNull();
   });

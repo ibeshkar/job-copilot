@@ -154,6 +154,9 @@ describe("ReviewScreen", () => {
       // The API's disclaimer is the one place that names a score — to say there is none.
       const copy = container.cloneNode(true) as HTMLElement;
       copy.querySelector('[data-testid="ats-disclaimer"]')?.remove();
+      // Only what is shown: the theme's <style> tag (CSS variables such as
+      // --jc-stage-interview-bg) is not copy.
+      copy.querySelectorAll("style").forEach((style) => style.remove());
       const text = copy.textContent ?? "";
       expect(text).not.toMatch(/\bscor(e|es|ed|ing)\b/i);
       expect(text).not.toMatch(/\brating\b|\bgrade\b|\bout of (10|100)\b/i);
@@ -198,7 +201,7 @@ describe("ReviewView", () => {
       "GET /api/v1/ats/documents/{document_id}/revisions": () => [makeRevisionSummary()],
     });
     renderAts(<ReviewView documentId="1" />);
-    expect(await screen.findByRole("heading", { level: 1, name: "ATS CV review" })).toBeVisible();
+    expect(await screen.findByRole("heading", { level: 1, name: "CV Studio" })).toBeVisible();
     expect(await screen.findByText("two_column_header_table.pdf")).toBeInTheDocument();
     expect(calls[0]).toMatchObject({ pathParams: { document_id: 1 } });
 

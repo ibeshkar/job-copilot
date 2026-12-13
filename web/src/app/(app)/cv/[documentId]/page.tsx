@@ -7,7 +7,7 @@ import { Suspense } from "react";
 
 import { ReviewView } from "@/features/ats/ReviewView";
 
-export const metadata: Metadata = { title: "ATS CV review" };
+export const metadata: Metadata = { title: "CV Studio" };
 
 type Params = Promise<{ documentId: string }>;
 

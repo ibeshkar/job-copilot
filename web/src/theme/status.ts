@@ -4,7 +4,7 @@
 
 import type { RunStatus } from "@/lib/api/types";
 
-import type { ToneName } from "./tokens";
+import type { StageTokenName, ToneName } from "./tokens";
 
 export interface StatusStyle {
   label: string;
@@ -108,6 +108,18 @@ export function workflowStateForStage(stage: JobWorkflowStage): WorkflowState | 
       return null;
   }
 }
+
+/**
+ * The stage colours (dot and chip, see tokens.ts → `stages`) of each board stage. Rejected is
+ * shown as the neutral "closed" stage.
+ */
+export const boardStageTokens: Record<BoardStage, StageTokenName> = {
+  saved: "saved",
+  applied: "applied",
+  interview: "interview",
+  offer: "offer",
+  rejected: "closed",
+};
 
 export function isBoardStage(value: string): value is BoardStage {
   return (BOARD_STAGES as readonly string[]).includes(value);

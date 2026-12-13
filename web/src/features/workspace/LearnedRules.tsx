@@ -119,7 +119,7 @@ export function LearnedRules({ jobId, rules }: { jobId: number; rules: readonly 
           {status}
         </p>
         <p>
-          All your writing rules are under <Link href="/memory">What I know about you</Link>.
+          All your writing rules are under <Link href="/memory">Memory</Link>.
         </p>
       </Notice>
       <ErrorAlert error={undo.error} title="The rule was not undone" />

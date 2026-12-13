@@ -92,14 +92,14 @@ export async function ensureSignedIn(
     });
     if (attempt.ok()) {
       await page.goto("/board");
-      await expect(page.getByRole("heading", { level: 1, name: "Board" })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1, name: "Applications" })).toBeVisible();
       return "registered";
     }
   }
   await page.goto("/login");
   await signIn(page, account);
   await expect(page).toHaveURL(/\/board$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Board" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Applications" })).toBeVisible();
   return "signed-in";
 }
 

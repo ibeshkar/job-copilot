@@ -1,13 +1,13 @@
 // What: the one badge for a status — a board stage, a workflow state, or where data came from.
 // Why: "Applied", "Needs your review" or "Fixture data" must look and read the same on every
-//      page. Each badge carries a text label and an icon, never colour alone.
+//      page. Each badge carries a text label and an icon, never colour alone. Board stages are
+//      drawn by <StageChip> with the stage colours (tokens.ts → stages).
 
 import { Badge, type BadgeProps } from "@mantine/core";
 import {
   IconAlertTriangle,
   IconBroadcast,
   IconCheck,
-  IconCircleFilled,
   IconEye,
   IconFlask,
   IconPlayerPause,
@@ -26,6 +26,8 @@ import {
   type WorkflowState,
 } from "@/theme/status";
 
+import { Icon } from "./Icon";
+import { StageChip } from "./Stage";
 import classes from "./StatusBadge.module.css";
 
 export type StatusBadgeProps = (
@@ -38,29 +40,24 @@ export type StatusBadgeProps = (
   label?: string;
 };
 
-const ICON_SIZE = 12;
-
 const workflowIcons: Record<WorkflowState, ReactNode> = {
-  needs_review: <IconEye size={ICON_SIZE} aria-hidden="true" />,
-  running: <IconRefresh size={ICON_SIZE} aria-hidden="true" />,
-  failed: <IconAlertTriangle size={ICON_SIZE} aria-hidden="true" />,
-  interrupted: <IconPlayerPause size={ICON_SIZE} aria-hidden="true" />,
-  done: <IconCheck size={ICON_SIZE} aria-hidden="true" />,
+  needs_review: <Icon icon={IconEye} size={16} />,
+  running: <Icon icon={IconRefresh} size={16} />,
+  failed: <Icon icon={IconAlertTriangle} size={16} />,
+  interrupted: <Icon icon={IconPlayerPause} size={16} />,
+  done: <Icon icon={IconCheck} size={16} />,
 };
 
 const originIcons: Record<DataOrigin, ReactNode> = {
-  fixture: <IconFlask size={ICON_SIZE} aria-hidden="true" />,
-  live: <IconBroadcast size={ICON_SIZE} aria-hidden="true" />,
-  upload: <IconUpload size={ICON_SIZE} aria-hidden="true" />,
+  fixture: <Icon icon={IconFlask} size={16} />,
+  live: <Icon icon={IconBroadcast} size={16} />,
+  upload: <Icon icon={IconUpload} size={16} />,
 };
 
-function styleAndIcon(props: StatusBadgeProps): { style: StatusStyle; icon: ReactNode } {
+type NonStageProps = Exclude<StatusBadgeProps, { kind: "stage" }>;
+
+function styleAndIcon(props: NonStageProps): { style: StatusStyle; icon: ReactNode } {
   switch (props.kind) {
-    case "stage":
-      return {
-        style: boardStageStyles[props.value],
-        icon: <IconCircleFilled size={8} aria-hidden="true" />,
-      };
     case "workflow":
       return { style: workflowStateStyles[props.value], icon: workflowIcons[props.value] };
     case "origin":
@@ -69,11 +66,20 @@ function styleAndIcon(props: StatusBadgeProps): { style: StatusStyle; icon: Reac
 }
 
 export function StatusBadge(props: StatusBadgeProps) {
+  if (props.kind === "stage") {
+    return (
+      <StageChip
+        stage={props.value}
+        label={props.label ?? boardStageStyles[props.value].label}
+        size={props.size === "xs" || props.size === "sm" ? "sm" : "md"}
+      />
+    );
+  }
   const { style, icon } = styleAndIcon(props);
   return (
     <Badge
       className={classes.badge}
-      size={props.size ?? "md"}
+      size={props.size ?? "lg"}
       leftSection={icon}
       title={style.description}
       data-kind={props.kind}

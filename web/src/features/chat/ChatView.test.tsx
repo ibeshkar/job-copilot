@@ -77,7 +77,7 @@ describe("ChatView", () => {
     serve();
     renderSignedIn(<ChatView />);
 
-    expect(screen.getByRole("heading", { level: 1, name: "Copilot chat" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Copilot Chat" })).toBeInTheDocument();
     const list = await screen.findByRole("navigation", { name: "Chats" });
     await within(list).findByRole("link", { name: /Summarise my applications/ });
     const links = within(list).getAllByRole("link");

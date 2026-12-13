@@ -7,6 +7,15 @@ dashboard template.
 
 All values live in `src/theme/` (`tokens.ts` is the only file with colour values).
 
+> **Redesign in progress (Dec 2026).** Phase P1 replaced the look described in parts of this
+> file: cool slate neutrals and a blue primary (`#0032FA`) with a derived navy dark scheme,
+> Inter for headings and text (40 px page titles, no serif), 48 px controls, a 264 px grouped
+> sidebar with icons and a 60 px header, and a 3 px focus ring with 3 px offset. Where a
+> section below names Source Serif, Public Sans, "pine" or "stone", `src/theme/` and
+> `docs/design/REDESIGN_PLAN.md` are authoritative. Phase P8 rewrites this file. The reading
+> rules (70-character measure, 16/24 body text, one primary action per view, never colour
+> alone) still hold.
+
 ## Type
 
 - **Headings: Source Serif 4. Body and controls: Public Sans.** A serif for titles gives pages

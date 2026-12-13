@@ -11,6 +11,7 @@
 import { IconKey } from "@tabler/icons-react";
 import Link from "next/link";
 
+import { Icon } from "@/components/Icon";
 import { useAiKeyStatus } from "@/hooks/useAiKeyStatus";
 import { useAuthStatus } from "@/hooks/useSession";
 
@@ -26,7 +27,7 @@ export function AiKeyBanner() {
   if (key.data === undefined || key.data.ok) return null;
   return (
     <div className={classes.keyBanner} role="status" data-testid="ai-key-banner">
-      <IconKey size={18} aria-hidden="true" className={classes.keyBannerIcon} />
+      <Icon icon={IconKey} className={classes.keyBannerIcon} />
       <div className={classes.keyBannerBody}>
         <p className={classes.keyBannerTitle}>{AI_KEY_BANNER_TITLE}</p>
         <p>

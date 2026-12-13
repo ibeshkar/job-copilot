@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { contrast, surfaces, toneNames, tones, type SchemeName } from "./tokens";
+import {
+  brand,
+  contrast,
+  stageTokenNames,
+  stages,
+  surfaces,
+  toneNames,
+  tones,
+  type SchemeName,
+} from "./tokens";
 
 const schemes: SchemeName[] = ["light", "dark"];
 const AA_TEXT = 4.5;
@@ -13,21 +22,62 @@ describe("contrast()", () => {
   });
 });
 
+describe("palette", () => {
+  it("keeps the mockup's primary blue as the brand's middle shade", () => {
+    expect(brand[6]).toBe("#0032FA");
+    expect(surfaces.light.primary).toBe("#0032FA");
+  });
+
+  it("names the same tokens in both schemes", () => {
+    expect(Object.keys(surfaces.dark).sort()).toEqual(Object.keys(surfaces.light).sort());
+    expect(Object.keys(stages.dark).sort()).toEqual(Object.keys(stages.light).sort());
+    expect(Object.keys(tones.dark).sort()).toEqual(Object.keys(tones.light).sort());
+  });
+});
+
 describe.each(schemes)("%s scheme", (scheme) => {
   const s = surfaces[scheme];
 
+  // Every surface that plain text can sit on.
+  const textSurfaces: [string, string][] = [
+    ["surface", s.surface],
+    ["page", s.page],
+    ["lane", s.lane],
+    ["sunken", s.sunken],
+    ["selected", s.selected],
+    ["active", s.active],
+    ["info", s.info],
+  ];
+
+  const textColours: [string, string][] = [
+    ["heading", s.heading],
+    ["text", s.text],
+    ["secondary text", s.textSecondary],
+    ["muted text", s.textMuted],
+    ["accent", s.accent],
+    ["link", s.link],
+  ];
+
+  const textPairs: [string, string, string][] = textColours.flatMap(([fgName, fg]) =>
+    textSurfaces.map(
+      ([bgName, bg]) => [`${fgName} on ${bgName}`, fg, bg] as [string, string, string],
+    ),
+  );
+
   it.each([
-    ["text on surface", s.text, s.surface],
-    ["text on page", s.text, s.page],
-    ["text on sunken", s.text, s.sunken],
-    ["muted text on surface", s.textMuted, s.surface],
-    ["muted text on page", s.textMuted, s.page],
-    ["muted text on sunken", s.textMuted, s.sunken],
-    ["accent (links) on surface", s.accent, s.surface],
-    ["accent (links) on page", s.accent, s.page],
-    ["text on accent (primary button)", s.onAccent, s.accent],
+    ...textPairs,
+    ["text on primary (primary button)", s.onPrimary, s.primary],
+    ["text on primary hover", s.onPrimary, s.primaryHover],
+    ["text on primary pressed", s.onPrimary, s.primaryPressed],
     ["danger text on surface", s.danger, s.surface],
     ["danger text on page", s.danger, s.page],
+    ["danger text on its callout", s.danger, s.dangerBg],
+    ["text on danger callout", s.text, s.dangerBg],
+    ["text on extracted", s.text, s.extracted],
+    ["muted text on extracted", s.textMuted, s.extracted],
+    ["text on suggestion", s.text, s.suggestion],
+    ["muted text on suggestion", s.textMuted, s.suggestion],
+    ["text on highlight", s.text, s.highlight],
   ])("%s meets AA for text", (_name, fg, bg) => {
     expect(contrast(fg, bg)).toBeGreaterThanOrEqual(AA_TEXT);
   });
@@ -35,14 +85,25 @@ describe.each(schemes)("%s scheme", (scheme) => {
   it.each([
     ["control border on surface", s.borderStrong, s.surface],
     ["control border on page", s.borderStrong, s.page],
+    ["control border on lane", s.borderStrong, s.lane],
     ["focus ring on surface", s.focus, s.surface],
     ["focus ring on page", s.focus, s.page],
+    ["focus ring on lane", s.focus, s.lane],
+    ["focus ring on selected", s.focus, s.selected],
+    ["focus ring on active", s.focus, s.active],
+    ["primary fill on surface", s.primary, s.surface],
+    ["primary fill on page", s.primary, s.page],
   ])("%s meets 3:1 for UI parts", (_name, fg, bg) => {
     expect(contrast(fg, bg)).toBeGreaterThanOrEqual(AA_UI);
   });
 
   it.each(toneNames)("badge tone %s meets AA for text", (tone) => {
     const pair = tones[scheme][tone];
+    expect(contrast(pair.fg, pair.bg)).toBeGreaterThanOrEqual(AA_TEXT);
+  });
+
+  it.each(stageTokenNames)("stage chip %s meets AA for text", (stage) => {
+    const pair = stages[scheme][stage];
     expect(contrast(pair.fg, pair.bg)).toBeGreaterThanOrEqual(AA_TEXT);
   });
 });

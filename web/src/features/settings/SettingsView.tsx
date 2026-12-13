@@ -309,7 +309,7 @@ function ToolsSection({ tools }: { tools: Tool[] }) {
           Reset to defaults
         </Button>
         <LinkButton href="/chat" variant="subtle" size="compact-sm">
-          Copilot chat
+          Copilot Chat
         </LinkButton>
       </div>
     </Section>

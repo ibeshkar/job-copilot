@@ -1,13 +1,16 @@
+/* The app shell: sidebar, header, main area. Sizes: sidebar 264 px (220 px below 1200 px),
+   header 60 px, page padding 32 px (20 px below 1200 px, 16 px below 960 px). */
+
 .skipLink {
   position: fixed;
   top: 8px;
   left: 8px;
   z-index: 1000;
-  padding: 8px 14px;
-  border-radius: var(--mantine-radius-sm);
-  background: var(--jc-color-accent);
-  color: var(--jc-color-on-accent);
-  font-size: var(--mantine-font-size-sm);
+  padding: 10px 16px;
+  border-radius: var(--mantine-radius-md);
+  background: var(--jc-color-primary);
+  color: var(--jc-color-on-primary);
+  font-size: var(--mantine-font-size-md);
   font-weight: 600;
   text-decoration: none;
   transform: translateY(-200%);
@@ -17,77 +20,292 @@
   transform: translateY(0);
 }
 
-.header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--mantine-spacing-xs);
-  height: 100%;
-  padding-inline: var(--mantine-spacing-sm);
-  border-bottom: 1px solid var(--jc-color-border);
+/* ---- Sidebar --------------------------------------------------------------------------- */
+
+.navbar {
+  border-inline-end: 1px solid var(--jc-color-border);
   background: var(--jc-color-surface);
 }
 
-.headerStart,
-.headerEnd {
+.sidebar {
   display: flex;
-  align-items: center;
-  gap: var(--mantine-spacing-xs);
-  min-width: 0;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  padding: 20px 14px 16px;
+}
+
+.sidebarBrand {
+  padding: 0 10px 28px;
 }
 
 .brand {
-  padding: 4px 6px;
-  border-radius: var(--mantine-radius-sm);
-  color: var(--jc-color-text);
-  font-family: var(--mantine-font-family-headings);
-  font-size: var(--mantine-font-size-lg);
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 2px;
+  border-radius: var(--mantine-radius-md);
+  color: var(--jc-color-heading);
   text-decoration: none;
   white-space: nowrap;
 }
 
 .brandMark {
-  color: var(--jc-color-accent);
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--mantine-radius-md);
+  background: var(--jc-color-primary);
+  color: var(--jc-color-on-primary);
 }
 
-.navbar {
-  padding: var(--mantine-spacing-sm);
-  border-inline-end: 1px solid var(--jc-color-border);
-  background: var(--jc-color-page);
+.brandMark svg {
+  transform: translate(-1px, 1px);
 }
 
-.navList {
+.brandName {
+  font-size: 24px;
+  font-weight: 750;
+  line-height: 1.25;
+  letter-spacing: -0.03em;
+}
+
+.nav {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-lg);
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.navMain {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--mantine-spacing-lg);
+}
+
+.navGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .navLink {
-  display: block;
-  padding: 7px 10px;
-  border-inline-start: 3px solid transparent;
-  border-radius: var(--mantine-radius-sm);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 48px;
+  padding: 0 14px;
+  border-radius: var(--mantine-radius-md);
   color: var(--jc-color-text);
-  font-size: var(--mantine-font-size-sm);
-  line-height: 1.35;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.4;
   text-decoration: none;
+  transition:
+    background-color var(--jc-duration) var(--jc-ease),
+    color var(--jc-duration) var(--jc-ease);
 }
 
-.navLink:hover {
-  background: var(--jc-color-sunken);
+.navIcon {
+  color: var(--jc-color-text-secondary);
+}
+
+.navLabel {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (hover: hover) {
+  .navLink:hover {
+    background: var(--jc-color-lane);
+  }
 }
 
 .navLink[aria-current="page"] {
-  border-inline-start-color: var(--jc-color-accent);
-  background: var(--jc-color-surface);
-  box-shadow: inset 0 0 0 1px var(--jc-color-border);
-  font-weight: 700;
+  background: var(--jc-color-active);
+  color: var(--jc-color-accent);
+  font-weight: 650;
 }
+
+.navLink[aria-current="page"] .navIcon {
+  color: var(--jc-color-accent);
+}
+
+.navCount {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  padding-inline: 8px;
+  border-radius: 999px;
+  background: var(--jc-color-active);
+  color: var(--jc-color-accent);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.navLink[aria-current="page"] .navCount {
+  background: var(--jc-color-surface);
+}
+
+.account {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: var(--mantine-spacing-md);
+  padding: var(--mantine-spacing-md) 10px 0;
+  border-top: 1px solid var(--jc-color-divider);
+  color: var(--jc-color-text);
+  font-size: var(--mantine-font-size-md);
+  font-weight: 500;
+}
+
+.accountName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.avatar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--jc-color-active);
+  color: var(--jc-color-accent);
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+}
+
+/* ---- Header ---------------------------------------------------------------------------- */
+
+.headerBar {
+  border-bottom: 1px solid var(--jc-color-border);
+  background: var(--jc-color-surface);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-sm);
+  height: 100%;
+  padding-inline: var(--jc-page-padding);
+}
+
+.headerStart,
+.headerEnd {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  min-width: 0;
+}
+
+.headerStart {
+  flex: 1;
+}
+
+.headerEnd {
+  flex: none;
+}
+
+.headerBrand {
+  display: none;
+}
+
+.headerBrand .brandMark {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--mantine-radius-sm);
+}
+
+.headerBrand .brandName {
+  font-size: 20px;
+}
+
+.headerIcon {
+  color: var(--jc-color-text-secondary);
+}
+
+@media (hover: hover) {
+  .headerIcon:hover {
+    background: var(--jc-color-lane);
+    color: var(--jc-color-heading);
+  }
+}
+
+.userButton {
+  display: inline-flex;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.breadcrumbs {
+  min-width: 0;
+}
+
+.crumbList {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--mantine-font-size-md);
+  line-height: 1.5;
+}
+
+.crumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.crumbLink {
+  color: var(--jc-color-text-secondary);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.crumbLink:hover {
+  color: var(--jc-color-heading);
+  text-decoration: underline;
+}
+
+.crumbSeparator {
+  color: var(--jc-color-text-muted);
+}
+
+.crumbCurrent {
+  overflow: hidden;
+  color: var(--jc-color-heading);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- Main area ------------------------------------------------------------------------- */
 
 .main {
   min-height: 100dvh;
@@ -96,55 +314,52 @@
 
 .content {
   width: 100%;
-  max-width: 72rem;
+  max-width: 100rem;
   margin-inline: auto;
+  padding: var(--jc-page-padding);
 }
 
-.userButton {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  max-width: 14rem;
-  padding: 3px 8px 3px 3px;
-  border: 1px solid var(--jc-color-border-strong);
-  border-radius: 999px;
-  background: var(--jc-color-surface);
-  color: var(--jc-color-text);
-  font-size: var(--mantine-font-size-sm);
-  cursor: pointer;
+.drawerHeader {
+  border-bottom: 1px solid var(--jc-color-divider);
 }
 
-.userButton:hover {
-  background: var(--jc-color-sunken);
+.drawerBody {
+  height: calc(100% - 60px);
+  padding: 0;
 }
 
-.avatar {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: var(--jc-color-accent);
-  color: var(--jc-color-on-accent);
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.userName {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-@media (max-width: $mantine-breakpoint-sm) {
-  .userName {
-    display: none;
+/* Narrower sidebar and page padding below 1200 px. */
+@media (width < $jc-breakpoint-wide) {
+  .header,
+  .content {
+    --jc-page-padding: 20px;
   }
 
-  .userButton {
-    padding: 3px;
+  .navLink {
+    gap: 12px;
+    padding-inline: 12px;
+    font-size: var(--mantine-font-size-md);
+  }
+
+  .brandName {
+    font-size: 21px;
+  }
+}
+
+/* Below 960 px: no sidebar; the burger and the logo move into the header. */
+@media (width < $jc-breakpoint-drawer) {
+  .header,
+  .content {
+    --jc-page-padding: 16px;
+  }
+
+  .headerBrand {
+    display: inline-flex;
+  }
+
+  /* The breadcrumb makes way for the logo below 960 px; the page title says where you are. */
+  .headerStart .breadcrumbs {
+    display: none;
   }
 }
 
@@ -165,10 +380,10 @@
   grid-template-columns: 1.25rem minmax(0, 1fr);
   gap: var(--mantine-spacing-sm);
   align-items: start;
-  margin-bottom: var(--mantine-spacing-md);
-  padding: var(--mantine-spacing-xs) var(--mantine-spacing-md);
-  border-inline-start: 3px solid var(--jc-tone-amber-fg);
-  border-radius: 0 var(--mantine-radius-sm) var(--mantine-radius-sm) 0;
+  margin-bottom: var(--mantine-spacing-lg);
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  border-inline-start: 4px solid var(--jc-tone-amber-fg);
+  border-radius: var(--mantine-radius-md);
   background: var(--jc-tone-amber-bg);
   color: var(--jc-tone-amber-fg);
   font-size: var(--mantine-font-size-sm);
@@ -196,4 +411,11 @@
   color: inherit;
   font-weight: 600;
   text-decoration: underline;
+}
+
+/* Phones: the logo mark only, so the header's badge and controls fit. */
+@media (width < $mantine-breakpoint-xs) {
+  .headerBrand .brandName {
+    display: none;
+  }
 }
