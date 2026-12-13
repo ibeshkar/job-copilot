@@ -20,9 +20,16 @@ describe("buildCsp", () => {
     expect(production).toContain("base-uri 'self'");
   });
 
-  it("names no other origin", () => {
-    expect(production).not.toMatch(/https?:\/\//);
+  it("names no other origin but Logo.dev, for images only", () => {
+    // Company logos are the one exception (P3): images from https://img.logo.dev.
+    expect(production).toContain("img-src 'self' data: blob: https://img.logo.dev;");
+    const others = production.replace(" https://img.logo.dev;", ";");
+    expect(others).not.toMatch(/https?:\/\//);
     expect(production).toContain("connect-src 'self';");
+    for (const name of ["script-src", "connect-src", "default-src", "frame-src", "style-src"]) {
+      const directive = production.split("; ").find((d) => d.startsWith(name)) ?? "";
+      expect(directive, name).not.toContain("logo.dev");
+    }
   });
 
   it("adds eval and websockets only in development", () => {

@@ -10,7 +10,7 @@
 import { Button, NativeSelect, Radio, Skeleton, TextInput, Title } from "@mantine/core";
 import { useState } from "react";
 
-import { ErrorAlert, StatusBadge, UntrustedText } from "@/components";
+import { CompanyLogo, ErrorAlert, StatusBadge, UntrustedText } from "@/components";
 
 import { cardName, plainText, stageLabel } from "./format";
 import classes from "./gmail.module.css";
@@ -102,13 +102,16 @@ function ReviewItem({ item, cards, onResolved }: ReviewItemProps) {
       data-message-id={message.message_id}
     >
       <div className={classes.itemHead}>
-        <Title order={3} size="h5" className={classes.itemTitle}>
-          <UntrustedText
-            as="span"
-            text={[message.kind_label, message.employer].filter(Boolean).join(" · ")}
-            preserveLineBreaks={false}
-          />
-        </Title>
+        <div className={classes.itemLead}>
+          <CompanyLogo name={message.employer} domain={message.company_domain} />
+          <Title order={3} size="h5" className={classes.itemTitle}>
+            <UntrustedText
+              as="span"
+              text={[message.kind_label, message.employer].filter(Boolean).join(" · ")}
+              preserveLineBreaks={false}
+            />
+          </Title>
+        </div>
         <StatusBadge kind="origin" value={message.data_origin} size="sm" />
       </div>
       <MessageSummary message={message} />

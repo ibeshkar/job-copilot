@@ -18,7 +18,7 @@ import { IconAlertTriangle, IconArrowRight } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
 import { useId, type ReactNode, type Ref } from "react";
 
-import { ErrorAlert, StatusBadge, UntrustedText } from "@/components";
+import { CompanyLogo, ErrorAlert, StatusBadge, UntrustedText } from "@/components";
 import type { ApiError } from "@/lib/api";
 
 import {
@@ -115,6 +115,12 @@ function JobLine({ jobId, job, missing }: { jobId: number; job?: JobDetail; miss
         {job.company ? (
           <>
             {" at "}
+            <CompanyLogo
+              name={job.company_known ? job.company : null}
+              domain={job.company_domain}
+              size={24}
+              inline
+            />
             <UntrustedText text={job.company} as="span" preserveLineBreaks={false} />
           </>
         ) : null}{" "}

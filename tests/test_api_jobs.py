@@ -381,3 +381,75 @@ def test_create_in_a_later_stage_needs_a_valid_applied_date(api) -> None:  # noq
     unknown = client.post(f"{API}/jobs", json={"text": POSTING, "stage": "archived"})
     assert unknown.status_code == 422
     assert client.get(f"{API}/jobs").json() == []  # nothing was created
+
+
+# ---------------------------------------------------------------- redesign P3: company domain
+
+
+def test_cards_carry_the_employer_domain_from_the_link(api) -> None:  # noqa: F811
+    client = api.client
+    known = client.post(
+        f"{API}/jobs", json={"text": POSTING, "url": "https://careers.lumen-health.de/jobs/42"}
+    ).json()
+    workday = client.post(
+        f"{API}/jobs", json={"text": POSTING, "url": "https://lumen.wd3.myworkdayjobs.com/x/42"}
+    ).json()
+    pasted = client.post(f"{API}/jobs", json={"text": POSTING}).json()
+
+    assert (known["company_domain"], known["company_domain_source"]) == (
+        "lumen-health.de",
+        "posting",
+    )
+    assert (workday["company_domain"], workday["company_domain_source"]) == (None, None)
+    assert (pasted["company_domain"], pasted["company_domain_source"]) == (None, None)
+    assert _card(client, known["id"])["company_domain"] == "lumen-health.de"
+    assert api.llm.calls == []  # no model call finds a domain
+
+
+def test_the_user_corrects_the_domain_and_it_is_kept(api) -> None:  # noqa: F811
+    client = api.client
+    job_id = client.post(
+        f"{API}/jobs", json={"text": POSTING, "url": "https://jobs.lumen.de/42"}
+    ).json()["id"]
+
+    fixed = client.patch(f"{API}/jobs/{job_id}", json={"company_domain": " Lumen-Health.com "})
+    assert fixed.status_code == 200
+    job = fixed.json()["job"]
+    assert (job["company_domain"], job["company_domain_source"]) == ("lumen-health.com", "user")
+    # A later change of link (the analysis stores the posting's link) finds the domain
+    # again, which keeps the user's.
+    from app.db import repo
+    from app.identity import UserContext
+
+    user_id = client.get(f"{API}/auth/me").json()["id"]
+    with use_user(UserContext(id=user_id, namespace="api-user")), repo.session_scope() as session:
+        repo.update_job(session, job_id, url="https://careers.other.de/2")
+    assert client.get(f"{API}/jobs/{job_id}").json()["company_domain"] == "lumen-health.com"
+
+    cleared = client.patch(f"{API}/jobs/{job_id}", json={"company_domain": ""}).json()["job"]
+    assert (cleared["company_domain"], cleared["company_domain_source"]) == (None, "user")
+
+    automatic = client.patch(f"{API}/jobs/{job_id}", json={"company_domain": None}).json()["job"]
+    assert (automatic["company_domain"], automatic["company_domain_source"]) == (
+        "other.de",
+        "posting",
+    )
+
+    for bad in ("https://lumen.com", "careers.lumen.com", "lumen", "lumen.com/jobs"):
+        refused = client.patch(f"{API}/jobs/{job_id}", json={"company_domain": bad})
+        assert refused.status_code == 422, bad
+        assert "company_domain" in refused.json()["error"]["fields"], bad
+    assert client.get(f"{API}/jobs/{job_id}").json()["company_domain"] == "other.de"
+
+
+def test_another_user_cannot_set_or_see_a_domain(api) -> None:  # noqa: F811
+    client = api.client
+    job_id = client.post(
+        f"{API}/jobs", json={"text": POSTING, "url": "https://careers.lumen-health.de/1"}
+    ).json()["id"]
+    bob = api.second_user()
+
+    attempt = bob.patch(f"{API}/jobs/{job_id}", json={"company_domain": "evil.com"})
+    assert attempt.status_code == 404
+    assert bob.get(f"{API}/jobs/board").json()["total"] == 0
+    assert client.get(f"{API}/jobs/{job_id}").json()["company_domain"] == "lumen-health.de"

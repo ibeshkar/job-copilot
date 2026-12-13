@@ -21,6 +21,7 @@ from sqlalchemy import func, or_, update
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, col, select
 
+from app.companies.service import refresh_listing_domain
 from app.config import get_settings
 from app.db import repo
 from app.db.models import Job, JobStatus, utc_now
@@ -433,6 +434,7 @@ def upsert_listing(
             last_seen_at=now,
             fetched_at=fetched_at,
         )
+        refresh_listing_domain(row)
         session.add(row)
         session.flush()
         row.group_id = _find_group(session, row) or row.id
@@ -461,6 +463,7 @@ def upsert_listing(
     row.last_seen_at = max(_aware(row.last_seen_at), _aware(now))
     row.fetched_at = fetched_at or row.fetched_at
     row.seen_count += 1
+    refresh_listing_domain(row)
     session.add(row)
     return row, False
 
@@ -542,6 +545,7 @@ def _listing_fields(session: Session, row: JobListing, members: list[JobListing]
         "attribution": _attribution(row.provider),
         "title": row.title,
         "company": row.company,
+        "company_domain": row.company_domain,
         "location": row.location,
         "remote": row.remote,
         "seniority": row.seniority,

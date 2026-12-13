@@ -8,8 +8,9 @@
 
 import json
 
-from sqlmodel import Session, select
+from sqlmodel import Session, col, select
 
+from app.companies.domain import employer_domain_from_sender
 from app.db import repo
 from app.db.models import ApplicationEvent, Job
 from app.gmail import clock, sync
@@ -87,7 +88,27 @@ def _moves(session: Session, rows: list[GmailEvidence]) -> dict[int, GmailMoveOu
     }
 
 
-def _evidence_out(row: GmailEvidence, origins: dict[int, str], moves: dict[int, GmailMoveOut]):
+def _job_domains(session: Session, rows: list[GmailEvidence]) -> dict[int, str | None]:
+    """The logo domain of each card the messages are linked to (the current user's only)."""
+    ids = {row.job_id for row in rows if row.job_id is not None}
+    if not ids:
+        return {}
+    jobs = session.exec(
+        select(Job).where(col(Job.id).in_(ids), Job.user_id == current_user_id())
+    ).all()
+    return {job.id: job.company_domain for job in jobs if job.id is not None}
+
+
+def _evidence_out(
+    row: GmailEvidence,
+    origins: dict[int, str],
+    moves: dict[int, GmailMoveOut],
+    domains: dict[int, str | None],
+):
+    if row.job_id is not None and row.job_id in domains:
+        company_domain = domains[row.job_id]
+    else:
+        company_domain = employer_domain_from_sender(row.sender_domain)
     return GmailEvidenceOut(
         id=row.id,
         data_origin=origins.get(row.account_id, ORIGIN_LIVE),
@@ -104,6 +125,7 @@ def _evidence_out(row: GmailEvidence, origins: dict[int, str], moves: dict[int, 
         signals=json.loads(row.signals_json or "[]"),
         req_id=row.req_id,
         employer=row.employer,
+        company_domain=company_domain,
         role=row.role,
         job_id=row.job_id,
         outcome=row.outcome,
@@ -114,8 +136,8 @@ def _evidence_out(row: GmailEvidence, origins: dict[int, str], moves: dict[int, 
 
 
 def _evidence_list(session: Session, rows: list[GmailEvidence]) -> list[GmailEvidenceOut]:
-    origins, moves = _origins(session), _moves(session, rows)
-    return [_evidence_out(row, origins, moves) for row in rows]
+    origins, moves, domains = _origins(session), _moves(session, rows), _job_domains(session, rows)
+    return [_evidence_out(row, origins, moves, domains) for row in rows]
 
 
 def list_evidence(limit: int = 50) -> GmailEvidenceListOut:
@@ -152,6 +174,7 @@ def job_evidence(job_id: int) -> GmailJobEvidenceOut:
             job_id=job.id,
             title=job.title,
             company=job.company,
+            company_domain=job.company_domain,
             status=job.status,
             status_source=job.status_source,
             items=_evidence_list(session, list(rows)),
@@ -173,6 +196,7 @@ def _candidates(session: Session, item: GmailReviewItem) -> list[GmailCandidateO
                 job_id=job.id,
                 title=job.title,
                 company=job.company,
+                company_domain=job.company_domain,
                 status=job.status,
                 score=int(entry.get("score", 0)),
                 reasons=[str(reason) for reason in entry.get("reasons", [])],

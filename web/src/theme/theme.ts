@@ -312,6 +312,7 @@ export const cssVariablesResolver: CSSVariablesResolver = () => {
       "--jc-color-suggestion": s.suggestion,
       "--jc-color-highlight": s.highlight,
       "--jc-color-gmail-mark": s.gmailMark,
+      "--jc-color-logo-tile": s.logoTile,
       "--jc-color-danger": s.danger,
       "--jc-color-danger-bg": s.dangerBg,
       "--jc-shadow-card": shadows[scheme].card,

@@ -271,7 +271,7 @@ export function Foundation() {
         </Group>
       </Section>
 
-      <Section title="CompanyLogo (initials until P3), FilterMenu, SortMenu">
+      <Section title="CompanyLogo (initials when there is no logo), FilterMenu, SortMenu">
         <Group gap="md">
           {["Wellenreiter Mode SE", "Kontor Bank AG", "Tidewater Labs", "Nordlicht", null].map(
             (name) => (
@@ -279,6 +279,7 @@ export function Foundation() {
                 <CompanyLogo name={name} size={24} />
                 <CompanyLogo name={name} />
                 <CompanyLogo name={name} size={40} />
+                <CompanyLogo name={name} size={48} />
                 <Text size="sm">{name ?? "Not known yet"}</Text>
               </Group>
             ),

@@ -190,6 +190,7 @@ class InterviewOverview:
     job_id: int
     title: str
     company: str
+    company_domain: str | None  # the employer's web domain, for its logo
     stage: str  # unavailable | not_started | question | interrupted | finished
     number: int  # the open question's number (0 if none)
     total: int
@@ -215,6 +216,7 @@ def overview() -> list[InterviewOverview]:
                 job_id=job.id,
                 title=job.title,
                 company=job.company,
+                company_domain=job.company_domain,
                 stage=current.stage,
                 number=current.number,
                 total=current.total,

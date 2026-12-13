@@ -14,6 +14,7 @@ from sqlalchemy import Engine, event, inspect
 from sqlmodel import Session, create_engine, func, select
 
 from app import config as C
+from app.companies.service import refresh_job_domain
 from app.config import get_settings
 from app.db.migrations import migrate
 from app.db.models import (
@@ -193,6 +194,7 @@ def create_job(
     session.add(job)
     session.flush()  # assigns job.id without ending the transaction
     job.thread_id = f"job-{job.id}"
+    refresh_job_domain(session, job)  # the employer's domain from the link, for its logo
     session.commit()
     session.refresh(job)
     return job
@@ -247,6 +249,8 @@ def update_job(session: Session, job_id: int, **fields: Any) -> Job:
     job = get_job(session, job_id)
     for key, value in fields.items():
         setattr(job, key, value)
+    if fields.keys() & {"url", "listing_id"}:
+        refresh_job_domain(session, job)  # a new link can name another employer domain
     job.updated_at = utc_now()
     session.add(job)
     session.commit()

@@ -165,10 +165,14 @@ class ToolToggle:
 
 
 class UiSettings(BaseModel):
-    """Settings of one user that only shape the interface."""
+    """Settings of one user that only shape the interface. Stored as JSON in the memory
+    store; a field added later has a default, so settings saved before still load."""
 
     # Copilot tools that start switched on; None = the server's defaults.
     chat_tools: list[str] | None = Field(default=None, max_length=len(TOOL_REGISTRY))
+    # Show employers' logos (the browser loads them from Logo.dev). None = the default: on
+    # when the web app has a Logo.dev key and the server is not in offline mode.
+    company_logos: bool | None = None
 
 
 def _namespace() -> tuple[str, str]:
@@ -197,7 +201,7 @@ def save_ui_settings(settings: UiSettings) -> UiSettings:
         if unknown:
             raise InvalidInputError({"chat_tools": f"Unknown tool: {', '.join(unknown)}."})
         ordered = [name for name in TOOL_REGISTRY if name in set(settings.chat_tools)]
-        settings = UiSettings(chat_tools=ordered)
+        settings = settings.model_copy(update={"chat_tools": ordered})
     get_store().put(_namespace(), _MAIN_KEY, settings.model_dump(mode="json"))
     return settings
 

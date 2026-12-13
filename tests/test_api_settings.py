@@ -139,3 +139,37 @@ def test_help_bot_answers_from_the_guide_as_a_run(api, monkeypatch) -> None:  # 
     assert injection.status_code == 422 and len(asked) == 1
     bob = api.second_user()
     assert bob.get(f"{API}/runs/{run['id']}").status_code == 404
+
+
+# ---------------------------------------------------------------- redesign P3: company logos
+
+
+def test_the_company_logo_switch_is_saved_per_user_and_keeps_the_tool_switches(api) -> None:  # noqa: F811
+    client = api.client
+    assert client.get(f"{API}/settings/display").json() == {"company_logos": None}  # default
+
+    tools = [tool["name"] for tool in client.get(f"{API}/settings/tools").json()]
+    client.put(f"{API}/settings/tools", json={"enabled": tools[:1]})
+    off = client.put(f"{API}/settings/display", json={"company_logos": False})
+    assert off.status_code == 200 and off.json() == {"company_logos": False}
+    # Saving one setting keeps the other, both ways round.
+    enabled = [t["name"] for t in client.get(f"{API}/settings/tools").json() if t["enabled"]]
+    assert enabled == [name for name in tools[:1] if name in enabled]
+    client.put(f"{API}/settings/tools", json={"enabled": None})
+    assert client.get(f"{API}/settings/display").json() == {"company_logos": False}
+
+    bad = client.put(f"{API}/settings/display", json={"company_logos": "maybe"})
+    assert bad.status_code == 422
+
+    # Another user has their own switch.
+    bob = api.second_user()
+    assert bob.get(f"{API}/settings/display").json() == {"company_logos": None}
+    assert bob.put(f"{API}/settings/display", json={"company_logos": True}).json() == {
+        "company_logos": True
+    }
+    assert client.get(f"{API}/settings/display").json() == {"company_logos": False}
+
+
+def test_settings_saved_before_the_logo_switch_still_load() -> None:
+    old = server_status.UiSettings.model_validate({"chat_tools": ["search_jobs"]})
+    assert old.company_logos is None and old.chat_tools == ["search_jobs"]

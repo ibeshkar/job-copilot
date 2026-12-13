@@ -1763,7 +1763,8 @@ export interface paths {
     head?: never;
     /**
      * Update Job
-     * @description Edit the names, the notes, the next action and its due date.
+     * @description Edit the names, the notes, the next action and its due date, and the employer's
+     *     domain that its logo uses.
      */
     patch: operations["update_job_api_v1_jobs__job_id__patch"];
     trace?: never;
@@ -2529,6 +2530,30 @@ export interface paths {
     /** Get Ai Key Status */
     get: operations["get_ai_key_status_api_v1_settings_ai_key_get"];
     put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/settings/display": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Display
+     * @description This user's display settings (company logos), saved with their account.
+     */
+    get: operations["get_display_api_v1_settings_display_get"];
+    /**
+     * Save Display
+     * @description Save whether company logos are shown (loaded by the browser from Logo.dev).
+     */
+    put: operations["save_display_api_v1_settings_display_put"];
     post?: never;
     delete?: never;
     options?: never;
@@ -4402,6 +4427,20 @@ export interface components {
       preferences: components["schemas"]["Preferences"];
       profile: components["schemas"]["Profile"];
     };
+    /** DisplayIn */
+    DisplayIn: {
+      /** Company Logos */
+      company_logos?: boolean | null;
+    };
+    /**
+     * DisplayOut
+     * @description How this user's pages look. `company_logos`: null = the default (on when the web app
+     *     has a logo key and the server is not offline); true/false = the user's choice.
+     */
+    DisplayOut: {
+      /** Company Logos */
+      company_logos?: boolean | null;
+    };
     /** DocumentList */
     DocumentList: {
       /** Documents */
@@ -4826,6 +4865,8 @@ export interface components {
     GmailCandidateOut: {
       /** Company */
       company: string;
+      /** Company Domain */
+      company_domain?: string | null;
       /** Job Id */
       job_id: number;
       /** Reasons */
@@ -4919,6 +4960,8 @@ export interface components {
      * @description What is kept about one job-related message.
      */
     GmailEvidenceOut: {
+      /** Company Domain */
+      company_domain?: string | null;
       /** Confidence */
       confidence: number;
       /**
@@ -5038,6 +5081,8 @@ export interface components {
     GmailJobEvidenceOut: {
       /** Company */
       company: string;
+      /** Company Domain */
+      company_domain?: string | null;
       /** Items */
       items: components["schemas"]["GmailEvidenceOut"][];
       /** Job Id */
@@ -5688,6 +5733,8 @@ export interface components {
       can_resume: boolean;
       /** Company */
       company: string;
+      /** Company Domain */
+      company_domain?: string | null;
       /** Finished Count */
       finished_count: number;
       /** Job Id */
@@ -5786,6 +5833,8 @@ export interface components {
       company: string;
       /** Company Domain */
       company_domain?: string | null;
+      /** Company Domain Source */
+      company_domain_source?: string | null;
       /** Company Known */
       company_known: boolean;
       /** Created At */
@@ -5896,6 +5945,8 @@ export interface components {
       company: string;
       /** Company Domain */
       company_domain?: string | null;
+      /** Company Domain Source */
+      company_domain_source?: string | null;
       /** Company Known */
       company_known: boolean;
       /** Created At */
@@ -5976,6 +6027,8 @@ export interface components {
     JobUpdate: {
       /** Company */
       company?: string | null;
+      /** Company Domain */
+      company_domain?: string | null;
       /** Next Action */
       next_action?: string | null;
       /** Next Action Date */
@@ -6130,6 +6183,8 @@ export interface components {
       attribution: components["schemas"]["AttributionOut"];
       /** Company */
       company: string | null;
+      /** Company Domain */
+      company_domain?: string | null;
       /** Coverage Note */
       coverage_note?: string | null;
       /**
@@ -6214,6 +6269,8 @@ export interface components {
       attribution: components["schemas"]["AttributionOut"];
       /** Company */
       company: string | null;
+      /** Company Domain */
+      company_domain?: string | null;
       /** Coverage Note */
       coverage_note?: string | null;
       /**
@@ -15172,6 +15229,104 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["AiKeyStatus"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  get_display_api_v1_settings_display_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DisplayOut"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  save_display_api_v1_settings_display_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DisplayIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DisplayOut"];
         };
       };
       /** @description Unauthorized */

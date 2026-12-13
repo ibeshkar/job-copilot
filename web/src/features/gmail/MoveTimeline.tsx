@@ -11,7 +11,7 @@ import { Button, Skeleton, Title } from "@mantine/core";
 import Link from "next/link";
 import { useState } from "react";
 
-import { ConfirmDialog, ErrorAlert, StatusBadge, UntrustedText } from "@/components";
+import { CompanyLogo, ConfirmDialog, ErrorAlert, StatusBadge, UntrustedText } from "@/components";
 
 import { cardHref, formatDateTime, stageLabel } from "./format";
 import classes from "./gmail.module.css";
@@ -56,9 +56,12 @@ function Entry({
       data-undo={entry.undo ?? "none"}
     >
       <div className={classes.itemHead}>
-        <Title order={3} size="h5" className={classes.itemTitle}>
-          <CardHeading entry={entry} />
-        </Title>
+        <div className={classes.itemLead}>
+          <CompanyLogo name={evidence.employer} domain={evidence.company_domain} />
+          <Title order={3} size="h5" className={classes.itemTitle}>
+            <CardHeading entry={entry} />
+          </Title>
+        </div>
         <StatusBadge kind="origin" value={evidence.data_origin} size="sm" />
       </div>
 

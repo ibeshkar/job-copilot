@@ -214,6 +214,18 @@
   background: var(--jc-color-surface);
 }
 
+/* The employer's logo (or initials) beside the role and the employer. */
+.cardHead {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.cardHeadText {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
 .cardTitle {
   margin: 0;
   overflow-wrap: anywhere;

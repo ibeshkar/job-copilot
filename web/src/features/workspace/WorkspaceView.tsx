@@ -61,6 +61,7 @@ import { PostingSection } from "./PostingSection";
 import { CompanyPanel, DetailsPanel, HistoryPanel, SalaryPanel } from "./SidePanels";
 import { NO_ACTIONS, type JobDetail, type Snapshot, type Stage, type StepResult } from "./types";
 import { useRunSettled, useWorkflowActions } from "./useWorkflowActions";
+import { CompanyDomainEditor } from "./CompanyDomainEditor";
 import classes from "./workspace.module.css";
 
 export interface WorkspaceViewProps {
@@ -167,21 +168,27 @@ function Workspace({ jobId, snapshot, job }: WorkspaceProps) {
         title={snapshot.title}
         breadcrumbs={[{ label: "Applications", href: "/board" }, { label: snapshot.title }]}
         description={
-          <span className={classes.metaLine}>
-            <span className={classes.metaItem}>
-              <CompanyLogo
-                name={job?.company_known === false ? null : snapshot.company}
-                size={24}
-              />
-              <UntrustedText as="span" text={company} preserveLineBreaks={false} />
-            </span>
-            {location ? (
-              <span className={classes.metaItem}>
-                <Icon icon={IconMapPin} size={16} />
-                <UntrustedText as="span" text={location} preserveLineBreaks={false} />
+          <span className={classes.employer}>
+            <CompanyLogo
+              name={job?.company_known === false ? null : snapshot.company}
+              domain={job?.company_domain}
+              size={48}
+            />
+            <span className={classes.employerText}>
+              <span className={classes.metaLine}>
+                <span className={classes.metaItem}>
+                  <UntrustedText as="span" text={company} preserveLineBreaks={false} />
+                </span>
+                {location ? (
+                  <span className={classes.metaItem}>
+                    <Icon icon={IconMapPin} size={16} />
+                    <UntrustedText as="span" text={location} preserveLineBreaks={false} />
+                  </span>
+                ) : null}
+                {job?.url ? <ExternalLink href={job.url}>Original posting</ExternalLink> : null}
               </span>
-            ) : null}
-            {job?.url ? <ExternalLink href={job.url}>Original posting</ExternalLink> : null}
+              {job ? <CompanyDomainEditor jobId={jobId} job={job} /> : null}
+            </span>
           </span>
         }
         meta={

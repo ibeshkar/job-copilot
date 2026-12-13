@@ -284,6 +284,42 @@
   gap: 8px;
 }
 
+/* The header's employer: the 48 px logo beside the company, place, link and logo domain. */
+.employer {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.employerText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.domainText {
+  color: var(--jc-color-text-muted);
+  font-size: var(--mantine-font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+.domainLabel {
+  color: var(--jc-color-text-secondary);
+}
+
+.domainForm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+}
+
+.domainActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-xs);
+}
+
 .live {
   position: absolute;
   width: 1px;

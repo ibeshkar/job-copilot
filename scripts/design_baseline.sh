@@ -9,6 +9,7 @@
 #        DESIGN_SHOTS_DIR=../docs/design/screenshots/p1 \
 #        DESIGN_SIZES=1585x992,1280x800,768x1024,390x844 sh scripts/design_baseline.sh
 #      DESIGN_SKIP_BUILD=1 reuses the existing production build of web/.
+#      DESIGN_LOGOS=1 shows company logos with local stand-in pictures (see the spec's header).
 #      Ports: DESIGN_API_PORT (8020), DESIGN_WEB_PORT (3020), DESIGN_DEV_PORT (3021).
 # Used by: docs/design/PROGRESS.md, docs/OFFLINE.md ("Mockup fixture").
 set -eu
@@ -21,6 +22,8 @@ EMAIL=${DESIGN_EMAIL:-mockup@example.com}
 PASSWORD=${DESIGN_PASSWORD:-correct horse battery staple}
 
 RUNTIME_DIR=$(mktemp -d)
+# A placeholder key: with DESIGN_LOGOS=1 the spec answers every logo request itself.
+if [ -n "${DESIGN_LOGOS:-}" ]; then export NEXT_PUBLIC_LOGO_DEV_KEY=pk_design_stand_in; fi
 export RUNTIME_DIR JOBCOPILOT_OFFLINE=true LANGSMITH_TRACING=false STARTUP_KEY_CHECK=false \
     COOKIE_SECURE=false ALLOW_REGISTRATION=true NEXT_TELEMETRY_DISABLED=1
 PIDS=""

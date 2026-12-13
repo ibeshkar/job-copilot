@@ -30,6 +30,7 @@ from sqlalchemy import or_, update
 from sqlmodel import Session, select
 
 from app import config as C
+from app.companies.service import refresh_job_domain
 from app.config import get_settings
 from app.db import repo
 from app.db.models import Job, JobStatus
@@ -486,6 +487,10 @@ def apply_to_card(
     the same message twice, and keeps manual corrections and newer evidence.
     """
     row.job_id = job_id
+    job = session.get(Job, job_id)
+    if job is not None and job.user_id == row.user_id:
+        # The message's domain may be the employer's: the card's logo can use it.
+        refresh_job_domain(session, job, sender_domains=[row.sender_domain])
     if to_status is None:
         row.outcome, row.outcome_reason = OUTCOME_LINKED, "Linked for reference."
         session.add(row)

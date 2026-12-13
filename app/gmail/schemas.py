@@ -198,6 +198,9 @@ class GmailEvidenceOut(BaseModel):
     signals: list[str]  # the matched words, e.g. "subject: einladung zum vorstellungsgespräch"
     req_id: str | None = None
     employer: str | None = None
+    # The employer's web domain for its logo: the linked card's, else the sender's when it is
+    # not a job platform or mail service (app/companies/domain.py). None: initials.
+    company_domain: str | None = None
     role: str | None = None
     job_id: int | None = None
     outcome: EvidenceOutcome
@@ -217,6 +220,7 @@ class GmailJobEvidenceOut(BaseModel):
     job_id: int
     title: str
     company: str
+    company_domain: str | None = None
     status: str
     status_source: str
     items: list[GmailEvidenceOut]
@@ -228,6 +232,7 @@ class GmailCandidateOut(BaseModel):
     job_id: int
     title: str
     company: str
+    company_domain: str | None = None
     status: str
     score: int
     reasons: list[str]

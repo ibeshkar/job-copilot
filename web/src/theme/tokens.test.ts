@@ -101,6 +101,12 @@ describe.each(schemes)("%s scheme", (scheme) => {
     expect(contrast(fg, bg)).toBeGreaterThanOrEqual(AA_UI);
   });
 
+  it("a company logo's tile stands out from cards in dark mode, matches them in light", () => {
+    // Dark mode: a light tile (3:1 at least) so dark and transparent logos stay visible.
+    if (scheme === "dark") expect(contrast(s.logoTile, s.surface)).toBeGreaterThanOrEqual(AA_UI);
+    else expect(s.logoTile).toBe(s.surface);
+  });
+
   it.each(toneNames)("badge tone %s meets AA for text", (tone) => {
     const pair = tones[scheme][tone];
     expect(contrast(pair.fg, pair.bg)).toBeGreaterThanOrEqual(AA_TEXT);

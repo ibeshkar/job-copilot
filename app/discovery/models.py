@@ -79,6 +79,9 @@ class JobListing(SQLModel, table=True):
     group_locked: bool = False  # the user split it off; never regroup automatically
     norm_company: str = Field(default="", index=True)
     norm_title: str = Field(default="", index=True)
+    # The employer's web domain from the listing's links, for its logo (app/companies/domain.py)
+    company_domain: str | None = None
+    company_domain_source: str | None = None  # posting | greenhouse
 
     # Freshness.
     first_seen_at: datetime = Field(default_factory=utc_now)

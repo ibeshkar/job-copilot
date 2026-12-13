@@ -254,6 +254,15 @@
   gap: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
 }
 
+/* The employer's logo (or initials) and the heading of a message or a move. */
+.itemLead {
+  display: flex;
+  flex: 1 1 16rem;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
 .itemTitle {
   margin: 0;
   font-size: var(--mantine-font-size-md);

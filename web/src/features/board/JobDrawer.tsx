@@ -437,7 +437,11 @@ export function JobDrawer({
           <Stack gap="md" data-testid="job-drawer">
             <div className={classes.drawerHead}>
               <div className={classes.drawerEmployer}>
-                <CompanyLogo name={shown.company_known ? shown.company : null} size={40} />
+                <CompanyLogo
+                  name={shown.company_known ? shown.company : null}
+                  domain={shown.company_domain}
+                  size={40}
+                />
                 <div>
                   <p className={classes.drawerCompany}>{employerLabel(shown)}</p>
                   {whereLabel(shown) ? (

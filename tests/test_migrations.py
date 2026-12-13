@@ -124,3 +124,109 @@ def test_a_fresh_database_is_stamped_with_every_migration(tmp_path) -> None:
 def test_migration_versions_are_unique() -> None:
     versions = [m.version for m in migrations.MIGRATIONS]
     assert len(versions) == len(set(versions))
+
+
+def test_company_domain_upgrade_fills_in_old_jobs_and_listings(tmp_path) -> None:
+    """A populated database from before P3 (no domain columns) gets them, and every old card
+    and listing gets the domain the rules allow; the others keep initials (empty)."""
+    from datetime import UTC, datetime
+
+    from app.discovery.models import JobListing
+    from app.gmail.models import GmailEvidence
+
+    db = tmp_path / "app.db"
+    engine = create_engine(f"sqlite:///{db}")
+    migrations.migrate(engine)
+    when = datetime(2026, 12, 1, tzinfo=UTC)
+    with Session(engine) as session:
+        for user in (2, 3):
+            session.add(User(id=user, email=f"u{user}@example.com", namespace=f"u{user}"))
+        own_site = JobListing(
+            user_id=2,
+            provider="greenhouse",
+            provider_job_id="tw:1",
+            source_kind="live_search",
+            title="Android",
+            canonical_url="https://careers.tidewater-labs.com/jobs?gh_jid=1",
+        )
+        bobs = JobListing(
+            user_id=3,
+            provider="arbeitnow",
+            provider_job_id="a:1",
+            source_kind="live_search",
+            title="Android",
+            canonical_url="https://jobs.bobs-employer.de/1",
+        )
+        session.add_all([own_site, bobs])
+        session.flush()
+        jobs = [
+            Job(
+                user_id=2, title="Android", company="Wellenreiter", url="https://wellenreiter.de/1"
+            ),
+            Job(
+                user_id=2,
+                title="Android",
+                company="Tidewater",
+                listing_id=own_site.id,
+                url="https://careers.tidewater-labs.com/jobs?gh_jid=1",
+            ),
+            Job(user_id=2, title="Android", company="Nordlicht"),
+            Job(
+                user_id=2,
+                title="Android",
+                company="Kontor",
+                url="https://kontor.myworkdayjobs.com/1",
+            ),
+            Job(user_id=2, title="Android", company="Bobs", listing_id=bobs.id),
+            Job(user_id=2, title="Android", company="Plain"),
+        ]
+        session.add_all(jobs)
+        session.flush()
+        for job, sender, user in (
+            (jobs[2], "nordlicht-mobility.com", 2),
+            (jobs[5], "greenhouse-mail.io", 2),
+            (jobs[4], "bobs-employer.de", 3),  # another user's message on this id: never
+        ):
+            session.add(
+                GmailEvidence(
+                    user_id=user,
+                    account_id=1,
+                    message_id=f"m{job.id}-{user}",
+                    thread_id="t",
+                    internal_date=when,
+                    direction="received",
+                    sender_domain=sender,
+                    kind="interview_invitation",
+                    job_id=job.id,
+                )
+            )
+        session.commit()
+        ids = [job.id for job in jobs]
+    # Back to the schema before P3: no domain columns, migration 3 not applied.
+    with sqlite3.connect(db) as conn:
+        for table in ("job", "discovery_listing"):
+            conn.execute(f"ALTER TABLE {table} DROP COLUMN company_domain")
+            conn.execute(f"ALTER TABLE {table} DROP COLUMN company_domain_source")
+        conn.execute("DELETE FROM schema_migrations WHERE version = 3")
+
+    assert migrations.migrate(engine) == [3]
+
+    with Session(engine) as session:
+        got = [
+            (job.company_domain, job.company_domain_source)
+            for job in (session.get(Job, job_id) for job_id in ids)
+        ]
+        listings = session.exec(select(JobListing).order_by(JobListing.id)).all()
+    assert got == [
+        ("wellenreiter.de", "posting"),
+        ("tidewater-labs.com", "greenhouse"),
+        ("nordlicht-mobility.com", "gmail"),
+        (None, None),  # Workday link: initials
+        (None, None),  # another user's listing and message: never read
+        (None, None),  # an ATS sender only: initials
+    ]
+    assert [(row.company_domain, row.company_domain_source) for row in listings] == [
+        ("tidewater-labs.com", "greenhouse"),
+        ("bobs-employer.de", "posting"),
+    ]
+    assert migrations.migrate(engine) == []  # idempotent: nothing pending afterwards

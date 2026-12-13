@@ -85,6 +85,7 @@ export const FAQ: readonly FaqItem[] = [
 export const PRIVACY: readonly string[] = [
   "Your profile, documents, jobs, drafts, chats, interviews and what the app remembers are stored on the server that runs this Job-Copilot, under your account. Other accounts can't see them.",
   "Texts are sent to the AI service, and to the web search service for company research and salary estimates, only while such a step runs. In offline demo mode nothing is sent out: answers come from built-in sample data.",
+  "Company logos, if this server has them set up, are loaded by your browser from Logo.dev: it learns your IP address and the employer's web domain, nothing else. They are never loaded in offline demo mode, and you can turn them off in Settings → Appearance; then initials are shown.",
   "Unsaved edits are kept in this browser until you save them, and are removed when you sign out.",
   "Memory (“What I know about you”) shows everything that is stored. You can change or delete each item there, and “Delete all my data” removes everything but the account itself.",
 ];

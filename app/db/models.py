@@ -92,6 +92,10 @@ class Job(SQLModel, table=True):
     status_source: str = "manual"  # manual | copilot | workflow | gmail | discovery
     status_changed_at: datetime | None = None
     status_evidence_at: datetime | None = None  # date of the evidence behind the status
+    # The employer's web domain, for its logo, and where it came from: user | posting |
+    # greenhouse | gmail | name-lookup (app/companies/domain.py). None/None: initials.
+    company_domain: str | None = None
+    company_domain_source: str | None = None
     created_at: datetime = Field(default_factory=utc_now)
     updated_at: datetime = Field(default_factory=utc_now)
 

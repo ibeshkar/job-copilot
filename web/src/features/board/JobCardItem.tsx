@@ -112,7 +112,7 @@ export function JobCardItem({
       }}
     >
       <div className={classes.cardTop}>
-        <CompanyLogo name={card.company_known ? card.company : null} />
+        <CompanyLogo name={card.company_known ? card.company : null} domain={card.company_domain} />
         <p className={classes.company} data-unknown={!card.company_known || undefined}>
           {employerLabel(card)}
         </p>

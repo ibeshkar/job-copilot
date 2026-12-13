@@ -245,6 +245,36 @@ calls that need approval for each tool. A tool with missing keys is shown off an
 | Errors | `app/utils/errors.py` | `AppError` subclasses with a `user_message`; `friendly_message()` for unknown errors |
 | Logging | `app/utils/logging.py` | `data/runtime/app.log`, with job and thread ids |
 | Settings | `app/config.py` | `Settings` (pydantic-settings) + developer overrides + `MODEL_PRICING` |
+| Company domains | `app/companies/` | Which web domain a card's logo uses, below |
+
+### Company domains (for logos)
+
+`Job` and `JobListing` carry `company_domain` (a bare registrable domain such as
+`wellenreiter.de`, or empty) and `company_domain_source` (`user`, `posting`, `greenhouse`,
+`gmail`; `name-lookup` is reserved and never written by the server). The resolver in
+`app/companies/domain.py` is pure (no network, no database) and takes the first answer in
+this order:
+
+1. **user**: the domain the user entered in the job details ("Edit"). It always wins and the
+   app never replaces it; an empty value means "no logo" and is kept too.
+2. **posting**: the host of the posting or apply link, reduced to its registrable domain with
+   the public-suffix list bundled in `tld` (already in `uv.lock` through trafilatura; its
+   online update is never called) — unless the host is a job platform or ATS (Greenhouse,
+   Lever, Workday, Personio, SmartRecruiters, Arbeitnow, LinkedIn, StepStone, …).
+3. **greenhouse**: a Greenhouse job's `absolute_url` when it points at the company's own site
+   (`careers.acme.com/...?gh_jid=`), never `greenhouse.io`.
+4. **gmail**: the domain of the emails linked to the card, unless it is an ATS, a job
+   platform or a mail service (gmail.com, outlook.com, sendgrid.net, calendly.com, …).
+5. Otherwise empty: the page shows initials. Nothing is guessed from the company name.
+
+Two different answers at one step (two senders) count as no answer there. It runs when a card
+is created, when its link or listing changes, when a Gmail message is linked to it, and when
+a listing is stored or refreshed (`app/companies/service.py`); migration 3 filled in the rows
+that existed before. Cards look only at their own owner's listing and emails.
+`PATCH /api/v1/jobs/{id}` takes `company_domain` (`""` none, `null` back to automatic).
+The domain is returned on board cards, the job, listings, Gmail evidence and interview
+sessions. The browser builds the Logo.dev address (`web/src/lib/logos.ts`); the server never
+fetches a logo. Privacy: [`SECURITY.md`](SECURITY.md) §2.
 
 ---
 

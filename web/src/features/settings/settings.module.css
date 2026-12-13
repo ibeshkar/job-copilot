@@ -119,3 +119,9 @@
     margin-bottom: 8px;
   }
 }
+
+/* Company logos: under the theme switch, in the Appearance section. */
+.logoSetting {
+  max-width: var(--jc-prose-width);
+  margin-top: var(--mantine-spacing-lg);
+}

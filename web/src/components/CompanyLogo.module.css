@@ -1,14 +1,18 @@
-/* An 8 px rounded square with the employer's initials; tint pairs from tokens.ts → tones. */
+/* The employer's mark: an 8 px rounded square with its logo, or its initials on a tint from
+   tokens.ts → tones. The logo sits on the logo tile (white; a light tile in dark mode) and
+   covers the initials only once it has arrived. */
 
 .logo {
   --jc-logo-size: 32px;
 
+  position: relative;
   display: inline-flex;
   flex: none;
   align-items: center;
   justify-content: center;
   width: var(--jc-logo-size);
   height: var(--jc-logo-size);
+  overflow: hidden;
   border-radius: 8px;
   background: var(--jc-tone-neutral-bg);
   color: var(--jc-tone-neutral-fg);
@@ -17,6 +21,11 @@
   letter-spacing: 0.01em;
   line-height: 1;
   user-select: none;
+}
+
+.logo[data-inline] {
+  margin-inline: 2px 6px;
+  vertical-align: middle;
 }
 
 .logo[data-size="24"] {
@@ -30,6 +39,12 @@
   --jc-logo-size: 40px;
 
   font-size: 15px;
+}
+
+.logo[data-size="48"] {
+  --jc-logo-size: 48px;
+
+  font-size: 17px;
 }
 
 .logo[data-tone="blue"] {
@@ -55,4 +70,36 @@
 .logo[data-tone="orange"] {
   background: var(--jc-tone-orange-bg);
   color: var(--jc-tone-orange-fg);
+}
+
+.initials {
+  display: inline-flex;
+}
+
+.initials::before {
+  content: attr(data-initials);
+}
+
+.image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: contain;
+  opacity: 0;
+  transition: opacity var(--jc-duration) var(--jc-ease);
+}
+
+.logo[data-loaded] {
+  background: var(--jc-color-logo-tile);
+}
+
+.logo[data-loaded] .image {
+  background: var(--jc-color-logo-tile);
+  opacity: 1;
+}
+
+.logo[data-loaded] .initials {
+  visibility: hidden;
 }

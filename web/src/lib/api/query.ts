@@ -40,5 +40,7 @@ export const queryKeys = {
   me: ["auth", "me"] as const,
   /** GET /settings/ai-key: shared by the settings page and the shell's key banner. */
   aiKey: ["settings", "ai-key"] as const,
+  /** GET /settings/display: the user's company-logo switch (logos everywhere, Settings). */
+  display: ["settings", "display"] as const,
   run: (runId: string) => ["runs", runId] as const,
 };

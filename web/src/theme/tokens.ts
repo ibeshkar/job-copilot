@@ -63,6 +63,9 @@ export interface SurfaceTokens {
   highlight: string;
   /** The small Gmail mark on a card moved by Gmail tracking (3:1 on surface and info). */
   gmailMark: string;
+  /** Behind a company logo image: white in light mode; a light tile in dark mode, so dark
+   *  and transparent logos stay visible (instead of Logo.dev's `theme=dark` variants). */
+  logoTile: string;
   /** Error text and icons. */
   danger: string;
   /** Error callout background. */
@@ -98,6 +101,7 @@ export const surfaces: Record<SchemeName, SurfaceTokens> = {
     suggestion: "#EAFDEC",
     highlight: "#FEF1D4",
     gmailMark: "#C5221F",
+    logoTile: "#FFFFFF",
     danger: "#991B1B",
     dangerBg: "#FEE2E2",
   },
@@ -129,6 +133,7 @@ export const surfaces: Record<SchemeName, SurfaceTokens> = {
     suggestion: "#11301E",
     highlight: "#3A2C0C",
     gmailMark: "#F28B82",
+    logoTile: "#F5F7FC",
     danger: "#FCA5A5",
     dangerBg: "#3B1418",
   },

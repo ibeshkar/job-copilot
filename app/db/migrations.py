@@ -214,6 +214,76 @@ def _m20_usage_call_metrics(conn: Connection) -> None:
     add_column(conn, "usagelog", "workflow", "VARCHAR NOT NULL DEFAULT ''")
 
 
+def _m03_company_domain(conn: Connection) -> None:
+    """`company_domain` and `company_domain_source` on cards and job-search listings, and
+    the domain of every row saved before, found by the same rules as new rows
+    (app/companies/domain.py): the posting or apply link, a Greenhouse link on the employer's
+    own site, the sender domain of the card's Gmail messages; otherwise empty (initials).
+    A domain already set (by the user, or by an earlier run) is kept.
+    """
+    from app.companies import domain as D
+
+    for table in ("job", "discovery_listing"):
+        add_column(conn, table, "company_domain", "VARCHAR")
+        add_column(conn, table, "company_domain_source", "VARCHAR")
+
+    listings: dict[int, tuple[int, str, str | None, str | None]] = {}
+    if has_table(conn, "discovery_listing"):
+        for row in conn.execute(
+            text(
+                "SELECT id, user_id, provider, canonical_url, apply_url, company_domain_source "
+                "FROM discovery_listing"
+            )
+        ).all():
+            listings[row[0]] = (row[1], row[2], row[3], row[4])
+            if row[5] is not None:
+                continue
+            posting, greenhouse = D.listing_sources(row[2], row[3], row[4])
+            choice = D.resolve(posting_urls=posting, greenhouse_url=greenhouse)
+            if choice.domain:
+                conn.execute(
+                    text(
+                        "UPDATE discovery_listing SET company_domain = :domain, "
+                        "company_domain_source = :source WHERE id = :id"
+                    ),
+                    {"domain": choice.domain, "source": choice.source, "id": row[0]},
+                )
+
+    senders: dict[tuple[int, int], list[str]] = {}  # (job id, its owner) → sender domains
+    if has_table(conn, "gmail_evidence") and has_column(conn, "gmail_evidence", "job_id"):
+        for job_id, user_id, sender in conn.execute(
+            text(
+                "SELECT job_id, user_id, sender_domain FROM gmail_evidence "
+                "WHERE job_id IS NOT NULL AND sender_domain != ''"
+            )
+        ).all():
+            senders.setdefault((job_id, user_id), []).append(sender)
+
+    if not has_table(conn, "job"):
+        return
+    has_listing_id = has_column(conn, "job", "listing_id")
+    columns = "id, user_id, url, " + ("listing_id" if has_listing_id else "NULL")
+    for job_id, user_id, url, listing_id in conn.execute(
+        text(f"SELECT {columns} FROM job WHERE company_domain_source IS NULL")
+    ).all():
+        posting: list[str | None] = [url]
+        greenhouse = None
+        listing = listings.get(listing_id) if listing_id is not None else None
+        if listing is not None and listing[0] == user_id:  # another user's listing: never
+            listing_posting, greenhouse = D.listing_sources(listing[1], listing[2], listing[3])
+            posting = [link for link in posting if link != greenhouse] + listing_posting
+        own = senders.get((job_id, user_id), [])  # another user's messages: never
+        choice = D.resolve(posting_urls=posting, greenhouse_url=greenhouse, sender_domains=own)
+        if choice.domain:
+            conn.execute(
+                text(
+                    "UPDATE job SET company_domain = :domain, company_domain_source = :source "
+                    "WHERE id = :id"
+                ),
+                {"domain": choice.domain, "source": choice.source, "id": job_id},
+            )
+
+
 @dataclass(frozen=True)
 class Migration:
     version: int
@@ -229,6 +299,8 @@ MIGRATIONS: list[Migration] = [
     Migration(10, "prompt_provenance", _m10_prompt_provenance),
     Migration(11, "usage_run_link", _m11_usage_run_link),
     Migration(20, "usage_call_metrics", _m20_usage_call_metrics),
+    # Appended after 20; the runner applies pending migrations in version order.
+    Migration(3, "company_domain", _m03_company_domain),
 ]
 
 

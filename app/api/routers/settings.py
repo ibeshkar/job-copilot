@@ -1,5 +1,6 @@
 # What: settings endpoints: what this server has set up (booleans only), the cached check of
-#       the AI key, the model in use (read-only) and the user's own copilot tool switches.
+#       the AI key, the model in use (read-only), the user's own copilot tool switches and
+#       display settings (company logos).
 # Why: the web app decides from these which features to offer and which banner to show. No
 #      endpoint returns key material, and none changes a setting that applies to every user
 #      of the server: the model is set in .env and shown here read-only (see the module
@@ -80,6 +81,17 @@ class ToolsIn(BaseModel):
     enabled: list[str] | None = Field(default=None, max_length=20)
 
 
+class DisplayOut(BaseModel):
+    """How this user's pages look. `company_logos`: null = the default (on when the web app
+    has a logo key and the server is not offline); true/false = the user's choice."""
+
+    company_logos: bool | None = None
+
+
+class DisplayIn(BaseModel):
+    company_logos: bool | None = None
+
+
 def _tools() -> list[ToolOut]:
     return [ToolOut(**vars(tool)) for tool in server_status.chat_tools()]
 
@@ -115,8 +127,25 @@ def get_tools(_user: CurrentUser) -> list[ToolOut]:
 @router.put("/tools")
 def save_tools(body: ToolsIn, _user: CurrentUser) -> list[ToolOut]:
     """Save which copilot tools start switched on for this user."""
+    current = server_status.get_ui_settings()  # keep the other settings (logos)
     try:
-        server_status.save_ui_settings(server_status.UiSettings(chat_tools=body.enabled))
+        server_status.save_ui_settings(current.model_copy(update={"chat_tools": body.enabled}))
     except InvalidInputError as exc:  # name the request's field, not the stored one
         raise InvalidInputError({"enabled": exc.errors.get("chat_tools", "")}) from exc
     return _tools()
+
+
+@router.get("/display")
+def get_display(_user: CurrentUser) -> DisplayOut:
+    """This user's display settings (company logos), saved with their account."""
+    return DisplayOut(company_logos=server_status.get_ui_settings().company_logos)
+
+
+@router.put("/display")
+def save_display(body: DisplayIn, _user: CurrentUser) -> DisplayOut:
+    """Save whether company logos are shown (loaded by the browser from Logo.dev)."""
+    current = server_status.get_ui_settings()
+    saved = server_status.save_ui_settings(
+        current.model_copy(update={"company_logos": body.company_logos})
+    )
+    return DisplayOut(company_logos=saved.company_logos)

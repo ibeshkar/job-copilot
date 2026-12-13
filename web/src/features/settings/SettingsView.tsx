@@ -1,6 +1,7 @@
-// What: the settings page: account and sign-out, light or dark theme, what this server has
-//       set up (offline mode, AI, web search, Gmail), the model in use, the copilot's tool
-//       switches, and links to the pages where mailbox and job sources are managed.
+// What: the settings page: account and sign-out, light or dark theme, company logos, what
+//       this server has set up (offline mode, AI, web search, Gmail), the model in use, the
+//       copilot's tool switches, and links to the pages where mailbox and job sources are
+//       managed.
 // Why: the user can see at a glance why a feature is or is not available. Only booleans and
 //      public names come from the server; there is no field for a key on this page because
 //      keys are set by whoever runs the server. The model is read-only for the same reason.
@@ -24,8 +25,16 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useId, type ReactNode } from "react";
 
 import { ErrorAlert, LinkButton, PageHeader, StatusBadge } from "@/components";
-import { useAiKeyStatus, useSignOut, useUser } from "@/hooks";
-import type { ApiError } from "@/lib/api";
+import {
+  useAiKeyStatus,
+  useAuthStatus,
+  useDisplaySettings,
+  useLogoKey,
+  useSignOut,
+  useUser,
+  type DisplaySettings,
+} from "@/hooks";
+import { api, queryKeys, toApiError, unwrap, type ApiError } from "@/lib/api";
 import { LOGIN_PATH } from "@/lib/routes";
 
 import {
@@ -117,6 +126,51 @@ function AccountSection() {
   );
 }
 
+/** Why logos can't be switched on here, or null when they can. */
+export function logoSwitchBlocked(key: string | null, offline: boolean | undefined): string | null {
+  if (offline) return "Not in offline mode: logos are never loaded, initials are shown.";
+  if (key === null)
+    return "Logos are not set up on this server, so initials are shown (see the README).";
+  return null;
+}
+
+function CompanyLogosSetting() {
+  const queryClient = useQueryClient();
+  const key = useLogoKey();
+  const offline = useAuthStatus().data?.offline_mode;
+  const blocked = logoSwitchBlocked(key, offline);
+  const display = useDisplaySettings(blocked === null && offline === false);
+  const save = useMutation<DisplaySettings, ApiError, boolean>({
+    mutationFn: async (company_logos) => {
+      try {
+        return unwrap(await api.PUT("/api/v1/settings/display", { body: { company_logos } }));
+      } catch (error) {
+        throw toApiError(error);
+      }
+    },
+    onSuccess: (next) => queryClient.setQueryData(queryKeys.display, next),
+  });
+  const on = blocked === null && (display.data?.company_logos ?? true);
+  return (
+    <div className={classes.logoSetting}>
+      <Switch
+        checked={on}
+        disabled={blocked !== null || display.isPending || save.isPending}
+        onChange={(event) => save.mutate(event.currentTarget.checked)}
+        label="Show company logos (loaded from Logo.dev)"
+        description={[
+          "Your browser asks Logo.dev for each employer's logo, which tells Logo.dev your IP address and the employer's web domain, nothing else. Off: initials instead. Saved for your account.",
+          blocked ?? "",
+        ]
+          .filter(Boolean)
+          .join(" ")}
+        data-testid="company-logos-switch"
+      />
+      <ErrorAlert error={save.error} title="The logo setting was not saved" />
+    </div>
+  );
+}
+
 function AppearanceSection() {
   const { colorScheme, setColorScheme } = useMantineColorScheme();
   const labelId = useId();
@@ -124,7 +178,7 @@ function AppearanceSection() {
     <Section
       id="appearance"
       title="Appearance"
-      lead="Light, dark, or the same as your device. Remembered in this browser."
+      lead="Light, dark, or the same as your device (remembered in this browser), and company logos."
     >
       <Text id={labelId} size="sm" fw={500} mb={4}>
         Theme
@@ -139,6 +193,7 @@ function AppearanceSection() {
           { value: "auto", label: "Same as device" },
         ]}
       />
+      <CompanyLogosSetting />
     </Section>
   );
 }

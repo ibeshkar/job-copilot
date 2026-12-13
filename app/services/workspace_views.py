@@ -111,7 +111,9 @@ class JobCard(BaseModel):
     # saved from. None / "unknown" when neither says.
     location: str | None = None
     work_mode: WorkMode = "unknown"
-    company_domain: str | None = None  # the employer's web domain, for its logo (P3)
+    company_domain: str | None = None  # the employer's web domain, for its logo
+    # Where the domain came from: user | posting | greenhouse | gmail (None: not found)
+    company_domain_source: str | None = None
     url: str | None = None  # the posting's link, for the user to open
     listing_id: int | None = None  # the discovered listing this card was saved from
     cv_revision_id: int | None = None  # the CV revision tailored for it
@@ -236,7 +238,8 @@ def _card_fields(
         "salary": _badge(_salary(salary_json)),
         "location": location,
         "work_mode": work_mode,
-        "company_domain": None,
+        "company_domain": row.company_domain,
+        "company_domain_source": row.company_domain_source,
         "url": row.url,
         "listing_id": row.listing_id,
         "cv_revision_id": row.cv_revision_id,

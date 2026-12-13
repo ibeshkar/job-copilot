@@ -2,12 +2,13 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
+import { LogoKeyProvider } from "@/hooks";
 import type { Schemas } from "@/lib/api";
 import { apiError } from "@/test/fixtures";
 
 import { callsTo, renderSignedIn, serveApi, type FakeHandler } from "../board/testing";
 
-import { SettingsView } from "./SettingsView";
+import { logoSwitchBlocked, SettingsView } from "./SettingsView";
 
 type Tool = Schemas["ToolOut"];
 
@@ -204,5 +205,51 @@ describe("SettingsView", () => {
       "href",
       "/jobs/sources",
     );
+  });
+});
+
+describe("company logos switch", () => {
+  it("says why logos are off in offline mode or without a key, and keeps the switch off", () => {
+    expect(logoSwitchBlocked("pk_test_123", true)).toMatch(/offline mode/);
+    expect(logoSwitchBlocked(null, false)).toMatch(/not set up on this server/);
+    expect(logoSwitchBlocked("pk_test_123", false)).toBeNull();
+  });
+
+  function renderWithKey(display: { company_logos: boolean | null }) {
+    const calls = serveApi({
+      "GET /api/v1/auth/status": () => ({ offline_mode: false }),
+      "GET /api/v1/settings/status": () => ({ ...OFFLINE_STATUS, offline_mode: false }),
+      "GET /api/v1/settings/ai-key": () => ({ ok: true, message: "" }),
+      "GET /api/v1/settings/model": () => MODEL,
+      "GET /api/v1/settings/tools": () => TOOLS,
+      "GET /api/v1/settings/display": () => display,
+      "PUT /api/v1/settings/display": ({ body }) => body as { company_logos: boolean },
+    });
+    renderSignedIn(
+      <LogoKeyProvider value="pk_test_123">
+        <SettingsView />
+      </LogoKeyProvider>,
+    );
+    return calls;
+  }
+
+  it("is on by default with a key online, and saves the user's choice", async () => {
+    const calls = renderWithKey({ company_logos: null });
+    const toggle = await screen.findByRole("switch", { name: /Show company logos/ });
+    await waitFor(() => expect(toggle).toBeEnabled());
+    expect(toggle).toBeChecked();
+    await userEvent.click(toggle);
+    await waitFor(() => expect(callsTo(calls, "PUT", "/api/v1/settings/display")).toHaveLength(1));
+    expect(callsTo(calls, "PUT", "/api/v1/settings/display")[0]?.body).toEqual({
+      company_logos: false,
+    });
+    await waitFor(() => expect(toggle).not.toBeChecked());
+  });
+
+  it("is disabled and off without a key", async () => {
+    setup();
+    const toggle = await screen.findByRole("switch", { name: /Show company logos/ });
+    expect(toggle).toBeDisabled();
+    expect(toggle).not.toBeChecked();
   });
 });

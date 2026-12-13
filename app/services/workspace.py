@@ -17,9 +17,10 @@ from typing import Literal
 from sqlmodel import select
 
 from app.agent.state import UNKNOWN_COMPANY, CoverLetter, Drafts
+from app.companies import service as companies
 from app.config import get_settings
 from app.db import repo
-from app.db.models import Draft, Feedback, JobStatus
+from app.db.models import Draft, Feedback, JobStatus, utc_now
 from app.services import applications, board, company, draft_approval, export, learning, salary
 from app.services.applications import ProgressFn, RunResult
 from app.services.conflicts import (
@@ -213,20 +214,33 @@ def update_job(
     notes: str | None = None,
     next_action: str | None = None,
     next_action_date: date | None = None,
+    company_domain: str | None = None,
     changed: set[str],
 ) -> list[str]:
-    """Change the card's names, notes and next action. Only the fields named in `changed`
-    are written; the others keep their value.
+    """Change the card's names, notes and next action, and the employer's domain its logo
+    uses. Only the fields named in `changed` are written; the others keep their value.
+
+    `company_domain`: a domain ("acme.com") or "" (no logo) is the user's own choice and is
+    never replaced; None goes back to the domain found automatically.
 
     Returns:
         Warnings that didn't block saving, e.g. a due date in the past.
 
     Raises:
         NotFoundError: no such job for this user.
-        InvalidInputError: a value is too long.
+        InvalidInputError: a value is too long, or the domain is not a bare domain.
     """
     with repo.session_scope() as session:
         row = repo.get_job(session, job_id)
+        if "company_domain" in changed:
+            try:
+                companies.set_user_domain(session, row, company_domain)
+            except ValueError as exc:
+                raise InvalidInputError({"company_domain": str(exc)}) from exc
+            row.updated_at = utc_now()
+            session.add(row)
+            session.commit()
+            session.refresh(row)
     warnings: list[str] = []
     if changed & {"title", "company"}:
         applications.rename_job(job_id, title or "", company or "")
