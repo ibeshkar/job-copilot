@@ -86,7 +86,7 @@ export function ChatView() {
   return (
     <>
       <PageHeader
-        title="Copilot chat"
+        title="Copilot Chat"
         description="Ask about your applications or have the copilot make a change — it asks before it changes anything."
         secondaryActions={
           <Button

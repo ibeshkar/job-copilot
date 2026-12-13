@@ -23,19 +23,19 @@ export const HOW_IT_WORKS: readonly HelpStep[] = [
     title: "Check the fit",
     text: "Add a job to the board by pasting its posting. You get a score from 0 to 100, red flags, and for every requirement the passage from your own documents that supports it, or a note that nothing does.",
     href: "/board",
-    linkLabel: "Board",
+    linkLabel: "Applications",
   },
   {
     title: "Apply honestly",
     text: "Approve, edit or reject each claim about you. The drafts use only what you approved, and a fact check looks for anything else. You edit the drafts and approve the version you send.",
     href: "/board",
-    linkLabel: "Board",
+    linkLabel: "Applications",
   },
   {
     title: "Practise and track",
     text: "Practise with a mock interview of five questions with feedback, research the company, move the card along the board, and ask the copilot chat about your jobs.",
     href: "/chat",
-    linkLabel: "Copilot chat",
+    linkLabel: "Copilot Chat",
   },
 ];
 
@@ -58,12 +58,12 @@ export const FAQ: readonly FaqItem[] = [
   {
     question: "How does the app learn my style?",
     answer:
-      "When you edit a draft and save it, the app compares the two versions and may learn a rule such as “Avoid the word ‘passionate’”. You can undo it right away on the job's page, or later under Writing rules on “What I know about you”.",
+      "When you edit a draft and save it, the app compares the two versions and may learn a rule such as “Avoid the word ‘passionate’”. You can undo it right away on the job's page, or later under Writing rules in Memory.",
   },
   {
     question: "What does the tone setting change?",
     answer:
-      "How the app writes for you: new cover letters, chat answers, interview feedback and the help bot. Formal, friendly or concise. Change it under Writing preferences on “What I know about you”.",
+      "How the app writes for you: new cover letters, chat answers, interview feedback and the help bot. Formal, friendly or concise. Change it under Writing preferences in Memory.",
   },
   {
     question: "Can I continue later?",
@@ -86,5 +86,5 @@ export const PRIVACY: readonly string[] = [
   "Your profile, documents, jobs, drafts, chats, interviews and what the app remembers are stored on the server that runs this Job-Copilot, under your account. Other accounts can't see them.",
   "Texts are sent to the AI service, and to the web search service for company research and salary estimates, only while such a step runs. In offline demo mode nothing is sent out: answers come from built-in sample data.",
   "Unsaved edits are kept in this browser until you save them, and are removed when you sign out.",
-  "“What I know about you” shows everything that is stored. You can change or delete each item there, and “Delete all my data” removes everything but the account itself.",
+  "Memory (“What I know about you”) shows everything that is stored. You can change or delete each item there, and “Delete all my data” removes everything but the account itself.",
 ];

@@ -20,7 +20,9 @@ documentation. No new features.
    document how to update them.
 4. **Final side-by-side review** of the six mockup pages at 1585 × 992 with the mockup fixture.
    Put each pair under `docs/design/screenshots/final/` and list the remaining differences in
-   PROGRESS.md, each marked "deliberate (plan deviation N)" or "fixed".
+   PROGRESS.md, each marked "deliberate (plan deviation N)" or "fixed". Commit **only** these
+   six comparison images, converted to WebP or compressed PNG (aim for under 5 MB in total),
+   in a tracked folder such as `docs/design/final/`. The screenshot folders stay gitignored.
 5. **Accessibility pass**: keyboard-only journey (add job → move card → review CV fix → Inbox
    undo → chat), visible focus everywhere, contrast (tokens test plus an axe check in e2e if
    `@axe-core/playwright` is already available; ask before adding it), reduced motion, screen

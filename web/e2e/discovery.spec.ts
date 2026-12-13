@@ -1,6 +1,6 @@
 // The Jobs pages in a real browser, against the real API in offline mode (fixture data only):
 // search, sources, alert import, cross-posting groups, and the rule that opening an application
-// link never marks a job as applied. Saves screenshots in e2e/screenshots/discovery-*.png.
+// link never marks a job as applied. Saves screenshots in test-results/screenshots/discovery-*.png.
 //
 // Needs a fresh offline stack (see playwright.config.ts): the journey counts on an account
 // that has no searches and no listings yet. The tests run in file order and build on it.
@@ -88,7 +88,7 @@ async function expectHeadingOrder(page: Page): Promise<void> {
 
 async function openJobs(page: Page): Promise<void> {
   await page.goto("/jobs");
-  await expect(page.getByRole("heading", { level: 1, name: "Jobs" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Find jobs" })).toBeVisible();
 }
 
 /** The one card of the role that several sources carry. */

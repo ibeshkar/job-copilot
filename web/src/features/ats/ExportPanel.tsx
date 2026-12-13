@@ -402,7 +402,7 @@ function JobLinkSection({
         />
       ) : jobs.data.length === 0 ? (
         <p className={classes.note}>
-          There is no job on your board yet. Save a role on the Jobs page to link this CV to it.
+          There is no job on your board yet. Save a role on Find jobs to link this CV to it.
         </p>
       ) : candidates.length === 0 ? null : (
         <div className={classes.form}>

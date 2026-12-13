@@ -40,6 +40,8 @@ get details right.
    `next_action_date`: a tinted info row with date and time instead of the date line, plus a
    small Gmail mark when the move came from Gmail. Offer: "Offer received" green chip. Card
    16 px padding, 10 px corners, 1 px border, quiet shadow; selected and hover states.
+   P0 note: board cards don't show the time of a next action. Show date **and** time when
+   `next_action_date` has a time part (24-hour format, the user's timezone).
 5. **"+ Add"** at the bottom of each column opens Add application with that stage preselected.
 6. **Moving cards**: keep native drag, the "Move to…" menu (keyboard and touch), history and undo
    with the same behaviour; restyle the drop target and the undo toast.

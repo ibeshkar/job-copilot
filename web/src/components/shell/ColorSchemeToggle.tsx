@@ -5,6 +5,10 @@
 import { ActionIcon, useComputedColorScheme, useMantineColorScheme } from "@mantine/core";
 import { IconMoon, IconSun } from "@tabler/icons-react";
 
+import { Icon } from "../Icon";
+
+import classes from "./shell.module.css";
+
 export function ColorSchemeToggle() {
   const { setColorScheme } = useMantineColorScheme();
   // "light" on the server and during hydration; the real value arrives right after.
@@ -12,16 +16,14 @@ export function ColorSchemeToggle() {
   const next = current === "dark" ? "light" : "dark";
   return (
     <ActionIcon
-      variant="default"
+      variant="subtle"
+      className={classes.headerIcon}
       size="lg"
+      radius="xl"
       onClick={() => setColorScheme(next)}
       aria-label={`Switch to ${next} theme`}
     >
-      {current === "dark" ? (
-        <IconSun size={18} aria-hidden="true" />
-      ) : (
-        <IconMoon size={18} aria-hidden="true" />
-      )}
+      <Icon icon={current === "dark" ? IconSun : IconMoon} />
     </ActionIcon>
   );
 }

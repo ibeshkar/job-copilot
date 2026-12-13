@@ -1,5 +1,6 @@
 /* Global styles: page background, focus ring, a few resets. Colours come from the `--jc-*`
-   variables defined in src/theme/theme.ts (generated from src/theme/tokens.ts). */
+   variables defined in src/theme/theme.ts (generated from src/theme/tokens.ts). Component
+   defaults live in src/theme/components.module.css, not here. */
 
 html {
   text-size-adjust: 100%;
@@ -8,22 +9,25 @@ html {
 body {
   background: var(--jc-color-page);
   color: var(--jc-color-text);
-  font-feature-settings: "kern", "liga", "calt";
+  font-feature-settings: "kern", "liga", "calt", "cv11";
   text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-/* One visible focus style for every interactive element, keyboard only. */
+/* One visible focus style for every interactive element, keyboard only: 3 px, 3 px away.
+   Mantine controls get the same ring through the theme's focusClassName. */
 :where(a, button, input, select, textarea, summary, [role="button"], [tabindex]):focus-visible {
-  outline: 2px solid var(--jc-color-focus);
-  outline-offset: 2px;
+  outline: 3px solid var(--jc-color-focus);
+  outline-offset: 3px;
 }
 
 :where(main):focus {
   outline: none;
 }
 
-/* Controls need a 3:1 outline against the surface (WCAG 1.4.11). */
-.mantine-Input-input:not([data-error]),
+/* Checkboxes, radios and switches need a 3:1 outline against the surface (WCAG 1.4.11).
+   Text inputs get theirs from the theme (components.module.css → .input). */
 .mantine-Checkbox-input,
 .mantine-Radio-radio,
 .mantine-Switch-track {
@@ -31,21 +35,28 @@ body {
   border-color: var(--jc-color-border-strong);
 }
 
-.mantine-Button-root[data-variant="default"] {
-  border-color: var(--jc-color-border-strong);
+/* Every Tabler outline icon draws at stroke 1.8, also where a page still renders one
+   directly instead of through <Icon> (src/components/Icon.tsx). */
+svg.tabler-icon {
+  stroke-width: 1.8;
+  flex: none;
 }
 
-/* Numbers in tables and counters line up. */
-:where(table, [data-numeric]) {
+/* Numbers in tables, dates and counters line up. */
+:where(table, time, [data-numeric]) {
   font-variant-numeric: tabular-nums;
 }
 
 ::selection {
-  background: var(--jc-tone-amber-bg);
-  color: var(--jc-tone-amber-fg);
+  background: var(--jc-color-active);
+  color: var(--jc-color-heading);
 }
 
 @media (prefers-reduced-motion: reduce) {
+  :root {
+    --jc-duration: 0ms;
+  }
+
   *,
   *::before,
   *::after {

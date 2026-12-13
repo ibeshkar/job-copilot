@@ -160,6 +160,7 @@ function Workspace({ jobId, snapshot, job }: WorkspaceProps) {
     <>
       <PageHeader
         title={snapshot.title}
+        breadcrumbs={[{ label: "Applications", href: "/board" }, { label: snapshot.title }]}
         description={
           <span className={classes.metaLine}>
             <UntrustedText as="span" text={company} preserveLineBreaks={false} />
@@ -347,7 +348,10 @@ export function WorkspaceView({ jobId }: WorkspaceViewProps) {
     if (workflow.error.isNotFound) {
       return (
         <>
-          <PageHeader title="Job not found" />
+          <PageHeader
+            title="Job not found"
+            breadcrumbs={[{ label: "Applications", href: "/board" }, { label: "Job not found" }]}
+          />
           <EmptyState
             title="This job doesn't exist"
             description="It may have been deleted, or the link is wrong. Your other jobs are on the board."
@@ -358,7 +362,10 @@ export function WorkspaceView({ jobId }: WorkspaceViewProps) {
     }
     return (
       <>
-        <PageHeader title="Job" />
+        <PageHeader
+          title="Job"
+          breadcrumbs={[{ label: "Applications", href: "/board" }, { label: "Job" }]}
+        />
         <ErrorAlert
           error={workflow.error}
           title="Couldn't load this job"

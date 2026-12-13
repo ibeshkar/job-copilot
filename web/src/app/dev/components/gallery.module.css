@@ -2,7 +2,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--mantine-spacing-xl);
-  max-width: 60rem;
+  max-width: 75rem;
   margin-inline: auto;
   padding: var(--mantine-spacing-lg) var(--mantine-spacing-md) calc(var(--mantine-spacing-xl) * 2);
 }
@@ -21,4 +21,81 @@
   margin: 0;
   color: var(--jc-color-text-muted);
   font-size: var(--mantine-font-size-sm);
+}
+
+.swatchTable {
+  display: grid;
+  gap: 2px;
+  font-size: var(--mantine-font-size-sm);
+}
+
+.swatchRow {
+  display: grid;
+  grid-template-columns: minmax(8rem, 1fr) repeat(2, minmax(10rem, 1.4fr));
+  gap: var(--mantine-spacing-sm);
+  align-items: center;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--jc-color-divider);
+}
+
+.swatchCell {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+}
+
+.colourBox {
+  width: 56px;
+  height: 28px;
+  border: 1px solid var(--jc-color-border);
+  border-radius: var(--mantine-radius-sm);
+}
+
+.chipSample {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 56px;
+  padding: 4px 10px;
+  border-radius: var(--mantine-radius-sm);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.dotSample {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.pairGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  gap: var(--mantine-spacing-sm);
+}
+
+.pairPanel {
+  padding: var(--mantine-spacing-md);
+  border: 1px solid var(--jc-color-border);
+  border-radius: var(--mantine-radius-md);
+}
+
+.pairTitle {
+  margin: 0 0 var(--mantine-spacing-xs);
+  font-weight: 650;
+}
+
+.pairList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-xs);
+}
+
+.inputGrid,
+.cardGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: var(--mantine-spacing-md);
+  align-items: start;
 }

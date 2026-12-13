@@ -25,3 +25,7 @@ data/runtime/*
 # Personal notes (kept local only)
 docs/review-prep/
 Job-Copilot-Production-Review.md
+
+# Redesign screenshots (kept on disk for comparisons, never committed; P8 commits a small set)
+docs/design/baseline/
+docs/design/screenshots/

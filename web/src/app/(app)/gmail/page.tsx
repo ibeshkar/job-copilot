@@ -7,7 +7,7 @@ import type { Metadata } from "next";
 
 import { GmailView, parseReturnOutcome } from "@/features/gmail";
 
-export const metadata: Metadata = { title: "Gmail tracking" };
+export const metadata: Metadata = { title: "Inbox" };
 
 interface GmailPageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;

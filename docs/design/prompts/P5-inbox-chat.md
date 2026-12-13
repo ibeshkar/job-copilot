@@ -69,6 +69,12 @@ and fails if a body-like column appears.
    `ThreadList`), **New chat** primary in the header. Narrow screens: recent chats in a drawer.
 2. Messages: user bubbles on the right (selected fill) with the avatar; Copilot answers on the
    left with the logo mark, readable width (about 70 characters).
+   Answers are plain text today, so model lists show as "-Range …" lines (P0 baseline note).
+   Render a **safe Markdown subset** (paragraphs, lists, bold, italic, inline code, links that
+   open in a new tab with `rel="noopener noreferrer"`) with a renderer that never outputs raw
+   HTML (for example `react-markdown` without `rehype-raw`; ask before adding it if no Markdown
+   renderer is in `package.json`). Text from web sources stays marked as untrusted. Add tests
+   that `<script>`, `<img onerror>` and `javascript:` links render as inert text.
 3. **Company card**: logo + "Company · City", then the answer text with source links.
 4. **Salary card** (info background): "Role · City", the range in large tabular numbers, then a
    line like "Annual base salary, gross EUR · based on 7 figures from 4 sources · updated 12 Dec"

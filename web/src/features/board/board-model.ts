@@ -106,7 +106,7 @@ export function fitTone(card: Pick<JobCard, "fit_band">): ToneName {
 
 const SOURCE_LABELS: Record<string, string> = {
   manual: "You",
-  copilot: "Copilot chat (approved by you)",
+  copilot: "Copilot Chat (approved by you)",
   workflow: "Application workflow",
   discovery: "Job search",
   gmail: "Gmail tracking",

@@ -1,6 +1,6 @@
 // The copilot chat in a real browser, against the real API in offline mode (the deterministic
 // stand-in model of app/offline/chat.py, fixture pages and fixture search results; nothing
-// leaves the machine). Saves screenshots in e2e/screenshots/chat-*.png.
+// leaves the machine). Saves screenshots in test-results/screenshots/chat-*.png.
 //
 // The journey: a new chat answers from the user's documents (retrieval tool shown) → a board
 // change waits on an approval card → declined: the board is unchanged → asked again and
@@ -223,7 +223,7 @@ test.describe("copilot chat", () => {
     const problems = watchPage(page, baseURL ?? "");
 
     await page.goto("/chat");
-    await expect(page.getByRole("heading", { level: 1, name: "Copilot chat" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Copilot Chat" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Ask the copilot" })).toBeVisible();
     // The profile and documents are there: no "set up first" note.
     await expect(page.getByTestId("chat-setup-notice")).toHaveCount(0);

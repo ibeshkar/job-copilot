@@ -51,8 +51,8 @@ test.describe("account", () => {
 
     // Lands on the board, inside the app shell.
     await expect(page).toHaveURL(/\/board$/);
-    await expect(page).toHaveTitle("Board · Job-Copilot");
-    await expect(page.getByRole("heading", { level: 1, name: "Board" })).toBeVisible();
+    await expect(page).toHaveTitle("Applications · Job-Copilot");
+    await expect(page.getByRole("heading", { level: 1, name: "Applications" })).toBeVisible();
     await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
     await expect(page.getByTestId("user-menu")).toContainText("Ada Example");
 
@@ -66,7 +66,7 @@ test.describe("account", () => {
     // Reload: still signed in, same page.
     await page.reload();
     await expect(page).toHaveURL(/\/board$/);
-    await expect(page.getByRole("heading", { level: 1, name: "Board" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Applications" })).toBeVisible();
     await expect(page.getByTestId("user-menu")).toContainText("Ada Example");
 
     // Sign out through the user menu.

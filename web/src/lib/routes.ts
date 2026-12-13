@@ -41,36 +41,137 @@ export function loginUrl(current?: string | null): string {
   return next ? `${LOGIN_PATH}?next=${encodeURIComponent(next)}` : LOGIN_PATH;
 }
 
+export type NavKey =
+  | "overview"
+  | "jobs"
+  | "applications"
+  | "cv"
+  | "interview"
+  | "inbox"
+  | "chat"
+  | "memory"
+  | "help"
+  | "settings";
+
+/** Sidebar groups, top to bottom; "footer" sits at the bottom above the account row. */
+export type NavGroup = "work" | "inbox" | "memory" | "footer";
+
 export interface NavItem {
+  key: NavKey;
   href: string;
+  /** The visible label; also the page's <h1> and the start of its <title>. */
   label: string;
-  /** One line shown under the page title and in the empty state. */
+  /** One line about the page: the empty state, the gallery. */
   description: string;
+  group: NavGroup;
+  /**
+   * A stand-in link until the page exists (P6 builds Overview and Interview prep). It is never
+   * marked as the current page unless it matches the address exactly, query included.
+   */
+  temporary?: boolean;
 }
+
+/** The board filtered to one stage (BoardView reads `?stage=`). */
+export const INTERVIEW_PREP_PATH = "/board?stage=interview";
 
 /** The main navigation, in the order of the job seeker's journey. */
 export const NAV_ITEMS: readonly NavItem[] = [
-  { href: "/board", label: "Board", description: "Every application and where it stands." },
-  { href: "/jobs", label: "Jobs", description: "Search live job sources and save roles." },
   {
+    key: "overview",
+    href: HOME_PATH,
+    label: "Overview",
+    description: "What needs your attention today.",
+    group: "work",
+    temporary: true,
+  },
+  {
+    key: "jobs",
+    href: "/jobs",
+    label: "Find jobs",
+    description: "Search live job sources and save roles.",
+    group: "work",
+  },
+  {
+    key: "applications",
+    href: "/board",
+    label: "Applications",
+    description: "Every application and where it stands.",
+    group: "work",
+  },
+  {
+    key: "cv",
     href: "/cv",
-    label: "ATS CV review",
-    description: "Check how a CV survives automated parsing.",
+    label: "CV Studio",
+    description: "Check how a CV survives automated parsing, fix it and export it.",
+    group: "work",
   },
-  { href: "/chat", label: "Copilot chat", description: "Ask questions and make changes by chat." },
   {
+    key: "interview",
+    href: INTERVIEW_PREP_PATH,
+    label: "Interview prep",
+    description: "Your applications in the Interview stage.",
+    group: "work",
+    temporary: true,
+  },
+  {
+    key: "inbox",
     href: "/gmail",
-    label: "Gmail tracking",
-    description: "Update the board from application emails.",
+    label: "Inbox",
+    description: "Update your applications from job emails.",
+    group: "inbox",
   },
   {
-    href: "/memory",
-    label: "What I know about you",
-    description: "Your profile, documents, facts and writing rules.",
+    key: "chat",
+    href: "/chat",
+    label: "Copilot Chat",
+    description: "Ask questions and make changes by chat.",
+    group: "inbox",
   },
-  { href: "/help", label: "Help", description: "How Job-Copilot works." },
-  { href: "/settings", label: "Settings", description: "Account, model and usage." },
+  {
+    key: "memory",
+    href: "/memory",
+    label: "Memory",
+    description: "What I know about you: profile, documents, facts and writing rules.",
+    group: "memory",
+  },
+  {
+    key: "help",
+    href: "/help",
+    label: "Help",
+    description: "How Job-Copilot works.",
+    group: "footer",
+  },
+  {
+    key: "settings",
+    href: "/settings",
+    label: "Settings",
+    description: "Account, model and usage.",
+    group: "footer",
+  },
 ];
+
+export function navItem(key: NavKey): NavItem {
+  const item = NAV_ITEMS.find((candidate) => candidate.key === key);
+  if (!item) throw new Error(`unknown nav item ${key}`);
+  return item;
+}
+
+/**
+ * The nav item for the page at `pathname` (+ `search`, e.g. "?stage=interview"): a temporary
+ * item only on its exact address, otherwise the item whose page contains `pathname`.
+ */
+export function activeNavKey(pathname: string, search = ""): NavKey | null {
+  const query = new URLSearchParams(search);
+  for (const item of NAV_ITEMS) {
+    if (!item.temporary) continue;
+    const [path, itemSearch = ""] = item.href.split("?");
+    if (!itemSearch || pathname !== path) continue;
+    const wanted = new URLSearchParams(itemSearch);
+    if ([...wanted].every(([name, value]) => query.get(name) === value)) return item.key;
+  }
+  const match = NAV_ITEMS.find((item) => !item.temporary && isActivePath(pathname, item.href));
+  return match?.key ?? null;
+}
 
 /** True when `pathname` is the nav item's page or a page below it. */
 export function isActivePath(pathname: string, href: string): boolean {

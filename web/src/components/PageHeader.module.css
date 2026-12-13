@@ -1,12 +1,17 @@
 .header {
+  margin-bottom: var(--mantine-spacing-xl);
+}
+
+.header[data-with-tabs] {
+  margin-bottom: var(--mantine-spacing-lg);
+}
+
+.top {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
-  gap: var(--mantine-spacing-sm) var(--mantine-spacing-lg);
-  margin-bottom: var(--mantine-spacing-lg);
-  padding-bottom: var(--mantine-spacing-md);
-  border-bottom: 1px solid var(--jc-color-border);
+  gap: var(--mantine-spacing-md) var(--mantine-spacing-lg);
 }
 
 .text {
@@ -18,7 +23,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  gap: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  min-height: 48px;
 }
 
 .title {
@@ -28,9 +34,9 @@
 
 .description {
   max-width: var(--jc-prose-width);
-  margin: var(--mantine-spacing-xs) 0 0;
-  color: var(--jc-color-text-muted);
-  font-size: var(--mantine-font-size-sm);
+  margin: 6px 0 0;
+  color: var(--jc-color-text-secondary);
+  font-size: var(--mantine-font-size-md);
   line-height: 1.5;
 }
 
@@ -38,5 +44,17 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--mantine-spacing-xs);
+  gap: var(--mantine-spacing-sm);
+}
+
+.tabs {
+  margin-top: var(--mantine-spacing-lg);
+}
+
+/* Phones: a smaller title so long names wrap less. */
+@media (width < $jc-breakpoint-drawer) {
+  .title {
+    font-size: 32px;
+    line-height: 40px;
+  }
 }

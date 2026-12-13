@@ -59,7 +59,12 @@ This is the largest phase. Do Find jobs first, commit it, then CV Studio, and co
    `boxes` (list of `[x0, y0, x1, y1]` in PDF points) using `pdfplumber` character positions,
    computed when the review runs and stored with the finding. When there's no exact match, leave
    them empty. Tests with the synthetic two-column and header CVs.
-2. An endpoint that serves the original uploaded PDF to its owner only (if one doesn't exist),
+2. The mockup shows an "Inconsistent date format" issue, but no ATS check produces it today
+   (P0 note). Add it only if a current ATS vendor source supports dates as a parsing problem
+   (for example dates the parser can't read). Record the source and date in the rubric like
+   the other checks. If no source supports it, don't add it, and list it in PROGRESS.md as a
+   deliberate difference.
+3. An endpoint that serves the original uploaded PDF to its owner only (if one doesn't exist),
    with `Content-Disposition: inline` and the same security headers as other downloads.
 
 ### Frontend

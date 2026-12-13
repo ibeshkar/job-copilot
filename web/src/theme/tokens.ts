@@ -2,60 +2,131 @@
 // Why: every colour pair that carries text is checked against WCAG AA in tokens.test.ts, in the
 //      light and the dark scheme. Components use the CSS variables generated from these
 //      (`--jc-…`, see theme.ts), never hex values.
+// Source: the light values are the redesign palette (docs/design/REDESIGN_PLAN.md, taken from
+//      the reference images in docs/design/reference/). The mockups are light only; the dark
+//      values are a navy/slate palette derived with the same names and checked the same way.
 
 import type { MantineColorsTuple } from "@mantine/core";
 
 export type SchemeName = "light" | "dark";
 
-/** Text and surface colours for one colour scheme. */
+/** Text, surface and state colours for one colour scheme. */
 export interface SurfaceTokens {
-  /** Page background behind cards. */
+  /** Canvas: the page background behind cards and panels. */
   page: string;
-  /** Cards, inputs, dialogs. */
+  /** Cards, panels, inputs, dialogs, the sidebar and the header. */
   surface: string;
-  /** Recessed areas: code, quoted evidence, the "original" side of a diff. */
+  /** Board lanes and other grouped areas that sit on the canvas. */
+  lane: string;
+  /** Recessed areas: code, quoted evidence, the "original" side of a diff, count pills. */
   sunken: string;
-  /** Dividers and card outlines (decorative, no contrast requirement). */
+  /** Card and panel outlines (decorative, no contrast requirement). */
   border: string;
-  /** Outlines of interactive controls (3:1 against surface and page). */
+  /** Hairlines inside a card or list (decorative). */
+  divider: string;
+  /** Outline of outlined buttons and filter chips; their text label identifies them. */
+  controlBorder: string;
+  /** Outline of inputs, checkboxes and switches: the outline identifies them (3:1). */
   borderStrong: string;
+  /** Page and card titles. */
+  heading: string;
+  /** Body text. */
   text: string;
+  /** Secondary text: labels, supporting lines. */
+  textSecondary: string;
+  /** Metadata: dates, counts, hints. */
   textMuted: string;
-  /** Links and the primary action. */
+  /** Accent text and icons: the active nav item, the selected tab, accent headings. */
   accent: string;
-  /** Text placed on `accent`. */
-  onAccent: string;
-  /** Keyboard focus ring (3:1 against surface and page). */
+  /** Inline links. */
+  link: string;
+  /** The primary action's fill. */
+  primary: string;
+  primaryHover: string;
+  primaryPressed: string;
+  /** Text and icons placed on `primary`. */
+  onPrimary: string;
+  /** Active navigation item, current-step fill. */
+  active: string;
+  /** A selected row or card. */
+  selected: string;
+  /** Information callouts ("Application updated", "How your CV matches"). */
+  info: string;
+  infoBorder: string;
+  /** Keyboard focus ring (3:1 against every surface). */
   focus: string;
+  /** CV Studio: what the parser extracted (amber). */
+  extracted: string;
+  /** CV Studio: a suggested fix (green). */
+  suggestion: string;
+  /** A highlighted region or matched phrase. */
+  highlight: string;
+  /** Error text and icons. */
   danger: string;
+  /** Error callout background. */
+  dangerBg: string;
 }
 
 export const surfaces: Record<SchemeName, SurfaceTokens> = {
   light: {
-    page: "#F5F4EF",
+    page: "#F3F6FA",
     surface: "#FFFFFF",
-    sunken: "#ECEAE3",
-    border: "#D5D1C6",
-    borderStrong: "#857F72",
-    text: "#1D1C19",
-    textMuted: "#57534A",
-    accent: "#0C5F58",
-    onAccent: "#FFFFFF",
-    focus: "#0C5F58",
-    danger: "#A3281C",
+    lane: "#F6F8FB",
+    sunken: "#EEF2F7",
+    border: "#DCE3EE",
+    divider: "#E8EDF4",
+    controlBorder: "#CBD5E1",
+    borderStrong: "#768498",
+    heading: "#050713",
+    text: "#181A23",
+    textSecondary: "#475569",
+    textMuted: "#596579",
+    accent: "#0032FA",
+    link: "#0030DD",
+    primary: "#0032FA",
+    primaryHover: "#002BD8",
+    primaryPressed: "#0022AB",
+    onPrimary: "#FFFFFF",
+    active: "#DDE9FD",
+    selected: "#ECF2FE",
+    info: "#E9F0FD",
+    infoBorder: "#B9CEFF",
+    focus: "#2456ED",
+    extracted: "#FEF5E4",
+    suggestion: "#EAFDEC",
+    highlight: "#FEF1D4",
+    danger: "#991B1B",
+    dangerBg: "#FEE2E2",
   },
   dark: {
-    page: "#171614",
-    surface: "#201F1C",
-    sunken: "#121110",
-    border: "#3A3832",
-    borderStrong: "#857F72",
-    text: "#ECE9E1",
-    textMuted: "#B3AEA2",
-    accent: "#74BEB4",
-    onAccent: "#0B2623",
-    focus: "#74BEB4",
-    danger: "#F4B5AC",
+    page: "#0B1120",
+    surface: "#111A2E",
+    lane: "#0E1628",
+    sunken: "#1A2439",
+    border: "#26324A",
+    divider: "#1D2840",
+    controlBorder: "#34425E",
+    borderStrong: "#6F7E9A",
+    heading: "#F5F7FC",
+    text: "#E2E8F2",
+    textSecondary: "#BAC5D6",
+    textMuted: "#9DAAC0",
+    accent: "#8DA6FF",
+    link: "#9BB1FF",
+    primary: "#3D5CFF",
+    primaryHover: "#3352F0",
+    primaryPressed: "#2944D6",
+    onPrimary: "#FFFFFF",
+    active: "#1C2B57",
+    selected: "#16223F",
+    info: "#142144",
+    infoBorder: "#2E4A8F",
+    focus: "#7B97FF",
+    extracted: "#33270F",
+    suggestion: "#11301E",
+    highlight: "#3A2C0C",
+    danger: "#FCA5A5",
+    dangerBg: "#3B1418",
   },
 };
 
@@ -69,81 +140,150 @@ export type ToneName = "neutral" | "blue" | "violet" | "green" | "red" | "amber"
 
 export const tones: Record<SchemeName, Record<ToneName, TonePair>> = {
   light: {
-    neutral: { bg: "#ECEAE3", fg: "#45423B" },
-    blue: { bg: "#E1ECF9", fg: "#1B4F8A" },
-    violet: { bg: "#EFE6F8", fg: "#5B2C8C" },
-    green: { bg: "#DFF1E3", fg: "#1C5E2E" },
-    red: { bg: "#F9E3E0", fg: "#8E2A1E" },
-    amber: { bg: "#FBEFD0", fg: "#6E4A00" },
-    orange: { bg: "#F6E6D6", fg: "#703C0C" },
+    neutral: { bg: "#EEF2F7", fg: "#3E4A5C" },
+    blue: { bg: "#E1EAFE", fg: "#0029C2" },
+    violet: { bg: "#EEE8FD", fg: "#5B2BB5" },
+    green: { bg: "#DDF5E3", fg: "#146C2E" },
+    red: { bg: "#FEE2E2", fg: "#991B1B" },
+    amber: { bg: "#FEF1D4", fg: "#7A4A00" },
+    orange: { bg: "#FDE9D7", fg: "#8A3B0B" },
   },
   dark: {
-    neutral: { bg: "#2E2C28", fg: "#D5D1C6" },
-    blue: { bg: "#17314F", fg: "#A9CCF5" },
-    violet: { bg: "#33214A", fg: "#D5B8F2" },
-    green: { bg: "#173A22", fg: "#A5DDB3" },
-    red: { bg: "#4A1F19", fg: "#F4B5AC" },
-    amber: { bg: "#453400", fg: "#F3D27A" },
-    orange: { bg: "#45301A", fg: "#EFC89D" },
+    neutral: { bg: "#1E2940", fg: "#C7D0DE" },
+    blue: { bg: "#172A5C", fg: "#AFC2FF" },
+    violet: { bg: "#2B2152", fg: "#CDB8FF" },
+    green: { bg: "#12321F", fg: "#9EE0B0" },
+    red: { bg: "#3B1418", fg: "#FCA5A5" },
+    amber: { bg: "#3A2C0C", fg: "#F5D27A" },
+    orange: { bg: "#3D2410", fg: "#F6BE8E" },
   },
 };
 
 export const toneNames = Object.keys(tones.light) as ToneName[];
 
+/**
+ * A board stage's colours: the dot beside the column title, and the chip (`fg` on `bg`
+ * meets 4.5:1). The dot is never the only signal: a text label is always next to it.
+ * "closed" is the Rejected stage, shown neutral.
+ */
+export interface StageTokens {
+  dot: string;
+  bg: string;
+  fg: string;
+}
+
+export type StageTokenName = "saved" | "applied" | "interview" | "offer" | "closed";
+
+export const stages: Record<SchemeName, Record<StageTokenName, StageTokens>> = {
+  light: {
+    saved: { dot: "#4A586E", bg: "#EEF2F7", fg: "#334155" },
+    applied: { dot: "#0B4DEB", bg: "#DCE7FD", fg: "#0029C2" },
+    interview: { dot: "#E6A322", bg: "#FEF1D4", fg: "#7A3D05" },
+    offer: { dot: "#13893A", bg: "#DDF5E3", fg: "#11632A" },
+    closed: { dot: "#8A94A6", bg: "#EEF1F5", fg: "#4A5568" },
+  },
+  dark: {
+    saved: { dot: "#94A3B8", bg: "#1E2940", fg: "#C7D0DE" },
+    applied: { dot: "#6C8CFF", bg: "#172A5C", fg: "#AFC2FF" },
+    interview: { dot: "#F0B544", bg: "#3A2C0C", fg: "#F5D27A" },
+    offer: { dot: "#3FBF6A", bg: "#12321F", fg: "#9EE0B0" },
+    closed: { dot: "#6F7E9A", bg: "#1A2235", fg: "#A9B4C7" },
+  },
+};
+
+export const stageTokenNames = Object.keys(stages.light) as StageTokenName[];
+
 // Mantine wants ten shades per colour, light to dark.
-export const pine: MantineColorsTuple = [
-  "#E8F4F2",
-  "#CFE7E3",
-  "#A3D3CC",
-  "#74BEB4",
-  "#4DAA9E",
-  "#2F9588",
-  "#1B7D72",
-  "#0F6A61",
-  "#0C5F58",
-  "#084A44",
+
+/** The primary blue, built around #0032FA (shade 6). */
+export const brand: MantineColorsTuple = [
+  "#ECF2FE",
+  "#DDE9FD",
+  "#B9CEFF",
+  "#8DA6FF",
+  "#6283FF",
+  "#3D5CFF",
+  "#0032FA",
+  "#002BD8",
+  "#0022AB",
+  "#001A80",
 ];
 
-/** Warm neutrals (replaces Mantine's blue-ish gray). */
-export const stone: MantineColorsTuple = [
-  "#F5F4EF",
-  "#ECEAE3",
-  "#E0DDD3",
-  "#D5D1C6",
-  "#B5B0A3",
-  "#857F72",
-  "#6B665C",
-  "#57534A",
-  "#33312C",
-  "#1D1C19",
+/** Cool neutrals (replaces Mantine's gray). */
+export const slate: MantineColorsTuple = [
+  "#F3F6FA",
+  "#EEF2F7",
+  "#E8EDF4",
+  "#DCE3EE",
+  "#CBD5E1",
+  "#94A3B8",
+  "#768498",
+  "#596579",
+  "#475569",
+  "#181A23",
 ];
 
 /** Dark-scheme surfaces, light (text) to dark (deepest background). */
-export const charcoal: MantineColorsTuple = [
-  "#ECE9E1",
-  "#C9C5BA",
-  "#B3AEA2",
-  "#857F72",
-  "#3A3832",
-  "#2E2C28",
-  "#262521",
-  "#201F1C",
-  "#171614",
-  "#121110",
+export const navy: MantineColorsTuple = [
+  "#E2E8F2",
+  "#BAC5D6",
+  "#9DAAC0",
+  "#6F7E9A",
+  "#34425E",
+  "#26324A",
+  "#1A2439",
+  "#111A2E",
+  "#0B1120",
+  "#070B16",
 ];
 
-export const brick: MantineColorsTuple = [
-  "#FDF1EF",
-  "#F9E3E0",
-  "#F4B5AC",
-  "#EB8A7C",
-  "#DE6453",
-  "#CD4634",
-  "#B93425",
-  "#A3281C",
-  "#8E2A1E",
-  "#6E1D14",
+export const red: MantineColorsTuple = [
+  "#FEF2F2",
+  "#FEE2E2",
+  "#FECACA",
+  "#FCA5A5",
+  "#F87171",
+  "#EF4444",
+  "#DC2626",
+  "#B91C1C",
+  "#991B1B",
+  "#7F1D1D",
 ];
+
+/** Elevation: soft, cool shadows (light) and deeper ones that still read on navy (dark). */
+export interface ShadowTokens {
+  /** Cards at rest. */
+  card: string;
+  /** Menus, popovers, tooltips, notifications. */
+  overlay: string;
+  /** Modals and drawers. */
+  dialog: string;
+}
+
+export const shadows: Record<SchemeName, ShadowTokens> = {
+  light: {
+    card: "0 1px 2px rgb(15 23 42 / 0.05)",
+    overlay: "0 8px 24px rgb(15 23 42 / 0.12), 0 1px 3px rgb(15 23 42 / 0.08)",
+    dialog: "0 24px 48px rgb(15 23 42 / 0.18)",
+  },
+  dark: {
+    card: "0 1px 2px rgb(0 0 0 / 0.35)",
+    overlay: "0 8px 24px rgb(0 0 0 / 0.5), 0 1px 3px rgb(0 0 0 / 0.4)",
+    dialog: "0 24px 48px rgb(0 0 0 / 0.6)",
+  },
+};
+
+/** Modal and drawer backdrops. */
+export const overlayColor: Record<SchemeName, string> = {
+  light: "#0B1120",
+  dark: "#000000",
+};
+
+/** The browser's address-bar colour (the page background) per scheme. */
+export const browserThemeColor: Record<SchemeName, string> = {
+  light: surfaces.light.page,
+  dark: surfaces.dark.page,
+};
 
 /** WCAG relative luminance of a `#RRGGBB` colour. */
 export function luminance(hex: string): number {

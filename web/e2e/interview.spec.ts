@@ -1,5 +1,5 @@
 // Interview practice in a real browser, against the real API in offline mode (the deterministic
-// interview coach of app/offline/coach.py). Saves screenshots in e2e/screenshots/interview-*.png.
+// interview coach of app/offline/coach.py). Saves screenshots in test-results/screenshots/interview-*.png.
 //
 // The journey: a job analysed through the API with the page's session → start → answer →
 // feedback → next question → a typed answer and a reload: the same open question with the

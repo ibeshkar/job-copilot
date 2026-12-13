@@ -7,7 +7,8 @@ import { expect, type Page } from "@playwright/test";
 export const E2E_EMAIL = process.env.E2E_EMAIL ?? "e2e@example.com";
 export const E2E_PASSWORD = process.env.E2E_PASSWORD ?? "correct-horse-battery-e2e";
 export const E2E_NAME = "Ada Example";
-export const SCREENSHOT_DIR = "e2e/screenshots";
+// Inside Playwright's output folder: gitignored, and cleared at the start of every run.
+export const SCREENSHOT_DIR = "test-results/screenshots";
 
 export interface AuthStatus {
   registration_open: boolean;
@@ -91,14 +92,14 @@ export async function ensureSignedIn(
     });
     if (attempt.ok()) {
       await page.goto("/board");
-      await expect(page.getByRole("heading", { level: 1, name: "Board" })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1, name: "Applications" })).toBeVisible();
       return "registered";
     }
   }
   await page.goto("/login");
   await signIn(page, account);
   await expect(page).toHaveURL(/\/board$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Board" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Applications" })).toBeVisible();
   return "signed-in";
 }
 

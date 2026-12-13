@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { isActivePath, isPublicPath, loginUrl, safeNextPath } from "./routes";
+import {
+  activeNavKey,
+  isActivePath,
+  isPublicPath,
+  loginUrl,
+  NAV_ITEMS,
+  safeNextPath,
+} from "./routes";
 
 describe("isPublicPath", () => {
   it("allows only the sign-in and sign-up pages", () => {
@@ -56,5 +63,40 @@ describe("isActivePath", () => {
     expect(isActivePath("/jobs", "/jobs")).toBe(true);
     expect(isActivePath("/jobs/3", "/jobs")).toBe(true);
     expect(isActivePath("/jobs-archive", "/jobs")).toBe(false);
+  });
+});
+
+describe("activeNavKey", () => {
+  it("marks the page that contains the address, nested pages included", () => {
+    expect(activeNavKey("/board")).toBe("applications");
+    expect(activeNavKey("/board/12")).toBe("applications");
+    expect(activeNavKey("/jobs/sources")).toBe("jobs");
+    expect(activeNavKey("/cv/3")).toBe("cv");
+    expect(activeNavKey("/gmail")).toBe("inbox");
+    expect(activeNavKey("/welcome")).toBeNull();
+  });
+
+  it("marks a temporary item only on its exact address", () => {
+    expect(activeNavKey("/board", "?stage=interview")).toBe("interview");
+    expect(activeNavKey("/board", "?stage=offer")).toBe("applications");
+    // Overview points at the board until P6, but the board is Applications.
+    expect(activeNavKey("/board", "")).not.toBe("overview");
+  });
+
+  it("lists every main page once, with unique labels", () => {
+    const labels = NAV_ITEMS.map((item) => item.label);
+    expect(new Set(labels).size).toBe(labels.length);
+    expect(labels).toEqual([
+      "Overview",
+      "Find jobs",
+      "Applications",
+      "CV Studio",
+      "Interview prep",
+      "Inbox",
+      "Copilot Chat",
+      "Memory",
+      "Help",
+      "Settings",
+    ]);
   });
 });

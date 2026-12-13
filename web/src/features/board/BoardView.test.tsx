@@ -18,10 +18,11 @@ import {
 } from "./testing";
 
 const router = { push: vi.fn(), replace: vi.fn(), refresh: vi.fn() };
+let search = new URLSearchParams();
 vi.mock("next/navigation", () => ({
   useRouter: () => router,
   usePathname: () => "/board",
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => search,
 }));
 
 type Card = Schemas["JobCard"];
@@ -103,6 +104,7 @@ async function moveTo(title: string, stage: string): Promise<void> {
 
 beforeEach(() => {
   router.push.mockClear();
+  search = new URLSearchParams();
   setWide(true);
 });
 
@@ -132,6 +134,28 @@ describe("BoardView", () => {
     expect(
       within(screen.getByTestId("column-offer")).getByText("Offers show up here."),
     ).toBeInTheDocument();
+  });
+
+  it("shows one stage only for ?stage=interview, with a way back to all stages", async () => {
+    search = new URLSearchParams("stage=interview");
+    boardServer(CARDS);
+    renderSignedIn(<BoardView />);
+
+    expect(await screen.findByTestId("column-interview")).toBeInTheDocument();
+    expect(screen.queryByTestId("column-saved")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("column-applied")).not.toBeInTheDocument();
+    expect(screen.getByTestId("stage-only")).toHaveTextContent("Showing the Interview stage only.");
+    expect(screen.getByRole("link", { name: "Show all stages" })).toHaveAttribute("href", "/board");
+  });
+
+  it("ignores an unknown ?stage= value", async () => {
+    search = new URLSearchParams("stage=hired");
+    boardServer(CARDS);
+    renderSignedIn(<BoardView />);
+
+    expect(await screen.findByTestId("column-saved")).toBeInTheDocument();
+    expect(screen.getByTestId("column-offer")).toBeInTheDocument();
+    expect(screen.queryByTestId("stage-only")).not.toBeInTheDocument();
   });
 
   it("moves a card through its menu, offers Undo with focus on it, and undoes the move", async () => {
@@ -294,7 +318,7 @@ describe("BoardView", () => {
     );
     expect(within(callout).getByText(/Your profile:/)).toHaveTextContent("to do");
     // The board itself stays: its heading, the empty state and "Add job" are there.
-    expect(screen.getByRole("heading", { level: 1, name: "Board" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Applications" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "No jobs on your board yet" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add job" })).toBeEnabled();
   });

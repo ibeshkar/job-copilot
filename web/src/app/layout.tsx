@@ -14,6 +14,7 @@ import { headers } from "next/headers";
 import type { ReactNode } from "react";
 
 import { fontVariables } from "@/theme/fonts";
+import { browserThemeColor } from "@/theme/tokens";
 
 import { Providers } from "./providers";
 
@@ -28,8 +29,8 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#F5F4EF" },
-    { media: "(prefers-color-scheme: dark)", color: "#171614" },
+    { media: "(prefers-color-scheme: light)", color: browserThemeColor.light },
+    { media: "(prefers-color-scheme: dark)", color: browserThemeColor.dark },
   ],
 };
 

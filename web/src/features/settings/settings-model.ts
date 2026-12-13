@@ -83,7 +83,7 @@ export function integrationRows(status: ServerStatus): IntegrationRow[] {
       purpose: "Reading application emails to update the board, after you connect your mailbox.",
       ...gmailState(status),
       href: "/gmail",
-      hrefLabel: "Gmail tracking",
+      hrefLabel: "Inbox",
     },
     {
       id: "token_encryption",

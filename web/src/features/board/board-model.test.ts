@@ -122,7 +122,7 @@ describe("card labels", () => {
   it("labels every source of a move", () => {
     expect(["manual", "copilot", "workflow", "discovery", "gmail"].map(sourceLabel)).toEqual([
       "You",
-      "Copilot chat (approved by you)",
+      "Copilot Chat (approved by you)",
       "Application workflow",
       "Job search",
       "Gmail tracking",
