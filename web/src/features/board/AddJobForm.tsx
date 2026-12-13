@@ -24,19 +24,23 @@ import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { ErrorAlert, StatusBadge } from "@/components";
 import { draftKey, useDraftAutosave, useUser } from "@/hooks";
 import type { ApiError } from "@/lib/api";
+import { BOARD_STAGES, isBoardStage, type BoardStage } from "@/theme";
 
 import {
   addJobRequest,
+  appliedDateField,
   EMPTY_ADD_JOB,
   JOB_TEXT_MAX_CHARS,
   JOB_TEXT_MIN_CHARS,
   mapAddJobError,
+  todayValue,
   validateAddJob,
   type AddJobErrors,
   type AddJobMode,
   type AddJobValues,
 } from "./add-job";
 import { boardKeys, createJob, fetchSampleJobs, type JobDetail, type SampleJob } from "./api";
+import { stageLabel } from "./board-model";
 import classes from "./board.module.css";
 
 export interface AddJobFormProps {
@@ -47,6 +51,11 @@ export interface AddJobFormProps {
   secondaryAction?: ReactNode;
   /** Where the unsent text is kept, e.g. "board:add-job". */
   draftResource: string;
+  /**
+   * Offer a starting stage (the board). Undefined: the job always starts in Saved (/welcome).
+   * Applied, Interview and Offer then ask for the date the user applied.
+   */
+  initialStage?: BoardStage;
 }
 
 const NO_SAMPLE = "";
@@ -56,10 +65,13 @@ export function AddJobForm({
   submitLabel = "Add job",
   secondaryAction,
   draftResource,
+  initialStage,
 }: AddJobFormProps) {
   const user = useUser();
   const queryClient = useQueryClient();
-  const [values, setValues] = useState<AddJobValues>(EMPTY_ADD_JOB);
+  const withStage = initialStage !== undefined;
+  const startStage = initialStage ?? "saved";
+  const [values, setValues] = useState<AddJobValues>({ ...EMPTY_ADD_JOB, stage: startStage });
   const [errors, setErrors] = useState<AddJobErrors>({});
   const [sample, setSample] = useState(NO_SAMPLE);
   const [generalError, setGeneralError] = useState<ApiError | null>(null);
@@ -68,7 +80,8 @@ export function AddJobForm({
   const draft = useDraftAutosave<AddJobValues>(
     draftKey({ userId: user.id, resource: draftResource, revision: "new" }),
     values,
-    { onRestore: (stored) => setValues({ ...EMPTY_ADD_JOB, ...stored }) },
+    // A restored draft keeps its text; the stage is the one this form was opened with.
+    { onRestore: (stored) => setValues({ ...EMPTY_ADD_JOB, ...stored, stage: startStage }) },
   );
 
   const samples = useQuery<SampleJob[], ApiError>({
@@ -113,6 +126,7 @@ export function AddJobForm({
     ...(samples.data ?? []).map((item, index) => ({ value: String(index), label: item.label })),
   ];
   const usingSample = sample !== NO_SAMPLE;
+  const dateRule = appliedDateField(values.stage);
   const length = values.text.trim().length;
 
   return (
@@ -219,11 +233,44 @@ export function AddJobForm({
           />
         </SimpleGrid>
 
+        {withStage ? (
+          <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="md">
+            <NativeSelect
+              label="Stage"
+              description="The column the application starts in."
+              data={BOARD_STAGES.map((stage) => ({ value: stage, label: stageLabel(stage) }))}
+              value={values.stage}
+              onChange={(event) => {
+                const picked = event.currentTarget.value;
+                if (isBoardStage(picked)) change({ stage: picked });
+              }}
+              error={errors.stage}
+            />
+            {dateRule !== "hidden" ? (
+              <TextInput
+                type="date"
+                label="Date you applied"
+                description={
+                  dateRule === "required"
+                    ? "The day you sent the application."
+                    : "Optional: the day you sent the application."
+                }
+                max={todayValue()}
+                value={values.appliedAt}
+                onChange={(event) => change({ appliedAt: event.currentTarget.value })}
+                error={errors.applied_at}
+                required={dateRule === "required"}
+              />
+            ) : null}
+          </SimpleGrid>
+        ) : null}
+
         <ErrorAlert error={generalError} title="Couldn't add the job" />
 
         <Text size="sm" c="dimmed">
-          What happens next: the job is saved to your board and its page opens. There you start the
-          fit analysis, which compares the posting with your documents.
+          What happens next: the job is saved to your board
+          {values.stage !== "saved" ? ` in ${stageLabel(values.stage)}` : ""} and its page opens.
+          There you start the fit analysis, which compares the posting with your documents.
         </Text>
 
         <Group justify="flex-end" gap="xs">

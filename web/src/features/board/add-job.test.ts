@@ -4,6 +4,7 @@ import { apiError } from "@/test/fixtures";
 
 import {
   addJobRequest,
+  appliedDateField,
   EMPTY_ADD_JOB,
   JOB_TEXT_MAX_CHARS,
   JOB_TEXT_MIN_CHARS,
@@ -79,6 +80,8 @@ describe("addJobRequest", () => {
       url: "https://example.com/jobs/1",
       title: "",
       company: "",
+      stage: "saved",
+      applied_at: null,
     });
   });
 
@@ -128,5 +131,47 @@ describe("mapAddJobError", () => {
     const mapped = mapAddJobError(error, "text");
     expect(mapped.fields).toEqual({});
     expect(mapped.general).toBe(error);
+  });
+});
+
+describe("starting stage", () => {
+  const NOW = new Date(2026, 11, 13, 12, 0); // 13 Dec 2026, local time
+
+  it("asks for the date the user applied only where it applies", () => {
+    expect(appliedDateField("saved")).toBe("hidden");
+    expect(appliedDateField("applied")).toBe("required");
+    expect(appliedDateField("interview")).toBe("required");
+    expect(appliedDateField("offer")).toBe("required");
+    expect(appliedDateField("rejected")).toBe("optional");
+  });
+
+  it("needs a typed, not future, date for Applied", () => {
+    const applied = (appliedAt: string) =>
+      validateAddJob(values({ text: POSTING, stage: "applied", appliedAt }), NOW);
+    expect(applied("").applied_at).toBe("Enter the date you applied.");
+    expect(applied("2026-12-14").applied_at).toBe("The date you applied can't be in the future.");
+    expect(applied("2026-12-13")).toEqual({});
+    expect(applied("2026-12-09")).toEqual({});
+    // Closing a job never needs a date.
+    expect(validateAddJob(values({ text: POSTING, stage: "rejected" }), NOW)).toEqual({});
+  });
+
+  it("sends the stage, and the date only where the stage takes one", () => {
+    const body = (stage: AddJobValues["stage"]) =>
+      addJobRequest(values({ text: POSTING, stage, appliedAt: "2026-12-09" }));
+    expect(body("applied")).toMatchObject({ stage: "applied", applied_at: "2026-12-09" });
+    expect(body("rejected")).toMatchObject({ stage: "rejected", applied_at: "2026-12-09" });
+    // A date left over from switching back to Saved is not sent.
+    expect(body("saved")).toMatchObject({ stage: "saved", applied_at: null });
+  });
+
+  it("shows the server's message on the date field", () => {
+    const error = apiError(422, {
+      code: "invalid_input",
+      fields: { applied_at: "Enter the date you applied." },
+    });
+    expect(mapAddJobError(error, "text").fields).toEqual({
+      applied_at: "Enter the date you applied.",
+    });
   });
 });

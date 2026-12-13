@@ -5,10 +5,11 @@ Read this first in every redesign session, together with `prompts/RULES.md` and
 
 ## Status
 
-- **Current phase:** P1 (foundation and app shell) is done, on branch `redesign/ui`. P1 is not
-  pushed (P0's commit `51a77d3` was already on `origin`).
-- **Next step:** review the P1 report and the screenshots in `docs/design/screenshots/p1/`
-  (especially the dark palette), then start a new session with `prompts/P2-applications.md`.
+- **Current phase:** P2 (Applications board, list view and card anatomy) is done, on branch
+  `redesign/ui`, not pushed. **P2 is the first approval gate.**
+- **Next step:** the user reviews the look in `docs/design/screenshots/p2/` against
+  `reference/01-applications-board.png` and approves it (or lists changes). Only after approval:
+  a new session with `prompts/P3-logos.md`. P3–P6 must not start before that.
 
 ### Temporary until a later phase
 
@@ -20,7 +21,10 @@ Read this first in every redesign session, together with `prompts/RULES.md` and
 - **Icons:** the shell and shared components use the `<Icon>` helper (`web/src/components/
   Icon.tsx`). Feature pages still import Tabler icons directly; a global rule
   (`svg.tabler-icon { stroke-width: 1.8 }`) gives them the same stroke. Each page moves to
-  `<Icon>` when its phase restyles it (P2, P4, P5, P6).
+  `<Icon>` when its phase restyles it (P4, P5, P6). The board's new parts (cards, columns,
+  list, menus, toast, Gmail chip) use `<Icon>`; the drawer's history list does not yet.
+- **Company logos** are initials in a tinted square (`CompanyLogo`); `company_domain` on board
+  cards is always `null` until P3 fills it.
 - `web/DESIGN.md` still describes the old look under a note that names what changed; P8
   rewrites it.
 
@@ -30,17 +34,17 @@ Run on 13 Dec 2026 on `main` at `f95abfd` (before any redesign change), macOS, P
 Node 24.22.3, Next.js 16.4.6. All green. "Final" is the same suite on the P0 commit (new
 fixture test included).
 
-| Check | Baseline (main) | Final (P0) | P1 | Duration (P1) |
-|---|---|---|---|---|
-| `uv run ruff format --check .` | 342 files formatted | 344 files formatted | 344 files formatted | < 1 s |
-| `uv run ruff check .` | all passed | all passed | all passed | < 1 s |
-| `uv run pytest` | 2,180 passed, 14 `live` deselected, 0 failed | 2,187 passed (+7 new), 14 `live` deselected, 0 failed | 2,187 passed, 14 deselected, 0 failed | 63 s |
-| `JOBCOPILOT_OFFLINE=true uv run python -m evals.offline.run` | 19 / 19 cases; claim precision 1.0, recall 1.0; schema-valid 163 / 169, invalid accepted 0; approvals 12 / 12; cost $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | 3 s |
-| `npm run lint` | passed (0 warnings) | passed (0 warnings) | passed (0 warnings); Prettier clean | 6 s |
-| `npm run typecheck` | passed | passed | passed | 2 s |
-| `npm test` (Vitest) | 71 files, 889 passed | 71 files, 889 passed | 73 files, 1,011 passed (+122: tokens, theme defaults, initials, nav, board stage filter) | 10 s |
-| `npm run build` | passed (17 static pages generated) | passed (17 static pages) | passed | 30 s |
-| `npm run e2e` (Playwright) | 38 passed, 1 skipped | 38 passed, 1 skipped (same test); 39 tests listed, the `@design-baseline` spec excluded | 38 passed, 1 skipped (same test) | 72 s |
+| Check | Baseline (main) | Final (P0) | P1 | P2 | Duration (P2) |
+|---|---|---|---|---|---|
+| `uv run ruff format --check .` | 342 files formatted | 344 files formatted | 344 files formatted | 344 files formatted | < 1 s |
+| `uv run ruff check .` | all passed | all passed | all passed | all passed | < 1 s |
+| `uv run pytest` | 2,180 passed, 14 `live` deselected, 0 failed | 2,187 passed (+7 new), 14 `live` deselected, 0 failed | 2,187 passed, 14 deselected, 0 failed | 2,194 passed (+7: card fields, starting stage), 14 deselected, 0 failed | 61 s |
+| `JOBCOPILOT_OFFLINE=true uv run python -m evals.offline.run` | 19 / 19 cases; claim precision 1.0, recall 1.0; schema-valid 163 / 169, invalid accepted 0; approvals 12 / 12; cost $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | 3 s |
+| `npm run lint` | passed (0 warnings) | passed (0 warnings) | passed (0 warnings); Prettier clean | passed (0 warnings); Prettier clean | 6 s |
+| `npm run typecheck` | passed | passed | passed | passed | 2 s |
+| `npm test` (Vitest) | 71 files, 889 passed | 71 files, 889 passed | 73 files, 1,011 passed (+122: tokens, theme defaults, initials, nav, board stage filter) | 73 files, 1,045 passed (+34: card anatomy, sorting, list view, Closed column, per-column Add, Gmail chip, CompanyLogo, FilterMenu, SortMenu, 3 contrast pairs) | 11 s |
+| `npm run build` | passed (17 static pages generated) | passed (17 static pages) | passed | passed | 30 s |
+| `npm run e2e` (Playwright) | 38 passed, 1 skipped | 38 passed, 1 skipped (same test); 39 tests listed, the `@design-baseline` spec excluded | 38 passed, 1 skipped (same test) | 38 passed, 1 skipped (same test) | 78 s |
 
 Failures that already exist: none. The one skipped e2e test is skipped by design
 (`chat.spec.ts` "an answer stopped by the chat budget…" needs the API started with
@@ -164,6 +168,108 @@ match the references.
 - `/dev/components` swatches use inline `style` with values from `tokens.ts` (documented in
   `Foundation.tsx`): the swatch is the data being shown.
 
+### P2 · Applications: board, list view and card anatomy (13 Dec 2026)
+
+**Backend** (no new column, so no migration):
+
+- `GET /jobs/board` cards (and `GET /jobs/{id}`) add `location`, `work_mode`
+  (`onsite | hybrid | remote | unknown`), `company_domain` (always `null` until P3) and
+  `next_action_at` (the stored date and time, only when a time other than midnight was set).
+  Location and remote policy come from the stored posting; the linked discovery listing fills
+  what the posting leaves out, and only the current user's listing is ever read
+  (`app/services/workspace_views.py`).
+- `POST /jobs` takes an optional `stage` (default `saved`) and `applied_at` (a date). Applied,
+  Interview and Offer require a typed `applied_at`, no later than tomorrow; Rejected takes one
+  optionally; Saved refuses one. The move goes through `board.transition` (source `manual`,
+  "Added in this stage by you."), so it is in the history and can be undone
+  (`app/services/workspace.py`, `app/api/routers/jobs.py`).
+- Fixed on the way (baseline note 2): saving a card's notes kept the date but dropped the time
+  of its next action; `save_notes` now keeps the stored time when the day is unchanged.
+- Tests (`tests/test_api_jobs.py`, +7): location/work mode from posting and listing, another
+  user's listing never shown, time shown only when set, default Saved, Applied with the typed
+  date recorded and undoable, Interview/Offer/Rejected, the date rules. OpenAPI and
+  `web/src/lib/api/schema.d.ts` regenerated. Documented in `docs/MIGRATION.md` and the board
+  section of `docs/USER_GUIDE.md`.
+
+**Web.**
+
+- **Header:** "Applications", the Gmail sync chip ("Synced N min ago", links to Inbox; hidden
+  when Gmail is not connected; `GmailSyncChip.tsx`) and the primary "Add application".
+- **Tabs Board | List** with Filter and Sort right-aligned. The view is in the URL
+  (`?view=list`, `router.replace`, survives a refresh). **Filter** (`FilterMenu`, a shared
+  component): "Search applications" (title, company, location, notes, next step) and "Only jobs
+  waiting for my review"; the button shows how many filters are on. **Sort** (`SortMenu`, radio
+  group): stage date (newest first, default), company (A to Z), date added (newest first).
+- **Columns:** Saved, Applied, Interview, Offer: flex row, 272 px minimum, 16 px gaps, lane
+  background, 14 px stage dot, bold heading, count pill; **Closed** (Rejected) is a narrow
+  vertical strip until opened; open/closed is remembered per user in `localStorage`
+  (`jc:board:u<id>:closed-open`, read and written inside try/catch). Only the row of columns
+  scrolls sideways. "+ Add" at the foot of each column opens Add application with that stage
+  chosen. Below 768 px the existing one-stage picker stays (now with its own Add).
+- **Card anatomy** (`JobCardItem.tsx`): company mark (initials, `CompanyLogo`), company name
+  (wraps, never cut), "…" menu (Move to…, Details and history, Open job page), role title,
+  pin + "Berlin · Hybrid" (hidden when unknown), fit/review badges, the next step ("Next: …",
+  with its due date when set), divider and footer: "Saved Dec 12" / "Applied Dec 9" /
+  "Since Dec 13" (Interview) with a calendar icon; Interview with a planned date: tinted info
+  row with date **and** time (24 h, the user's time zone); Gmail mark when Gmail tracking made
+  the last move; Offer: "Offer received" green chip. 16 px padding, 10 px corners, 1 px border,
+  quiet shadow, hover and selected states. Click on the card body opens the drawer.
+- **Moves:** native drag (restyled drop target), the "…" menu (keyboard and touch), history and
+  undo unchanged; the undo notice is a toast at the bottom of the window.
+- **List view** (`BoardTable.tsx`): a real table (caption, `aria-sort`, sortable header
+  buttons) with Company, Role, Stage (StageChip + Gmail mark), Location, Last change, Next
+  action and the same "…" menu; a row click opens `/board/[jobId]`; the role is a link for the
+  keyboard. Scrolls inside its own box on narrow screens.
+- **Add application** (`AddJobForm`, `add-job.ts`): when opened from a column, "Stage" and
+  "Date you applied" (required for Applied, Interview and Offer; max today). Opening a job link
+  never marks Applied.
+- **Empty state:** "No applications yet" with "Add your first job" and "Find jobs".
+- **Job details** `/board/[jobId]`: company mark, company, pin + place in the header; StageChip
+  as before. The drawer has the same head and now holds the salary estimate and the origin hints
+  that left the card.
+- **Tokens:** `gmailMark` (light `#C5221F`, dark `#F28B82`); stage dot 14 px. New 3:1 pairs in
+  `tokens.test.ts`: Gmail mark on surface and on the info tint, accent border on surface,
+  accent outline on lane.
+- `/dev/components` shows CompanyLogo, FilterMenu and SortMenu.
+- **Selectors changed** (unit and e2e updated in the same change): "Move X to another stage" →
+  "Move or open X"; "Details for X" → card click or "Details and history" in the "…" menu;
+  "Add job" (page action) → "Add application"; "Search jobs" → "Search applications" inside
+  Filter; empty state "No jobs on your board yet" → "No applications yet". New e2e check: the
+  List view on a phone keeps the view after a reload and does not widen the page.
+
+**Visual review.** `docs/design/screenshots/p2/` (not in git): `board`, `board-list`,
+`board-job` at 1585 × 992, 1280 × 800, 768 × 1024 and 390 × 844, light and dark (24 files);
+`_problems.txt`: none. Compared `board--1585x992--light.png` with
+`reference/01-applications-board.png` and iterated. Fixed during review: company names were cut
+("Wellenreiter Mo…") → wrap; "+ Add" was link blue → secondary grey; "Interviewing since
+Dec 13" wrapped beside the Gmail mark → "Since Dec 13"; the hyphen in "On-site" was widened by
+tabular figures in the table; the page itself scrolled sideways at 768 px and the List at
+390 px (visually hidden text escaped the scroll box) → contained; the List's Role column broke
+one word per line on a phone; tabs got the mockup's wider underline.
+
+**Remaining differences from the reference** (all expected):
+
+- Logos are initials, not brand marks (P3); company names are the fixture's, longer than the
+  mockup's, so some wrap onto two lines.
+- The mockup's Gmail-moved interview shows "Dec 16 · 10:00" with the Gmail mark in the tinted
+  row. Here the Gmail-moved card (Nordlicht) has no interview time (times are not read from
+  email, see "Known differences"), so it shows "Since Dec 13" + Gmail mark; the manually planned
+  Tidewater interview shows the tinted "Dec 18 · 14:30" row. The mockup draws that second one as
+  a plain date line; we tint every planned interview.
+- The fifth (Closed) strip takes ~56 px on the right, so the four columns are a little
+  narrower than in the mockup (deviation 4).
+- The header has no "Workspace / Applications" breadcrumb, search or bell (P1 decision;
+  P7 adds search and bell).
+- The Gmail chip uses the Tabler Gmail outline icon in the Gmail mark colour, not the
+  multicolour Gmail logo (no brand assets before P3).
+
+**Open issues.**
+
+- The drawer's history list and a few drawer controls still import Tabler icons directly.
+- The board's text when Gmail's last sync failed is still "Synced N min ago" (the chip shows
+  the last successful sync); an error state belongs to the Inbox (P5).
+- The List view's "Next action" sorts by due date; actions without a date sort last.
+
 ### Baseline notes (what already looks broken or inconsistent)
 
 Seen in the baseline screenshots and the check runs on 13 Dec 2026. None of these was changed
@@ -172,7 +278,7 @@ in P0; they must not be blamed on the redesign later.
 1. **Avatar initials keep punctuation.** The account "Alex Novak (demo)" shows "A(" in the
    header avatar on every page and size (the initials take the first character of each word).
 2. **Board cards drop the time of a next action.** Tidewater Labs has `next_action_date`
-   18 Dec 13:30 UTC; the card says "due 18 Dec 2026" with no time.
+   18 Dec 13:30 UTC; the card says "due 18 Dec 2026" with no time. *Fixed in P2.*
 3. **Jobs page is very long.** 20 results per page with every field and five actions per card:
    about 10,700 px at 1585 × 992 (`jobs--1585x992--light.png`).
 4. **Chat opens on an empty "New chat"**, not on the latest thread; a saved chat needs

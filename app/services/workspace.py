@@ -11,7 +11,7 @@
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import UTC, date, datetime, time, timedelta
 from typing import Literal
 
 from sqlmodel import select
@@ -19,7 +19,7 @@ from sqlmodel import select
 from app.agent.state import UNKNOWN_COMPANY, CoverLetter, Drafts
 from app.config import get_settings
 from app.db import repo
-from app.db.models import Draft, Feedback
+from app.db.models import Draft, Feedback, JobStatus
 from app.services import applications, board, company, draft_approval, export, learning, salary
 from app.services.applications import ProgressFn, RunResult
 from app.services.conflicts import (
@@ -99,8 +99,46 @@ def require_setup() -> None:
 # ---------------------------------------------------------------- job cards
 
 
+# Stages a card can only reach after an application was sent: adding a card there needs the
+# date the user applied (typed by them; nothing is inferred from a link being opened).
+STAGES_AFTER_APPLYING = frozenset(
+    {JobStatus.APPLIED.value, JobStatus.INTERVIEW.value, JobStatus.OFFER.value}
+)
+APPLIED_AT_MISSING_MESSAGE = "Enter the date you applied."
+APPLIED_AT_FUTURE_MESSAGE = "The date you applied can't be in the future."
+APPLIED_AT_SAVED_MESSAGE = "A saved job has no application date. Choose another stage."
+
+
+def _applied_day(value: date) -> datetime:
+    """A typed application day as a stored datetime. Noon UTC keeps the same calendar day in
+    every time zone from UTC-11 to UTC+11, so the card shows the day the user typed."""
+    return datetime.combine(value, time(12), tzinfo=UTC)
+
+
+def _stage_errors(stage: str, applied_at: date | None) -> dict[str, str]:
+    errors: dict[str, str] = {}
+    if stage not in {status.value for status in JobStatus}:
+        allowed = ", ".join(status.value for status in JobStatus)
+        return {"stage": f"Unknown stage {stage!r}. Allowed: {allowed}."}
+    if applied_at is None:
+        if stage in STAGES_AFTER_APPLYING:
+            errors["applied_at"] = APPLIED_AT_MISSING_MESSAGE
+    elif stage == JobStatus.SAVED.value:
+        errors["applied_at"] = APPLIED_AT_SAVED_MESSAGE
+    # One day of slack: the user's "today" may already be tomorrow in UTC.
+    elif applied_at > datetime.now(UTC).date() + timedelta(days=1):
+        errors["applied_at"] = APPLIED_AT_FUTURE_MESSAGE
+    return errors
+
+
 def create_job(
-    *, text: str | None = None, url: str | None = None, title: str = "", company: str = ""
+    *,
+    text: str | None = None,
+    url: str | None = None,
+    title: str = "",
+    company: str = "",
+    stage: str = JobStatus.SAVED.value,
+    applied_at: date | None = None,
 ) -> int:
     """Create a card from a pasted posting, or from a link the user typed. No model call and
     no download happen here; the analysis is a separate step (`run_start`).
@@ -111,6 +149,10 @@ def create_job(
         url: the posting's link. Without text, the analysis downloads this link (the user
             typing it into the add-job form is the authorisation for exactly that).
         title, company: optional names; the analysis fills them in otherwise.
+        stage: the column the card starts in ("saved" by default). A later column is reached
+            through the board service, so the move is in the card's history and undoable.
+        applied_at: the day the user applied, as they typed it. Required for Applied,
+            Interview and Offer, optional for Rejected, refused for Saved.
 
     Returns:
         The new job's id.
@@ -137,6 +179,7 @@ def create_job(
         errors["text"] = NOTHING_TO_ADD_MESSAGE
     names, name_errors = check_input(RenameJobInput, {"title": title, "company": company})
     errors.update(name_errors)
+    errors.update(_stage_errors(stage, applied_at))
     if errors or names is None:
         raise InvalidInputError(errors)
     with repo.session_scope() as session:
@@ -147,7 +190,19 @@ def create_job(
             url=clean_url or None,
             raw_text=clean_text,
         )
-        return job.id
+        job_id = job.id
+        if stage != JobStatus.SAVED.value:
+            board.transition(
+                job_id,
+                stage,
+                source="manual",
+                reason="Added in this stage by you.",
+                session=session,
+            )
+        if applied_at is not None:
+            job.applied_at = _applied_day(applied_at)
+            session.add(job)
+        return job_id
 
 
 def update_job(
@@ -182,6 +237,7 @@ def update_job(
             notes if "notes" in changed and notes is not None else row.notes,
             next_action if "next_action" in changed else row.next_action,
             next_action_date if "next_action_date" in changed else (due.date() if due else None),
+            keep_time=due,
         )
     return warnings
 

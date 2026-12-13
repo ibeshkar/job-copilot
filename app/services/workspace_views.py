@@ -12,6 +12,7 @@ from datetime import UTC, date, datetime
 from typing import Literal
 
 from pydantic import BaseModel, Field
+from sqlmodel import Session, col, select
 
 from app.agent.state import (
     UNKNOWN_COMPANY,
@@ -27,6 +28,8 @@ from app.agent.state import (
 )
 from app.db import repo
 from app.db.models import Job, JobStatus
+from app.discovery.models import JobListing
+from app.identity import current_user_id
 from app.services import applications, draft_approval, learning, runs
 from app.services.applications import REVIEW_STAGES, DraftVersion, Stage, WorkflowView
 from app.services.draft_approval import ApprovalState, ApprovalStatus
@@ -34,6 +37,8 @@ from app.utils.errors import NotFoundError
 
 FIT_STRONG, FIT_PARTIAL = 80, 60  # the score bands of the fit card
 FitBand = Literal["strong", "partial", "weak"]
+WorkMode = Literal["onsite", "hybrid", "remote", "unknown"]
+WORK_MODES: frozenset[str] = frozenset({"onsite", "hybrid", "remote"})
 MatchStatus = Literal["met", "partial", "missing", "not_assessed"]
 STATUS_LABELS = {
     JobStatus.SAVED.value: "Saved",
@@ -98,8 +103,15 @@ class JobCard(BaseModel):
     review_action: str | None = None  # the user's choice at the fit review
     next_action: str | None = None
     next_action_date: date | None = None
+    # The due date with its time, only when a time was set (not just a day). UTC.
+    next_action_at: datetime | None = None
     notes: str = ""
     salary: SalaryBadge | None = None
+    # Where the job is: from the analysed posting, else from the job-search listing it was
+    # saved from. None / "unknown" when neither says.
+    location: str | None = None
+    work_mode: WorkMode = "unknown"
+    company_domain: str | None = None  # the employer's web domain, for its logo (P3)
     url: str | None = None  # the posting's link, for the user to open
     listing_id: int | None = None  # the discovered listing this card was saved from
     cv_revision_id: int | None = None  # the CV revision tailored for it
@@ -165,8 +177,47 @@ def _salary(estimate_json: str | None) -> SalaryEstimate | None:
         return None
 
 
-def _card_fields(row: Job, view: WorkflowView, salary_json: str | None) -> dict:
+def _work_mode(value: str | None) -> WorkMode:
+    return value if value in WORK_MODES else "unknown"  # type: ignore[return-value]
+
+
+def _where(posting: JobPosting | None, listing: JobListing | None) -> tuple[str | None, WorkMode]:
+    """Location and work mode: the posting's when it states them, else the listing's."""
+    location = (posting.location or "").strip() if posting else ""
+    mode = _work_mode(posting.remote_policy) if posting else "unknown"
+    if listing is not None:
+        location = location or (listing.location or "").strip()
+        mode = mode if mode != "unknown" else _work_mode(listing.remote)
+    return location or None, mode
+
+
+def _listings(session: Session, rows: list[Job]) -> dict[int, JobListing]:
+    """The job-search listings the cards were saved from (the current user's only)."""
+    ids = {row.listing_id for row in rows if row.listing_id is not None}
+    if not ids:
+        return {}
+    query = select(JobListing).where(
+        col(JobListing.id).in_(ids), JobListing.user_id == current_user_id()
+    )
+    return {listing.id: listing for listing in session.exec(query).all() if listing.id}
+
+
+def _timed(due: datetime | None) -> datetime | None:
+    """The due date and time, when a time was set. A due day alone is kept as midnight UTC
+    (applications.save_notes), so midnight means "no time"."""
+    if due is None or (due.hour, due.minute, due.second) == (0, 0, 0):
+        return None
+    return due
+
+
+def _card_fields(
+    row: Job,
+    view: WorkflowView,
+    salary_json: str | None,
+    listing: JobListing | None = None,
+) -> dict:
     due = aware(row.next_action_date)
+    location, work_mode = _where(view.job or _stored_posting(row), listing)
     return {
         "id": row.id,
         "title": row.title,
@@ -180,8 +231,12 @@ def _card_fields(row: Job, view: WorkflowView, salary_json: str | None) -> dict:
         "review_action": view.review_action,
         "next_action": row.next_action,
         "next_action_date": due.date() if due else None,
+        "next_action_at": _timed(due),
         "notes": row.notes,
         "salary": _badge(_salary(salary_json)),
+        "location": location,
+        "work_mode": work_mode,
+        "company_domain": None,
         "url": row.url,
         "listing_id": row.listing_id,
         "cv_revision_id": row.cv_revision_id,
@@ -202,8 +257,16 @@ def list_cards(status: str | None = None) -> list[JobCard]:
     with repo.session_scope() as session:
         rows = repo.list_jobs(session, status)
         salaries = repo.salary_estimates(session)
+        listings = _listings(session, rows)
     return [
-        JobCard(**_card_fields(row, applications.get_workflow_view(row.id), salaries.get(row.id)))
+        JobCard(
+            **_card_fields(
+                row,
+                applications.get_workflow_view(row.id),
+                salaries.get(row.id),
+                listings.get(row.listing_id) if row.listing_id is not None else None,
+            )
+        )
         for row in rows
     ]
 
@@ -247,9 +310,10 @@ def job_detail(job_id: int) -> JobDetail:
     with repo.session_scope() as session:
         row = repo.get_job(session, job_id)
         salary_json = repo.get_salary_estimate(session, job_id)
+        listing = _listings(session, [row]).get(row.listing_id or 0)
     view = applications.get_workflow_view(job_id)
     return JobDetail(
-        **_card_fields(row, view, salary_json),
+        **_card_fields(row, view, salary_json, listing),
         raw_text=row.raw_text,
         posting=_posting(view.job or _stored_posting(row), row),
     )

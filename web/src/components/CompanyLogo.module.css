@@ -1,0 +1,58 @@
+/* An 8 px rounded square with the employer's initials; tint pairs from tokens.ts → tones. */
+
+.logo {
+  --jc-logo-size: 32px;
+
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--jc-logo-size);
+  height: var(--jc-logo-size);
+  border-radius: 8px;
+  background: var(--jc-tone-neutral-bg);
+  color: var(--jc-tone-neutral-fg);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  user-select: none;
+}
+
+.logo[data-size="24"] {
+  --jc-logo-size: 24px;
+
+  border-radius: 6px;
+  font-size: 10px;
+}
+
+.logo[data-size="40"] {
+  --jc-logo-size: 40px;
+
+  font-size: 15px;
+}
+
+.logo[data-tone="blue"] {
+  background: var(--jc-tone-blue-bg);
+  color: var(--jc-tone-blue-fg);
+}
+
+.logo[data-tone="violet"] {
+  background: var(--jc-tone-violet-bg);
+  color: var(--jc-tone-violet-fg);
+}
+
+.logo[data-tone="green"] {
+  background: var(--jc-tone-green-bg);
+  color: var(--jc-tone-green-fg);
+}
+
+.logo[data-tone="amber"] {
+  background: var(--jc-tone-amber-bg);
+  color: var(--jc-tone-amber-fg);
+}
+
+.logo[data-tone="orange"] {
+  background: var(--jc-tone-orange-bg);
+  color: var(--jc-tone-orange-fg);
+}

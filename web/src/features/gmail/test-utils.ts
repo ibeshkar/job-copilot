@@ -318,6 +318,7 @@ export function makeCard(overrides: Partial<JobCard> = {}): JobCard {
     status: "interview",
     status_source: "gmail",
     waiting_for_you: false,
+    work_mode: "unknown",
     ...overrides,
   };
 }

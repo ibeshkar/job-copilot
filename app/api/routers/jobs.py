@@ -37,6 +37,10 @@ class JobCreate(BaseModel):
     url: str | None = Field(default=None, max_length=C.URL_MAX_CHARS * 2)
     title: str = Field(default="", max_length=C.JOB_TITLE_MAX_CHARS * 2)
     company: str = Field(default="", max_length=C.COMPANY_MAX_CHARS * 2)
+    # The column the card starts in. Applied, Interview and Offer need `applied_at`, the day
+    # the user applied as they typed it (never inferred). The move is recorded and undoable.
+    stage: JobStatusName = "saved"
+    applied_at: date | None = None
 
 
 class JobUpdate(BaseModel):
@@ -121,10 +125,15 @@ def sample_jobs(_user: CurrentUser) -> list[SampleJob]:
 
 @router.post("", status_code=status.HTTP_201_CREATED)
 def create_job(body: JobCreate, _user: CurrentUser) -> JobDetail:
-    """Add a card from pasted text or a typed link. Start its analysis with
-    `POST /jobs/{job_id}/workflow/start`."""
+    """Add a card from pasted text or a typed link, in Saved or in the stage given. Start its
+    analysis with `POST /jobs/{job_id}/workflow/start`."""
     job_id = workspace.create_job(
-        text=body.text, url=body.url, title=body.title, company=body.company
+        text=body.text,
+        url=body.url,
+        title=body.title,
+        company=body.company,
+        stage=body.stage,
+        applied_at=body.applied_at,
     )
     return workspace_views.job_detail(job_id)
 

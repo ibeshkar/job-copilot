@@ -93,6 +93,12 @@ async function chooseMenuItemByKeyboard(page: Page, name: string): Promise<void>
   throw new Error(`menu item "${name}" was never focused`);
 }
 
+/** Opens a card's details beside the board, through its "…" menu. */
+async function openDetails(page: Page, title: string): Promise<void> {
+  await page.getByRole("button", { name: `Move or open ${title}` }).click();
+  await page.getByRole("menuitem", { name: "Details and history" }).click();
+}
+
 interface HistoryEvent {
   from_status: string | null;
   to_status: string;
@@ -145,7 +151,7 @@ test.describe("first run, board, memory, settings and help (offline)", () => {
       const callout = page.getByTestId("setup-callout");
       await expect(callout).toBeVisible();
       await expect(callout).toContainText("Your profile: to do");
-      await expect(page.getByTestId("empty-state")).toContainText("No jobs on your board yet");
+      await expect(page.getByTestId("empty-state")).toContainText("No applications yet");
       await callout.getByRole("link", { name: "Get started" }).click();
       await expect(page).toHaveURL(/\/welcome/);
       await expect(page).toHaveTitle("Get started · Job-Copilot");
@@ -213,7 +219,7 @@ test.describe("first run, board, memory, settings and help (offline)", () => {
       await expect(page.getByTestId("board-count")).toHaveText("1 job");
 
       // ---- Move it to Applied with the keyboard only -------------------------------------
-      const moveButton = page.getByRole("button", { name: `Move ${JOB.title} to another stage` });
+      const moveButton = page.getByRole("button", { name: `Move or open ${JOB.title}` });
       await moveButton.focus();
       await page.keyboard.press("Enter");
       await expect(page.getByRole("menu")).toBeVisible();
@@ -238,7 +244,7 @@ test.describe("first run, board, memory, settings and help (offline)", () => {
       expect(move!.undone).toBe(true);
 
       // ---- The details drawer: history and notes -----------------------------------------
-      await page.getByRole("button", { name: `Details for ${JOB.title}` }).click();
+      await openDetails(page, JOB.title);
       const drawer = page.getByTestId("job-drawer");
       await expect(drawer).toBeVisible();
       const events = drawer.getByTestId("history-event");
@@ -262,7 +268,10 @@ test.describe("first run, board, memory, settings and help (offline)", () => {
       await page.reload();
       await expect(card(page.getByTestId("column-saved"), JOB.title)).toBeVisible();
       await expect(card(page, JOB.title)).toContainText("Send the application");
-      await page.getByRole("button", { name: `Details for ${JOB.title}` }).click();
+      // A click on the card's body opens its details too.
+      await card(page, JOB.title)
+        .getByText(/^Saved /)
+        .click();
       const reopened = page.getByTestId("job-drawer");
       await expect(reopened.getByRole("textbox", { name: /^Notes/ })).toHaveValue(NOTES);
       await expect(
@@ -387,7 +396,7 @@ test.describe("first run, board, memory, settings and help (offline)", () => {
       // The chip's radio input is visually hidden: tap its visible label.
       await stages.locator("label", { hasText: /^Saved \(/ }).tap();
       await expect(stages.getByRole("radio", { name: /^Saved/ })).toBeChecked();
-      await page.getByRole("button", { name: `Move ${JOB.title} to another stage` }).tap();
+      await page.getByRole("button", { name: `Move or open ${JOB.title}` }).tap();
       await page.getByRole("menuitem", { name: "Interview" }).tap();
       await expect(page.getByTestId("move-notice")).toContainText("Interview");
       await page
@@ -395,6 +404,17 @@ test.describe("first run, board, memory, settings and help (offline)", () => {
         .getByRole("button", { name: `Undo moving ${JOB.title} to Interview` })
         .tap();
       await expect(card(page.getByTestId("column-saved"), JOB.title)).toBeVisible();
+
+      // The List view: only the table scrolls sideways, never the page.
+      await page.getByRole("tab", { name: "List" }).tap();
+      await expect(page).toHaveURL(/\/board\?view=list$/);
+      await expect(page.getByRole("table", { name: /^Applications/ })).toBeVisible();
+      expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+      await page.reload();
+      await expect(page.getByRole("tab", { name: "List" })).toHaveAttribute(
+        "aria-selected",
+        "true",
+      );
 
       for (const route of ["/welcome", "/memory", "/settings", "/help"]) {
         await page.goto(route);

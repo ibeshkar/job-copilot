@@ -1019,9 +1019,16 @@ def rename_job(job_id: int, title: str, company: str) -> bool:
 
 
 def save_notes(
-    job_id: int, notes: str, next_action: str | None, next_action_date: date | None
+    job_id: int,
+    notes: str,
+    next_action: str | None,
+    next_action_date: date | None,
+    keep_time: datetime | None = None,
 ) -> list[str]:
     """Save the job's notes and next action (shown on its board card).
+
+    `keep_time` is the stored due date and time. When it falls on the day being saved, it is
+    kept as it is, so editing the notes doesn't drop an interview's time.
 
     Returns:
         Warnings that didn't block saving, e.g. a due date in the past.
@@ -1036,6 +1043,9 @@ def save_notes(
     day = clean.next_action_date
     # SQLModel only stores timezone-aware datetimes; a due date is a day, kept as midnight UTC.
     due = datetime.combine(day, time(), tzinfo=UTC) if day else None
+    if day and keep_time is not None:
+        kept = keep_time if keep_time.tzinfo else keep_time.replace(tzinfo=UTC)
+        due = kept if kept.date() == day else due
     with repo.session_scope() as session:
         repo.update_job(
             session,

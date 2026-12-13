@@ -196,3 +196,188 @@ def test_samples_and_a_card_from_the_local_user_data(api) -> None:  # noqa: F811
         with repo.session_scope() as session:
             legacy = repo.create_job(session, title="Data Engineer", company="Northwind").id
     assert api.client.get(f"{API}/jobs/{legacy}").json()["company_known"] is True
+
+
+# ---------------------------------------------------------------- redesign P2: card fields
+
+
+def _job_row(job_id: int, **fields) -> None:
+    """Writes fields straight into a job row (what the analysis or job search would store)."""
+    from app.db import repo
+    from app.db.models import Job
+
+    with repo.session_scope() as session:
+        row = session.get(Job, job_id)
+        for name, value in fields.items():
+            setattr(row, name, value)
+        session.add(row)
+
+
+def _listing(user_id: int, **fields) -> int:
+    from app.db import repo
+    from app.discovery.models import JobListing
+
+    values = {
+        "provider": "arbeitnow",
+        "provider_job_id": f"p-{user_id}-{fields.get('title', 'x')}",
+        "source_kind": "live_search",
+        "title": "Android Engineer",
+    } | fields
+    with repo.session_scope() as session:
+        listing = JobListing(user_id=user_id, **values)
+        session.add(listing)
+        session.flush()
+        return listing.id
+
+
+def _posting_json(location: str | None, remote_policy: str) -> str:
+    from app.agent.state import JobPosting
+
+    return JobPosting(
+        title="Android Engineer",
+        company="Nordlicht Mobility",
+        location=location,
+        remote_policy=remote_policy,
+        seniority="senior",
+        language_requirements=[],
+        visa_sponsorship="unknown",
+        salary_range=None,
+        summary="",
+        is_job_posting=True,
+        raw_text=POSTING,
+    ).model_dump_json()
+
+
+def _card(client, job_id: int) -> dict:
+    board_view = client.get(f"{API}/jobs/board").json()
+    return next(c for col in board_view["columns"] for c in col["cards"] if c["id"] == job_id)
+
+
+def test_board_cards_carry_location_and_work_mode(api) -> None:  # noqa: F811
+    client = api.client
+    user_id = client.get(f"{API}/auth/me").json()["id"]
+    analysed, from_search, both, unknown = (api.add_job() for _ in range(4))
+    _job_row(analysed, posting_json=_posting_json("Berlin", "hybrid"))
+    found = _listing(user_id, title="a", location="Hamburg", remote="remote")
+    _job_row(from_search, listing_id=found)
+    # The posting wins where it says something; the listing fills in what it leaves open.
+    partial = _listing(user_id, title="b", location="Munich", remote="onsite")
+    _job_row(both, posting_json=_posting_json(None, "hybrid"), listing_id=partial)
+
+    cards = {job_id: _card(client, job_id) for job_id in (analysed, from_search, both, unknown)}
+    where = {job_id: (c["location"], c["work_mode"]) for job_id, c in cards.items()}
+    assert where == {
+        analysed: ("Berlin", "hybrid"),
+        from_search: ("Hamburg", "remote"),
+        both: ("Munich", "hybrid"),
+        unknown: (None, "unknown"),
+    }
+    assert all(card["company_domain"] is None for card in cards.values())  # filled in P3
+    detail = client.get(f"{API}/jobs/{from_search}").json()
+    assert (detail["location"], detail["work_mode"]) == ("Hamburg", "remote")
+
+
+def test_a_card_never_shows_another_users_listing(api) -> None:  # noqa: F811
+    client = api.client
+    bob = api.second_user()
+    bob_id = bob.get(f"{API}/auth/me").json()["id"]
+    bobs_listing = _listing(bob_id, location="Lisbon", remote="remote")
+    job_id = api.add_job()
+    _job_row(job_id, listing_id=bobs_listing)  # a dangling or forged link
+
+    card = _card(client, job_id)
+    assert (card["location"], card["work_mode"]) == (None, "unknown")
+    assert client.get(f"{API}/jobs/{job_id}").json()["location"] is None
+
+
+def test_next_action_time_is_shown_only_when_one_was_set(api) -> None:  # noqa: F811
+    from datetime import UTC, datetime
+
+    client = api.client
+    timed, day_only = api.add_job(), api.add_job()
+    at = datetime(2030, 3, 4, 13, 30, tzinfo=UTC)
+    _job_row(timed, next_action="Interview", next_action_date=at)
+    client.patch(
+        f"{API}/jobs/{day_only}", json={"next_action": "Call", "next_action_date": "2030-03-05"}
+    )
+
+    assert _card(client, timed)["next_action_at"].startswith("2030-03-04T13:30:00")
+    assert _card(client, timed)["next_action_date"] == "2030-03-04"
+    assert _card(client, day_only)["next_action_at"] is None
+    assert _card(client, day_only)["next_action_date"] == "2030-03-05"
+
+    # Editing the notes keeps the time; choosing another day drops it (a day has no time).
+    client.patch(f"{API}/jobs/{timed}", json={"notes": "Bring the portfolio"})
+    assert _card(client, timed)["next_action_at"].startswith("2030-03-04T13:30:00")
+    client.patch(f"{API}/jobs/{timed}", json={"next_action_date": "2030-03-06"})
+    assert _card(client, timed)["next_action_at"] is None
+
+
+# ---------------------------------------------------------------- redesign P2: starting stage
+
+
+def test_create_starts_in_saved_by_default(api) -> None:  # noqa: F811
+    client = api.client
+    job = client.post(f"{API}/jobs", json={"text": POSTING}).json()
+    assert (job["status"], job["applied_at"]) == ("saved", None)
+    assert client.get(f"{API}/jobs/{job['id']}/history").json() == []
+
+
+def test_create_in_applied_with_the_typed_date_is_recorded_and_undoable(api) -> None:  # noqa: F811
+    client = api.client
+    typed = (date.today() - timedelta(days=4)).isoformat()
+
+    created = client.post(
+        f"{API}/jobs", json={"text": POSTING, "stage": "applied", "applied_at": typed}
+    )
+
+    job = created.json()
+    assert created.status_code == 201 and job["status"] == "applied"
+    assert job["applied_at"].startswith(typed)  # the day the user typed, not today
+    (event,) = client.get(f"{API}/jobs/{job['id']}/history").json()
+    assert (event["from_status"], event["to_status"], event["source"]) == (
+        "saved",
+        "applied",
+        "manual",
+    )
+    assert event["can_undo"] is True and api.llm.calls == []
+
+    undone = client.post(f"{API}/jobs/{job['id']}/history/{event['id']}/undo").json()
+    assert undone["applied"] is True and undone["to_status"] == "saved"
+    assert client.get(f"{API}/jobs/{job['id']}").json()["applied_at"] is None
+
+
+def test_create_in_interview_offer_or_rejected(api) -> None:  # noqa: F811
+    client = api.client
+    typed = date.today().isoformat()
+    for stage, body in [
+        ("interview", {"applied_at": typed}),
+        ("offer", {"applied_at": typed}),
+        ("rejected", {}),  # closing a job never needs an application date
+    ]:
+        created = client.post(f"{API}/jobs", json={"text": POSTING, "stage": stage, **body})
+        assert created.status_code == 201, created.text
+        assert created.json()["status"] == stage
+    board_view = client.get(f"{API}/jobs/board").json()
+    counts = {column["status"]: len(column["cards"]) for column in board_view["columns"]}
+    assert counts == {"saved": 0, "applied": 0, "interview": 1, "offer": 1, "rejected": 1}
+
+
+def test_create_in_a_later_stage_needs_a_valid_applied_date(api) -> None:  # noqa: F811
+    client = api.client
+    future = (date.today() + timedelta(days=5)).isoformat()
+    cases = [
+        ({"stage": "applied"}, "applied_at"),  # a date the user typed is required
+        ({"stage": "interview"}, "applied_at"),
+        ({"stage": "offer"}, "applied_at"),
+        ({"stage": "applied", "applied_at": future}, "applied_at"),
+        ({"stage": "saved", "applied_at": date.today().isoformat()}, "applied_at"),
+    ]
+    for body, field in cases:
+        response = client.post(f"{API}/jobs", json={"text": POSTING, **body})
+        error = response.json()["error"]
+        assert response.status_code == 422 and error["code"] == "invalid_input", body
+        assert field in error["fields"], body
+    unknown = client.post(f"{API}/jobs", json={"text": POSTING, "stage": "archived"})
+    assert unknown.status_code == 422
+    assert client.get(f"{API}/jobs").json() == []  # nothing was created

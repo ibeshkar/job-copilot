@@ -49,6 +49,9 @@ describe("AddJobForm", () => {
       url: null,
       title: "Data Analyst",
       company: "",
+      // Without a stage picker (/welcome) a job always starts in Saved.
+      stage: "saved",
+      applied_at: null,
     });
   });
 
@@ -70,6 +73,8 @@ describe("AddJobForm", () => {
       url: "https://example.com/jobs/42",
       title: "",
       company: "",
+      stage: "saved",
+      applied_at: null,
     });
   });
 

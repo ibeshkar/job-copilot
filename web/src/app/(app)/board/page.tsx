@@ -1,5 +1,5 @@
 // The board: every application in its stage. The content is a client component
-// (src/features/board/BoardView.tsx); it renders the page header with the "Add job" action.
+// (src/features/board/BoardView.tsx); it renders the page header with the "Add application" action.
 
 import type { Metadata } from "next";
 

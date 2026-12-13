@@ -265,7 +265,9 @@ test.describe("narrow screen (390x844)", () => {
     await expect(burger).toHaveAttribute("aria-expanded", "false");
     await expect(page.getByRole("heading", { level: 1, name: "Applications" })).toBeVisible();
     // The board's first action is there whether or not the shared account has jobs yet.
-    await expect(page.getByRole("main").getByRole("button", { name: "Add job" })).toBeVisible();
+    await expect(
+      page.getByRole("main").getByRole("button", { name: "Add application" }),
+    ).toBeVisible();
 
     // No horizontal scrolling at 390px.
     const overflow = await page.evaluate(

@@ -1696,8 +1696,8 @@ export interface paths {
     put?: never;
     /**
      * Create Job
-     * @description Add a card from pasted text or a typed link. Start its analysis with
-     *     `POST /jobs/{job_id}/workflow/start`.
+     * @description Add a card from pasted text or a typed link, in Saved or in the stage given. Start its
+     *     analysis with `POST /jobs/{job_id}/workflow/start`.
      */
     post: operations["create_job_api_v1_jobs_post"];
     delete?: never;
@@ -5784,6 +5784,8 @@ export interface components {
       applied_at?: string | null;
       /** Company */
       company: string;
+      /** Company Domain */
+      company_domain?: string | null;
       /** Company Known */
       company_known: boolean;
       /** Created At */
@@ -5798,8 +5800,12 @@ export interface components {
       id: number;
       /** Listing Id */
       listing_id?: number | null;
+      /** Location */
+      location?: string | null;
       /** Next Action */
       next_action?: string | null;
+      /** Next Action At */
+      next_action_at?: string | null;
       /** Next Action Date */
       next_action_date?: string | null;
       /**
@@ -5839,6 +5845,12 @@ export interface components {
       url?: string | null;
       /** Waiting For You */
       waiting_for_you: boolean;
+      /**
+       * Work Mode
+       * @default unknown
+       * @enum {string}
+       */
+      work_mode: "onsite" | "hybrid" | "remote" | "unknown";
     };
     /**
      * JobCreate
@@ -5849,11 +5861,19 @@ export interface components {
      *     authorises exactly that download).
      */
     JobCreate: {
+      /** Applied At */
+      applied_at?: string | null;
       /**
        * Company
        * @default
        */
       company: string;
+      /**
+       * Stage
+       * @default saved
+       * @enum {string}
+       */
+      stage: "saved" | "applied" | "interview" | "offer" | "rejected";
       /** Text */
       text?: string | null;
       /**
@@ -5874,6 +5894,8 @@ export interface components {
       applied_at?: string | null;
       /** Company */
       company: string;
+      /** Company Domain */
+      company_domain?: string | null;
       /** Company Known */
       company_known: boolean;
       /** Created At */
@@ -5888,8 +5910,12 @@ export interface components {
       id: number;
       /** Listing Id */
       listing_id?: number | null;
+      /** Location */
+      location?: string | null;
       /** Next Action */
       next_action?: string | null;
+      /** Next Action At */
+      next_action_at?: string | null;
       /** Next Action Date */
       next_action_date?: string | null;
       /**
@@ -5935,6 +5961,12 @@ export interface components {
       url?: string | null;
       /** Waiting For You */
       waiting_for_you: boolean;
+      /**
+       * Work Mode
+       * @default unknown
+       * @enum {string}
+       */
+      work_mode: "onsite" | "hybrid" | "remote" | "unknown";
     };
     /**
      * JobUpdate

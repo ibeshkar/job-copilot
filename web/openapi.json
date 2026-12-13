@@ -7036,6 +7036,17 @@
             "title": "Company",
             "type": "string"
           },
+          "company_domain": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company Domain"
+          },
           "company_known": {
             "title": "Company Known",
             "type": "boolean"
@@ -7105,6 +7116,17 @@
             ],
             "title": "Listing Id"
           },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
           "next_action": {
             "anyOf": [
               {
@@ -7115,6 +7137,18 @@
               }
             ],
             "title": "Next Action"
+          },
+          "next_action_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Action At"
           },
           "next_action_date": {
             "anyOf": [
@@ -7218,6 +7252,17 @@
           "waiting_for_you": {
             "title": "Waiting For You",
             "type": "boolean"
+          },
+          "work_mode": {
+            "default": "unknown",
+            "enum": [
+              "onsite",
+              "hybrid",
+              "remote",
+              "unknown"
+            ],
+            "title": "Work Mode",
+            "type": "string"
           }
         },
         "required": [
@@ -7235,10 +7280,34 @@
       "JobCreate": {
         "description": "The add-job form: the pasted posting, or a link to it.\n\nWith `text`, nothing is downloaded and `url` is only kept as the card's link. With only\n`url`, the analysis downloads that link when it starts (typing it here is what\nauthorises exactly that download).",
         "properties": {
+          "applied_at": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Applied At"
+          },
           "company": {
             "default": "",
             "maxLength": 400,
             "title": "Company",
+            "type": "string"
+          },
+          "stage": {
+            "default": "saved",
+            "enum": [
+              "saved",
+              "applied",
+              "interview",
+              "offer",
+              "rejected"
+            ],
+            "title": "Stage",
             "type": "string"
           },
           "text": {
@@ -7293,6 +7362,17 @@
           "company": {
             "title": "Company",
             "type": "string"
+          },
+          "company_domain": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company Domain"
           },
           "company_known": {
             "title": "Company Known",
@@ -7363,6 +7443,17 @@
             ],
             "title": "Listing Id"
           },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
           "next_action": {
             "anyOf": [
               {
@@ -7373,6 +7464,18 @@
               }
             ],
             "title": "Next Action"
+          },
+          "next_action_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Action At"
           },
           "next_action_date": {
             "anyOf": [
@@ -7491,6 +7594,17 @@
           "waiting_for_you": {
             "title": "Waiting For You",
             "type": "boolean"
+          },
+          "work_mode": {
+            "default": "unknown",
+            "enum": [
+              "onsite",
+              "hybrid",
+              "remote",
+              "unknown"
+            ],
+            "title": "Work Mode",
+            "type": "string"
           }
         },
         "required": [
@@ -18387,7 +18501,7 @@
         ]
       },
       "post": {
-        "description": "Add a card from pasted text or a typed link. Start its analysis with\n`POST /jobs/{job_id}/workflow/start`.",
+        "description": "Add a card from pasted text or a typed link, in Saved or in the stage given. Start its\nanalysis with `POST /jobs/{job_id}/workflow/start`.",
         "operationId": "create_job_api_v1_jobs_post",
         "requestBody": {
           "content": {

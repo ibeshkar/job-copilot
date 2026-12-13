@@ -50,6 +50,7 @@ const ROUTES: Route[] = [
   { name: "root", path: "/", signedIn: true },
   { name: "welcome", path: "/welcome", signedIn: true },
   { name: "board", path: "/board", signedIn: true },
+  { name: "board-list", path: "/board?view=list", signedIn: true },
   { name: "board-job", path: (ids) => `/board/${ids.jobId}`, signedIn: true },
   { name: "board-job-interview", path: (ids) => `/board/${ids.jobId}/interview`, signedIn: true },
   { name: "jobs", path: "/jobs", signedIn: true },

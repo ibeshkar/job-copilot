@@ -2,7 +2,18 @@ import { describe, expect, it } from "vitest";
 
 import {
   applyTransition,
+  closedColumnKey,
   countShown,
+  dateLine,
+  DEFAULT_SORT,
+  dueLine,
+  firstDirection,
+  formatShortDate,
+  formatTime,
+  sortCards,
+  stageDate,
+  viewFromParam,
+  whereLabel,
   describeMove,
   employerLabel,
   fitLabel,
@@ -202,5 +213,124 @@ describe("moves", () => {
     expect(describeMove({ from_status: "saved", to_status: "interview" })).toBe(
       "Saved → Interview",
     );
+  });
+});
+
+describe("card anatomy", () => {
+  const NOW = new Date("2026-12-13T09:00:00Z");
+
+  it("writes where the job is, and nothing when that is unknown", () => {
+    expect(whereLabel(makeCard({ location: "Berlin", work_mode: "hybrid" }))).toBe(
+      "Berlin · Hybrid",
+    );
+    expect(whereLabel(makeCard({ location: "Berlin", work_mode: "onsite" }))).toBe(
+      "Berlin · On-site",
+    );
+    expect(whereLabel(makeCard({ location: null, work_mode: "remote" }))).toBe("Remote");
+    expect(whereLabel(makeCard({ location: " Hamburg ", work_mode: "unknown" }))).toBe("Hamburg");
+    expect(whereLabel(makeCard({ location: "", work_mode: "unknown" }))).toBeNull();
+  });
+
+  it("dates a card by the day it reached its stage", () => {
+    const saved = makeCard({ created_at: "2026-12-12T10:00:00Z" });
+    expect(dateLine(saved, NOW, "UTC")).toBe("Saved Dec 12");
+    const applied = makeCard({
+      status: "applied",
+      applied_at: "2026-12-09T12:00:00Z",
+      status_changed_at: "2026-12-11T08:00:00Z",
+    });
+    expect(stageDate(applied)?.toISOString()).toBe("2026-12-09T12:00:00.000Z");
+    expect(dateLine(applied, NOW, "UTC")).toBe("Applied Dec 9");
+    const closed = makeCard({ status: "rejected", status_changed_at: "2025-11-30T10:00:00Z" });
+    expect(dateLine(closed, NOW, "UTC")).toBe("Closed Nov 30, 2025");
+    expect(dateLine(makeCard({ created_at: null }), NOW)).toBeNull();
+  });
+
+  it("formats dates like the mockup and times on a 24-hour clock in the user's zone", () => {
+    const at = new Date("2026-12-18T13:30:00Z");
+    expect(formatShortDate(at, NOW, "UTC")).toBe("Dec 18");
+    expect(formatTime(at, "UTC")).toBe("13:30");
+    expect(formatTime(at, "Europe/Berlin")).toBe("14:30");
+    expect(formatTime(at, "America/New_York")).toBe("08:30");
+  });
+
+  it("shows the next step's time only when one was set", () => {
+    const timed = dueLine(
+      makeCard({
+        next_action: "Technical interview",
+        next_action_date: "2026-12-18",
+        next_action_at: "2026-12-18T13:30:00Z",
+      }),
+      NOW,
+      "Europe/Berlin",
+    );
+    expect(timed).toMatchObject({
+      when: "Dec 18 · 14:30",
+      action: "Technical interview",
+      overdue: false,
+    });
+    const dayOnly = dueLine(makeCard({ next_action_date: "2026-12-20" }), NOW);
+    expect(dayOnly).toMatchObject({ when: "Dec 20", action: null, overdue: false });
+    expect(dueLine(makeCard({ next_action_date: "2026-12-01" }), NOW)?.overdue).toBe(true);
+    expect(dueLine(makeCard({ next_action: "Call back" }), NOW)).toBeNull();
+  });
+});
+
+describe("sorting", () => {
+  const list = [
+    makeCard({ id: 1, company: "kontor Bank", created_at: "2026-12-01T00:00:00Z" }),
+    makeCard({
+      id: 2,
+      company: "Alpenglow",
+      status: "applied",
+      applied_at: "2026-12-10T00:00:00Z",
+      created_at: "2026-12-02T00:00:00Z",
+    }),
+    makeCard({ id: 3, company: "Zephyr", created_at: "2026-12-05T00:00:00Z" }),
+    makeCard({
+      id: 4,
+      company: "Unknown",
+      company_known: false,
+      created_at: "2026-12-03T00:00:00Z",
+    }),
+  ];
+  const ids = (sorted: { id: number }[]) => sorted.map((card) => card.id);
+
+  it("puts the newest stage change first by default", () => {
+    expect(ids(sortCards(list, DEFAULT_SORT))).toEqual([2, 3, 4, 1]);
+  });
+
+  it("sorts by company A to Z, ignoring case, with unknown employers last either way", () => {
+    expect(ids(sortCards(list, { key: "company", direction: "asc" }))).toEqual([2, 1, 3, 4]);
+    expect(ids(sortCards(list, { key: "company", direction: "desc" }))).toEqual([3, 1, 2, 4]);
+  });
+
+  it("sorts by the date added and by stage", () => {
+    expect(ids(sortCards(list, { key: "created", direction: "desc" }))).toEqual([3, 4, 2, 1]);
+    expect(ids(sortCards(list, { key: "stage", direction: "desc" }))[0]).toBe(2);
+  });
+
+  it("starts dates newest first and text A to Z", () => {
+    expect(firstDirection("stage_date")).toBe("desc");
+    expect(firstDirection("created")).toBe("desc");
+    expect(firstDirection("company")).toBe("asc");
+    expect(firstDirection("next")).toBe("asc");
+  });
+
+  it("groups and sorts in one step", () => {
+    const columns = groupBoard(makeBoard(list), NO_FILTERS, { key: "company", direction: "asc" });
+    expect(ids(columns[0]?.cards ?? [])).toEqual([1, 3, 4]);
+  });
+});
+
+describe("view and preferences", () => {
+  it("reads the view from the address, Board by default", () => {
+    expect(viewFromParam("list")).toBe("list");
+    expect(viewFromParam(null)).toBe("board");
+    expect(viewFromParam("kanban")).toBe("board");
+  });
+
+  it("keeps the Closed column's state per user", () => {
+    expect(closedColumnKey(7)).toBe("jc:board:u7:closed-open");
   });
 });
