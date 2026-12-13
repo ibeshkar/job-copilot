@@ -1,0 +1,115 @@
+{
+  "note": "SYNTHETIC FIXTURE for the redesign's visual comparison (docs/design/). Invented companies on the reserved .example domain; nothing here describes a real employer. Dates are relative: *_days_ago counts back from the moment the seed runs.",
+  "cards": [
+    {
+      "company": "Wellenreiter Mode SE",
+      "title": "Senior Android Engineer",
+      "url": "https://careers.wellenreiter-mode.example/jobs/senior-android-engineer",
+      "location": "Berlin",
+      "remote_policy": "hybrid",
+      "seniority": "senior",
+      "summary": "The Android team of an online fashion marketplace builds the shopping app: catalogue, checkout and order tracking.",
+      "path": ["saved"],
+      "saved_days_ago": 1
+    },
+    {
+      "company": "Kontor Bank AG",
+      "title": "Android Engineer",
+      "url": "https://jobs.kontor-bank.example/android-engineer",
+      "location": "Berlin",
+      "remote_policy": "hybrid",
+      "seniority": "mid",
+      "summary": "A mobile-only bank hires an Android engineer for its account, card and savings features.",
+      "path": ["saved"],
+      "saved_days_ago": 3
+    },
+    {
+      "company": "Handelsplatz Invest GmbH",
+      "title": "Android Engineer",
+      "url": "https://careers.handelsplatz-invest.example/android-engineer",
+      "location": "Berlin",
+      "remote_policy": "onsite",
+      "seniority": "mid",
+      "summary": "A broker app for stocks and ETFs; the Android team owns trading, portfolio and onboarding screens.",
+      "path": ["saved", "applied"],
+      "saved_days_ago": 8,
+      "moved_days_ago": 4
+    },
+    {
+      "company": "Lieferfalke GmbH",
+      "title": "Senior Mobile Engineer",
+      "url": "https://careers.lieferfalke.example/senior-mobile-engineer",
+      "location": "Berlin",
+      "remote_policy": "hybrid",
+      "seniority": "senior",
+      "summary": "Food and grocery delivery: the mobile team builds the customer app for Android and iOS.",
+      "path": ["saved", "applied"],
+      "saved_days_ago": 10,
+      "moved_days_ago": 6
+    },
+    {
+      "company": "Kassenfuchs GmbH",
+      "title": "Android Developer",
+      "url": "https://karriere.kassenfuchs.example/android-developer",
+      "location": "Berlin",
+      "remote_policy": "hybrid",
+      "seniority": "mid",
+      "summary": "Card terminals and a point-of-sale app for small shops; the role works on the merchant Android app.",
+      "path": ["saved", "applied"],
+      "saved_days_ago": 12,
+      "moved_days_ago": 9
+    },
+    {
+      "company": "Nordlicht Mobility GmbH",
+      "title": "Senior Android Engineer",
+      "url": "https://careers.nordlicht-mobility.example/jobs/mockup-senior-android-engineer",
+      "location": "Berlin",
+      "remote_policy": "hybrid",
+      "seniority": "senior",
+      "summary": "Mobility app for shared bikes and scooters; the Android team owns booking, maps and payments.",
+      "path": ["saved", "applied"],
+      "saved_days_ago": 14,
+      "moved_days_ago": 11,
+      "gmail_moves_to": "interview"
+    },
+    {
+      "company": "Tidewater Labs",
+      "title": "Android Engineer",
+      "url": "https://careers.tidewater-labs.example/android-engineer",
+      "location": "Germany",
+      "remote_policy": "remote",
+      "seniority": "mid",
+      "summary": "A remote-first product studio building Android apps for logistics customers.",
+      "path": ["saved", "applied", "interview"],
+      "saved_days_ago": 20,
+      "moved_days_ago": 5,
+      "next_action": "Technical interview (video call)",
+      "next_action_in_days": 5,
+      "next_action_time_utc": "13:30"
+    },
+    {
+      "company": "Kranich Health GmbH",
+      "title": "Mobile Engineer",
+      "url": "https://careers.kranich-health.example/jobs/mobile-engineer",
+      "location": "Berlin",
+      "remote_policy": "hybrid",
+      "seniority": "mid",
+      "summary": "Appointment and triage software for outpatient clinics; the mobile engineer builds the patient app.",
+      "path": ["saved", "applied", "interview", "offer"],
+      "saved_days_ago": 30,
+      "moved_days_ago": 2
+    },
+    {
+      "company": "Brückenbau Systems GmbH",
+      "title": "Senior Android Engineer",
+      "url": "https://karriere.brueckenbau-systems.example/senior-android-engineer",
+      "location": "Berlin",
+      "remote_policy": "onsite",
+      "seniority": "senior",
+      "summary": "Field-service software for construction companies; the Android app runs on rugged tablets.",
+      "path": ["saved", "applied", "rejected"],
+      "saved_days_ago": 25,
+      "moved_days_ago": 7
+    }
+  ]
+}

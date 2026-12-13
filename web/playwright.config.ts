@@ -67,6 +67,9 @@ function bootedStack(): WebServer {
 
 export default defineConfig({
   testDir: "./e2e",
+  // The redesign's screenshot run (e2e/design-baseline.spec.ts) is not a test of the app: it
+  // runs only through scripts/design_baseline.sh, which sets DESIGN_BASELINE=1.
+  grepInvert: env.DESIGN_BASELINE ? undefined : /@design-baseline/,
   outputDir: "./test-results",
   fullyParallel: false,
   workers: 1,

@@ -67,6 +67,43 @@ The demo postings (`data/fixtures/offline/postings/`):
 | Senior Android Engineer, Nordlicht Mobility GmbH (English) | `https://careers.nordlicht-mobility.example/jobs/offline-senior-android-engineer` | poor fit: Kotlin and Android are required and not in the CV |
 | Data Engineer, Hafenlicht Energie GmbH (German) | `https://karriere.hafenlicht-energie.example/stellen/data-engineer` | German C1 required, the profile has A2 (blocking red flag) |
 
+## Mockup fixture (redesign)
+
+The redesign (`docs/design/`) compares every page with six reference images. The mockup fixture
+loads synthetic data with the same structure as those images, for one account:
+
+```sh
+export RUNTIME_DIR=$(mktemp -d) JOBCOPILOT_OFFLINE=true LANGSMITH_TRACING=false STARTUP_KEY_CHECK=false
+echo "correct horse battery staple" | \
+  uv run python -m app.offline.seed_mockup --email mockup@example.com --password-stdin
+uv run uvicorn app.api.main:app --host 127.0.0.1 --port 8765
+```
+
+Use it **instead of** `app.offline.seed` on a fresh data folder: it creates the account if
+needed, a Senior Android Engineer profile (only when there is none) and indexes the mockup CV
+as the knowledge base. Then, through the app's own services:
+
+| Page | What the fixture gives it |
+|---|---|
+| Board | 9 cards: 2 Saved, 3 Applied, 2 Interview (one with a next action date and time), 1 Offer, 1 Rejected; each with location and work mode (in `posting_json`) and dates in the past few days |
+| Gmail / Inbox | The offline mailbox connected and imported once from `data/fixtures/mockup/mailbox.json`: one interview invitation that moves a card Applied → Interview, two messages in the review queue, one LinkedIn job alert |
+| Jobs | Alert imports switched on for LinkedIn, Stepstone and XING; Stepstone and XING alert emails imported; the reference search ("Senior Android Engineer, Berlin or remote in Germany, Kotlin or Jetpack Compose") run once over a mockup Arbeitnow page: 24 results from four sources |
+| CV | `Android_Engineer_CV.pdf`, two pages, contact details only in the page header (finding "Contact details are only in the page header or footer"), mixed date formats |
+| Chat | 4 saved chats: a salary estimate, company research on Kranich Health (offline web fixtures), the board, a CV question |
+
+Every company is made up (`data/fixtures/mockup/README.md`). Running the command again changes
+nothing (each part is skipped when it is already there; `tests/test_offline_seed_mockup.py`).
+`sh scripts/design_baseline.sh` does all of this on a throwaway folder and takes the redesign's
+screenshots.
+
+Limits, by design of a seed that only uses the app's services:
+
+- Only the seed's own search and import read the mockup files. Running the example search again
+  in the app reads the normal demo feed, and "Sync now" reads the normal demo mailbox (it finds
+  nothing new until "Deliver the next sample emails" is used).
+- No check flags the mixed date formats today, so CV Studio shows one issue, not the mockups' two.
+- Interview times are not read from email; only the manually planned interview has a time.
+
 ## How the stand-in decides
 
 The model reads the data blocks of the real prompt it is sent (the posting, the evidence, the
@@ -145,4 +182,5 @@ posting, resume after restart without a model call, determinism, usage rows),
 `tests/test_offline_assistants.py` (chat intent rules and approvals, interview, help, company
 research, salary, style learning), `tests/test_offline_model.py` (one rule per schema, every
 schema answered from the app's real prompts, typed errors, usage metadata),
-`tests/test_offline_embeddings.py`, `tests/test_offline_web.py` (web fixtures, seams, seeding).
+`tests/test_offline_embeddings.py`, `tests/test_offline_web.py` (web fixtures, seams, seeding),
+`tests/test_offline_seed_mockup.py` (the mockup fixture's structure, run twice without duplicates).
