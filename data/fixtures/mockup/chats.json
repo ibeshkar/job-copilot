@@ -1,0 +1,19 @@
+{
+  "note": "SYNTHETIC FIXTURE: the saved Copilot Chat threads of the mockup fixture. Each thread is the user's messages, sent in order through the offline chat model (app/offline/chat.py), so the answers come from the real tools over the offline web fixtures (data/fixtures/offline/web.json). A thread's title is the start of its first message.",
+  "threads": [
+    {
+      "messages": [
+        "What salary should I ask for as a Senior Android Engineer at Nordlicht Mobility in Berlin?"
+      ]
+    },
+    {
+      "messages": ["Tell me about Kranich Health GmbH"]
+    },
+    {
+      "messages": ["Show me my applications board"]
+    },
+    {
+      "messages": ["Do I have experience with Jetpack Compose?"]
+    }
+  ]
+}

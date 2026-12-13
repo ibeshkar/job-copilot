@@ -1,0 +1,77 @@
+{
+  "description": "SYNTHETIC mailbox for the redesign's mockup fixture (app/offline/seed_mockup.py). Same shape as data/fixtures/gmail/mailbox.json. Every person, employer and message is invented; employer domains use the reserved .example TLD; the LinkedIn sender domain is real so portal detection is exercised, the content is made up. Dates are relative to the moment the seed runs. It yields one interview invitation that moves a card, two messages for the review queue and one job alert. history_floor is high so the stored history cursor stays ahead of the demo mailbox that a later 'Sync now' reads.",
+  "profile": {
+    "emailAddress": "alex.novak@example.com"
+  },
+  "history_floor": 500000,
+  "labels": [
+    {
+      "id": "INBOX",
+      "name": "INBOX",
+      "type": "system"
+    },
+    {
+      "id": "SENT",
+      "name": "SENT",
+      "type": "system"
+    }
+  ],
+  "messages": [
+    {
+      "id": "mk01",
+      "threadId": "tk01",
+      "step": 0,
+      "days_ago": 0,
+      "time": "07:24",
+      "labelIds": [
+        "INBOX"
+      ],
+      "from": "Nordlicht Mobility Recruiting <recruiting@nordlicht-mobility.example>",
+      "to": "alex.novak@example.com",
+      "subject": "Interview invitation: Senior Android Engineer",
+      "body": "Hi Alex,\n\nThank you for your application for the Senior Android Engineer position at Nordlicht Mobility GmbH. We would like to invite you to a video interview with our Android team. Please reply with two time slots that suit you next week.\n\nBest regards,\nRecruiting Team\nNordlicht Mobility GmbH"
+    },
+    {
+      "id": "mk02",
+      "threadId": "tk02",
+      "step": 0,
+      "days_ago": 0,
+      "time": "06:47",
+      "labelIds": [
+        "INBOX"
+      ],
+      "from": "Handelsplatz Invest Talent <talent@handelsplatz-invest.example>",
+      "to": "alex.novak@example.com",
+      "subject": "Your application",
+      "body": "Hello Alex,\n\nabout your application to Handelsplatz Invest: our interview process has two rounds, and we will send you the details soon.\n\nKind regards,\nSophie Brandt"
+    },
+    {
+      "id": "mk03",
+      "threadId": "tk03",
+      "step": 0,
+      "days_ago": 1,
+      "time": "15:05",
+      "labelIds": [
+        "INBOX"
+      ],
+      "from": "Lieferfalke People <people@lieferfalke.example>",
+      "to": "alex.novak@example.com",
+      "subject": "Which role did you apply for?",
+      "body": "Hi Alex,\n\nregarding your application: we have several open mobile roles at the moment. Could you tell us which role you applied for? Then we can plan the next interview step with the right team.\n\nBest,\nJonas Keller"
+    },
+    {
+      "id": "mk04",
+      "threadId": "tk04",
+      "step": 0,
+      "days_ago": 1,
+      "time": "07:02",
+      "labelIds": [
+        "INBOX"
+      ],
+      "from": "LinkedIn Job Alerts <jobalerts-noreply@linkedin.com>",
+      "to": "alex.novak@example.com",
+      "subject": "“Senior Android Engineer”: 4 new jobs in Berlin",
+      "body": "Your job alert for Senior Android Engineer in Berlin\n4 new jobs match your preferences.\n\nSenior Android Engineer\nWellenreiter Mode SE\nBerlin, Germany (Hybrid)\nView job: https://www.linkedin.com/comm/jobs/view/9910000001/?trackingId=mk9910000001&refId=mkRef&trk=eml-email_job_alert_digest_01&otpToken=mkSECRET\n\nSenior Android Engineer\nOstwind Robotics GmbH\nBerlin, Germany (Hybrid)\nView job: https://www.linkedin.com/comm/jobs/view/9910000002/?trackingId=mk9910000002&refId=mkRef&trk=eml-email_job_alert_digest_01&otpToken=mkSECRET\n\nSenior Android Developer\nLaubfrosch Apps GmbH\nGermany (Remote)\nView job: https://www.linkedin.com/comm/jobs/view/9910000003/?trackingId=mk9910000003&refId=mkRef&trk=eml-email_job_alert_digest_01&otpToken=mkSECRET\n\nLead Android Engineer\nSchwanensee Software AG\nBerlin, Germany (On-site)\nView job: https://www.linkedin.com/comm/jobs/view/9910000004/?trackingId=mk9910000004&refId=mkRef&trk=eml-email_job_alert_digest_01&otpToken=mkSECRET\n\n----------------------------------------\nUnsubscribe: https://www.linkedin.com/comm/psettings/email-unsubscribe?midToken=mkMid"
+    }
+  ]
+}
