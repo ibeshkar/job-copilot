@@ -61,6 +61,8 @@ export interface SurfaceTokens {
   suggestion: string;
   /** A highlighted region or matched phrase. */
   highlight: string;
+  /** The small Gmail mark on a card moved by Gmail tracking (3:1 on surface and info). */
+  gmailMark: string;
   /** Error text and icons. */
   danger: string;
   /** Error callout background. */
@@ -95,6 +97,7 @@ export const surfaces: Record<SchemeName, SurfaceTokens> = {
     extracted: "#FEF5E4",
     suggestion: "#EAFDEC",
     highlight: "#FEF1D4",
+    gmailMark: "#C5221F",
     danger: "#991B1B",
     dangerBg: "#FEE2E2",
   },
@@ -125,6 +128,7 @@ export const surfaces: Record<SchemeName, SurfaceTokens> = {
     extracted: "#33270F",
     suggestion: "#11301E",
     highlight: "#3A2C0C",
+    gmailMark: "#F28B82",
     danger: "#FCA5A5",
     dangerBg: "#3B1418",
   },

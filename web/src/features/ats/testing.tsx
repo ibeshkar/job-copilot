@@ -534,6 +534,7 @@ export function makeJob(overrides: Partial<JobCard> = {}): JobCard {
     status_source: "manual",
     waiting_for_you: false,
     listing_id: null,
+    work_mode: "unknown",
     ...overrides,
   };
 }

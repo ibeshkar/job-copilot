@@ -18,7 +18,7 @@ export interface StageDotProps {
   label?: ReactNode;
   /** Shown after the label in a count pill, e.g. the number of cards in a column. */
   count?: number;
-  /** Text size: `md` for column titles (18/24 semibold), `sm` for lists (14/20). */
+  /** Text size: `md` for column titles (18/24 semibold, 14 px dot), `sm` for lists (14/20). */
   size?: "sm" | "md";
   className?: string;
 }

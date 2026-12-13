@@ -14,13 +14,15 @@
 "use client";
 
 import { Button, Skeleton, Tabs } from "@mantine/core";
-import { IconArrowLeft, IconMicrophone } from "@tabler/icons-react";
+import { IconArrowLeft, IconMapPin, IconMicrophone } from "@tabler/icons-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import {
+  CompanyLogo,
   EmptyState,
   ErrorAlert,
   ExternalLink,
+  Icon,
   LinkButton,
   PageHeader,
   RunProgress,
@@ -34,6 +36,8 @@ import {
   type BoardStage,
   type WorkflowState,
 } from "@/theme/status";
+
+import { whereLabel } from "../board/board-model";
 
 import { runSubjects, useJobQuery, useRefreshJob, useWorkflowQuery } from "./api";
 import { ClaimReview } from "./ClaimReview";
@@ -152,7 +156,8 @@ function Workspace({ jobId, snapshot, job }: WorkspaceProps) {
   const boardStage: BoardStage = isBoardStage(snapshot.status) ? snapshot.status : "saved";
   const badge = workflowBadge(snapshot, running);
   const company = job?.company_known === false ? "Company not named" : snapshot.company;
-  const location = snapshot.posting?.location;
+  // "Berlin · Hybrid" as on the board card; the posting's place until the job is loaded.
+  const location = (job ? whereLabel(job) : null) ?? snapshot.posting?.location;
   const failure = running ? null : (snapshot.last_failure ?? null);
   const interruptedWithoutFailure = !running && failure === null && can.retry;
 
@@ -163,9 +168,18 @@ function Workspace({ jobId, snapshot, job }: WorkspaceProps) {
         breadcrumbs={[{ label: "Applications", href: "/board" }, { label: snapshot.title }]}
         description={
           <span className={classes.metaLine}>
-            <UntrustedText as="span" text={company} preserveLineBreaks={false} />
+            <span className={classes.metaItem}>
+              <CompanyLogo
+                name={job?.company_known === false ? null : snapshot.company}
+                size={24}
+              />
+              <UntrustedText as="span" text={company} preserveLineBreaks={false} />
+            </span>
             {location ? (
-              <UntrustedText as="span" text={location} preserveLineBreaks={false} />
+              <span className={classes.metaItem}>
+                <Icon icon={IconMapPin} size={16} />
+                <UntrustedText as="span" text={location} preserveLineBreaks={false} />
+              </span>
             ) : null}
             {job?.url ? <ExternalLink href={job.url}>Original posting</ExternalLink> : null}
           </span>

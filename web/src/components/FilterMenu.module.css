@@ -1,0 +1,52 @@
+/* Outlined chips (controlBorder: their text identifies them) and the filter panel. */
+
+.chip {
+  height: 44px;
+  padding-inline: 14px 12px;
+  font-size: var(--mantine-font-size-md);
+  font-weight: 600;
+}
+
+.chip[data-active] {
+  border-color: var(--jc-color-accent);
+  color: var(--jc-color-accent);
+}
+
+.count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  margin-left: 8px;
+  padding-inline: 6px;
+  border-radius: 999px;
+  background: var(--jc-color-active);
+  color: var(--jc-color-accent);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 700;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-md);
+}
+
+.panelTitle {
+  margin: 0;
+  color: var(--jc-color-heading);
+  font-size: var(--mantine-font-size-md);
+  font-weight: 650;
+}
+
+.panelBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+}
+
+.clear {
+  align-self: flex-start;
+}

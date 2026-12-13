@@ -21,7 +21,14 @@ import {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 
-import { ConfirmDialog, ErrorAlert, ExternalLink, LinkButton, StatusBadge } from "@/components";
+import {
+  CompanyLogo,
+  ConfirmDialog,
+  ErrorAlert,
+  ExternalLink,
+  LinkButton,
+  StatusBadge,
+} from "@/components";
 import { draftKey, useDraftAutosave, useUser } from "@/hooks";
 import type { ApiError } from "@/lib/api";
 import { workflowStateForStage } from "@/theme";
@@ -47,8 +54,10 @@ import {
   fitLabel,
   fitTone,
   formatDateTime,
+  originHints,
   sourceLabel,
   stageOf,
+  whereLabel,
 } from "./board-model";
 import classes from "./board.module.css";
 
@@ -347,6 +356,25 @@ export interface JobDrawerProps {
   onDeleted: (card: JobCard) => void;
 }
 
+/** "Estimated salary about €84,500." from the cached estimate, or null. */
+function salaryText(card: JobCard): string | null {
+  const salary = card.salary;
+  if (
+    !salary ||
+    salary.status !== "ok" ||
+    salary.typical === null ||
+    salary.typical === undefined
+  ) {
+    return null;
+  }
+  const amount = new Intl.NumberFormat("en-GB", {
+    style: "currency",
+    currency: salary.currency || "EUR",
+    maximumFractionDigits: 0,
+  }).format(salary.typical);
+  return `Estimated salary about ${amount}.`;
+}
+
 export function JobDrawer({
   card,
   onClose,
@@ -382,6 +410,7 @@ export function JobDrawer({
   const workflow = shown ? workflowStateForStage(shown.stage) : null;
   const fit = shown ? fitLabel(shown) : null;
   const posting = job?.posting ?? null;
+  const salary = shown ? salaryText(shown) : null;
   const facts: [string, string][] = posting
     ? ([
         ["Location", fact(posting.location)],
@@ -406,10 +435,16 @@ export function JobDrawer({
       >
         {shown ? (
           <Stack gap="md" data-testid="job-drawer">
-            <div>
-              <Text size="sm" c="dimmed">
-                {employerLabel(shown)}
-              </Text>
+            <div className={classes.drawerHead}>
+              <div className={classes.drawerEmployer}>
+                <CompanyLogo name={shown.company_known ? shown.company : null} size={40} />
+                <div>
+                  <p className={classes.drawerCompany}>{employerLabel(shown)}</p>
+                  {whereLabel(shown) ? (
+                    <p className={classes.drawerWhere}>{whereLabel(shown)}</p>
+                  ) : null}
+                </div>
+              </div>
               <div className={classes.badges}>
                 <StatusBadge kind="stage" value={stageOf(shown)} />
                 {workflow && workflow !== "done" ? (
@@ -421,6 +456,9 @@ export function JobDrawer({
                   </span>
                 ) : null}
               </div>
+              {originHints(shown).length > 0 ? (
+                <p className={classes.drawerWhere}>{originHints(shown).join(" · ")}</p>
+              ) : null}
             </div>
 
             <Group gap="xs" wrap="wrap">
@@ -449,6 +487,11 @@ export function JobDrawer({
                     </div>
                   ))}
                 </dl>
+              ) : null}
+              {salary ? (
+                <Text size="sm" data-testid="drawer-salary">
+                  {salary} The estimate&apos;s range and sources are on the job&apos;s page.
+                </Text>
               ) : null}
               {job && facts.length === 0 ? (
                 <Text size="sm" c="dimmed">

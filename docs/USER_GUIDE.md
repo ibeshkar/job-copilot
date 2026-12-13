@@ -57,9 +57,9 @@ can't be analysed.
 
 ## Use case 1: "Is this job a fit for me?"
 
-1. On the **Board**, click **Add job**. Choose **Paste the posting text** (most reliable) or
-   **Use a link**; with text you can also **Try a sample posting**. Click **Add job**: the card
-   is saved and the job's page opens.
+1. On **Applications**, click **Add application**. Choose **Paste the posting text** (most
+   reliable) or **Use a link**; with text you can also **Try a sample posting**. Click **Add
+   application**: the card is saved and the job's page opens.
 2. A link is downloaded once, from exactly that address, only when you start the analysis. Many
    job sites block that; then paste the text instead.
 3. Click **Check my fit**. A progress panel shows each step. You can leave the page; finished
@@ -151,14 +151,27 @@ revision, it may learn the rule "Avoid the word 'passionate'".
 
 ## Use case 4: "Keep me organised"
 
-- The **Board** has five columns: **Saved**, **Applied**, **Interview**, **Offer**,
-  **Rejected**. Cards show the fit score, "Needs your review", the next step and an estimated
-  salary. **Search jobs** and **Only jobs waiting for my review** filter them.
-- Move a card with **Move to…** (works with the keyboard and on touch screens) or drag it to
-  another column. After a move, the notice offers **Undo**.
-- **Details** on a card shows the posting's facts, **Next step and notes** (next step, due date,
-  notes, **Save notes**), **Applied?** (which approved letter you sent), the **History** of every
-  move with who made it and why, with **Undo**, and **Delete job**.
+- **Applications** shows your jobs as a **Board** or a **List** (the choice stays in the address,
+  so a refresh or a bookmark keeps it). The board has the columns **Saved**, **Applied**,
+  **Interview** and **Offer**, and a **Closed** column for rejected applications, folded to a
+  narrow strip until you open it (the browser remembers that). Cards show the employer, the
+  role, the place and work mode ("Berlin · Hybrid"), the fit score, "Needs your review", the next
+  step and the day the card reached its stage ("Applied Dec 9"). An interview with a planned
+  date shows that date and time in a blue row; a small Gmail mark means Gmail tracking made the
+  move; an offer says **Offer received**.
+- **Filter** has **Search applications** and **Only jobs waiting for my review**. **Sort** orders
+  the cards by stage date, company or the date they were added. In the **List**, click a column
+  heading (**Company**, **Role**, **Stage**, **Location**, **Last change**, **Next action**) to
+  sort by it; click it again to reverse the order.
+- **+ Add** at the bottom of a column adds an application that starts in that column. Applied,
+  Interview and Offer ask for the **Date you applied**: opening a job's link never counts as
+  applying.
+- Move a card with its **…** menu (works with the keyboard and on touch screens) or drag it to
+  another column. After a move, a notice at the bottom offers **Undo**.
+- Click a card (or **Details and history** in its **…** menu) to see the posting's facts, the
+  salary estimate if there is one, **Next step and notes** (next step, due date, notes, **Save
+  notes**), **Applied?** (which approved letter you sent), the **History** of every move with who
+  made it and why, with **Undo**, and **Delete job**.
 - The job's page has the tabs **Application**, **Company**, **Salary**, **Details & notes** and
   **History**. In **Details & notes** you rename the job (**Job title**, **Company**), edit
   notes, next action and due date (**Save details**), change the **Board column**, or **Delete

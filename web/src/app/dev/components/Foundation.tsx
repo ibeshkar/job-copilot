@@ -39,7 +39,15 @@ import {
 } from "@tabler/icons-react";
 import { useState, type CSSProperties, type ReactNode } from "react";
 
-import { Icon, PageHeader, StageChip, StageDot } from "@/components";
+import {
+  CompanyLogo,
+  FilterMenu,
+  Icon,
+  PageHeader,
+  SortMenu,
+  StageChip,
+  StageDot,
+} from "@/components";
 import { BOARD_STAGES } from "@/theme";
 import {
   contrast,
@@ -188,6 +196,8 @@ function Dialogs() {
 
 export function Foundation() {
   const [tab, setTab] = useState<string | null>("board");
+  const [sortBy, setSortBy] = useState<"stage_date" | "company">("stage_date");
+  const [waitingOnly, setWaitingOnly] = useState(false);
   return (
     <>
       <Section title="Palette: light and dark">
@@ -258,6 +268,42 @@ export function Foundation() {
           {BOARD_STAGES.map((stage) => (
             <StageDot key={stage} stage={stage} size="sm" />
           ))}
+        </Group>
+      </Section>
+
+      <Section title="CompanyLogo (initials until P3), FilterMenu, SortMenu">
+        <Group gap="md">
+          {["Wellenreiter Mode SE", "Kontor Bank AG", "Tidewater Labs", "Nordlicht", null].map(
+            (name) => (
+              <Group key={name ?? "unknown"} gap={8}>
+                <CompanyLogo name={name} size={24} />
+                <CompanyLogo name={name} />
+                <CompanyLogo name={name} size={40} />
+                <Text size="sm">{name ?? "Not known yet"}</Text>
+              </Group>
+            ),
+          )}
+        </Group>
+        <Group gap="sm">
+          <FilterMenu
+            title="Filter applications"
+            activeCount={waitingOnly ? 1 : 0}
+            onClear={() => setWaitingOnly(false)}
+          >
+            <Checkbox
+              label="Only jobs waiting for my review"
+              checked={waitingOnly}
+              onChange={(event) => setWaitingOnly(event.currentTarget.checked)}
+            />
+          </FilterMenu>
+          <SortMenu
+            options={[
+              { value: "stage_date", label: "Stage date (newest first)" },
+              { value: "company", label: "Company (A to Z)" },
+            ]}
+            value={sortBy}
+            onChange={setSortBy}
+          />
         </Group>
       </Section>
 

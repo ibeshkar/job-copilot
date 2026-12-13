@@ -1,103 +1,228 @@
-/* Board: columns on wide screens, one stage at a time on narrow ones. Colours only from the
-   theme variables. */
+/* Applications: header tools, the Board (columns, cards) and the List (table), the undo toast.
+   Colours only from the theme variables (tokens.ts). Sizes follow the mockup
+   (docs/design/reference/01-applications-board.png): 272 px minimum columns, 16 px gaps,
+   16 px card padding, 10 px card corners. */
 
-.toolbar {
+/* ---- Header tools: the Gmail chip, the tabs row with Filter and Sort ------------------- */
+
+.syncChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 48px;
+  padding: 0 18px 0 14px;
+  border: 1px solid var(--jc-color-control-border);
+  border-radius: var(--mantine-radius-md);
+  background: var(--jc-color-surface);
+  color: var(--jc-color-text);
+  font-size: var(--mantine-font-size-md);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: border-color var(--jc-duration) var(--jc-ease);
+}
+
+.syncChip:hover {
+  border-color: var(--jc-color-border-strong);
+}
+
+.syncMark {
+  display: inline-flex;
+  color: var(--jc-color-gmail-mark);
+}
+
+.tabsRow {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
+  justify-content: space-between;
   gap: var(--mantine-spacing-sm) var(--mantine-spacing-md);
-  margin-bottom: var(--mantine-spacing-md);
+  margin-bottom: var(--mantine-spacing-lg);
+  border-bottom: 1px solid var(--jc-color-border);
 }
 
-.search {
-  flex: 1 1 16rem;
-  max-width: 24rem;
+/* The mockup's tabs: 16 px either side of the label, so the underline is wider than the word
+   (two classes beat the theme's own tab rules). */
+.tabsRow .tabsList {
+  gap: 4px;
 }
 
-.count {
-  margin: 0 0 0 auto;
-  color: var(--jc-color-text-muted);
-  font-size: var(--mantine-font-size-sm);
+.tabsRow .tab {
+  padding-inline: 16px;
 }
 
-.notice {
-  position: sticky;
-  top: calc(var(--jc-shell-header-height) + var(--mantine-spacing-xs));
-  z-index: 5;
+.tools {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--mantine-spacing-xs) var(--mantine-spacing-md);
-  margin-bottom: var(--mantine-spacing-md);
-  padding: var(--mantine-spacing-xs) var(--mantine-spacing-md);
-  border: 1px solid var(--jc-color-border-strong);
-  border-radius: var(--mantine-radius-md);
-  background: var(--jc-color-surface);
-  box-shadow: var(--mantine-shadow-sm);
-}
-
-.noticeText {
-  flex: 1 1 14rem;
-  margin: 0;
-  font-size: var(--mantine-font-size-sm);
-  overflow-wrap: anywhere;
-}
-
-.noticeActions {
-  display: flex;
-  gap: var(--mantine-spacing-xs);
-}
-
-.columns {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  align-items: start;
   gap: var(--mantine-spacing-sm);
+  padding-bottom: 6px;
+}
+
+.count {
+  margin: 0 4px 0 0;
+  color: var(--jc-color-text-muted);
+  font-size: var(--mantine-font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.panel {
+  min-width: 0;
+}
+
+/* ---- Columns --------------------------------------------------------------------------- */
+
+.loading {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+/* Only this row scrolls sideways; the page itself never does. `position: relative` keeps the
+   visually hidden texts inside it (absolute positioning would otherwise escape the scroll
+   box and widen the page). */
+.columns {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: 16px;
+  min-width: 0;
+  padding-bottom: 8px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
 }
 
 .column {
   display: flex;
+  flex: 1 1 0;
   flex-direction: column;
-  gap: var(--mantine-spacing-xs);
-  min-width: 0;
-  min-height: 8rem;
-  padding: var(--mantine-spacing-xs);
+  min-width: 272px;
+  min-height: max(26rem, calc(100dvh - 21rem));
+  padding: 12px;
   border: 1px solid var(--jc-color-border);
-  border-radius: var(--mantine-radius-md);
-  background: var(--jc-color-sunken);
+  border-radius: var(--mantine-radius-lg);
+  background: var(--jc-color-lane);
+  transition:
+    border-color var(--jc-duration) var(--jc-ease),
+    background-color var(--jc-duration) var(--jc-ease);
 }
 
-.column[data-drop="true"] {
+.columns[data-single] .column {
+  max-width: 32rem;
+}
+
+/* The drop target: a dashed accent outline and the selected tint. */
+.column[data-drop] {
   border-color: var(--jc-color-accent);
   outline: 2px dashed var(--jc-color-accent);
-  outline-offset: -4px;
+  outline-offset: -6px;
+  background: var(--jc-color-selected);
+}
+
+/* The Closed column, folded to a strip. */
+.column[data-collapsed] {
+  flex: 0 0 56px;
+  min-width: 56px;
+  padding: 0;
+}
+
+.closedStrip {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 16px 0;
+  border-radius: inherit;
+  color: var(--jc-color-text-secondary);
+}
+
+.closedStrip:hover {
+  background: var(--jc-color-sunken);
+  color: var(--jc-color-heading);
+}
+
+.closedStripLabel {
+  color: var(--jc-color-heading);
+  font-size: var(--mantine-font-size-md);
+  font-weight: 650;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+}
+
+.closedStripCount,
+.columnCount {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 26px;
+  padding-inline: 8px;
+  border-radius: 999px;
+  background: var(--jc-color-sunken);
+  color: var(--jc-color-text-secondary);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
 
 .columnHeader {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--mantine-spacing-xs);
-  padding: 2px 2px var(--mantine-spacing-xs);
+  gap: 10px;
+  min-height: 36px;
+  padding: 2px 4px 14px;
 }
 
 .columnTitle {
   margin: 0;
-  font-family: var(--mantine-font-family);
-  font-size: var(--mantine-font-size-sm);
+  min-width: 0;
+  font-size: inherit;
+  line-height: inherit;
 }
 
-.columnCount {
-  color: var(--jc-color-text-muted);
-  font-size: var(--mantine-font-size-xs);
-  font-variant-numeric: tabular-nums;
+.collapse {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin-left: auto;
+  border-radius: var(--mantine-radius-sm);
+  color: var(--jc-color-text-secondary);
+}
+
+.collapse:hover {
+  background: var(--jc-color-sunken);
+  color: var(--jc-color-heading);
+}
+
+.columnBody {
+  flex: 1 1 auto;
+}
+
+/* Quieter than a link: secondary text, like the mockup (two classes beat Button's own). */
+.column .addInColumn {
+  align-self: flex-start;
+  margin-top: 12px;
+  padding-inline: 8px;
+  color: var(--jc-color-text-secondary);
+  font-weight: 500;
+}
+
+@media (hover: hover) {
+  .column .addInColumn:hover {
+    background: var(--jc-color-sunken);
+    color: var(--jc-color-heading);
+  }
 }
 
 .cards {
   display: flex;
   flex-direction: column;
-  gap: var(--mantine-spacing-xs);
+  gap: 16px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -105,37 +230,86 @@
 
 .emptyLane {
   margin: 0;
-  padding: var(--mantine-spacing-sm) 2px;
+  padding: 4px 4px 0;
   color: var(--jc-color-text-muted);
-  font-size: var(--mantine-font-size-xs);
+  font-size: var(--mantine-font-size-sm);
   line-height: 1.45;
 }
+
+/* ---- Card ------------------------------------------------------------------------------ */
 
 .card {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: var(--mantine-spacing-sm);
+  padding: 16px;
   border: 1px solid var(--jc-color-border);
   border-radius: var(--mantine-radius-md);
   background: var(--jc-color-surface);
+  box-shadow: var(--jc-shadow-card);
+  cursor: pointer;
+  transition:
+    border-color var(--jc-duration) var(--jc-ease),
+    box-shadow var(--jc-duration) var(--jc-ease);
 }
 
 .card[draggable="true"] {
   cursor: grab;
 }
 
+.card[draggable="true"]:active {
+  cursor: grabbing;
+}
+
+@media (hover: hover) {
+  .card:hover {
+    border-color: var(--jc-color-control-border);
+    box-shadow: var(--jc-shadow-overlay);
+  }
+}
+
+.card[data-selected] {
+  border-color: var(--jc-color-accent);
+  background: var(--jc-color-selected);
+}
+
+.cardTop {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+  margin: -2px -6px 4px 0;
+}
+
+/* Long employer names wrap: the name is never cut. */
+.company {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  color: var(--jc-color-heading);
+  font-size: var(--mantine-font-size-md);
+  font-weight: 600;
+  line-height: 1.375;
+  overflow-wrap: anywhere;
+}
+
+.company[data-unknown] {
+  color: var(--jc-color-text-muted);
+  font-weight: 500;
+}
+
 .cardTitle {
   margin: 0;
   font-family: var(--mantine-font-family);
-  font-size: var(--mantine-font-size-sm);
-  font-weight: 600;
-  line-height: 1.35;
+  font-size: var(--mantine-font-size-lg);
+  font-weight: 700;
+  line-height: 1.3333;
+  letter-spacing: -0.01em;
   overflow-wrap: anywhere;
 }
 
 .cardTitle a {
-  color: var(--jc-color-text);
+  color: var(--jc-color-heading);
   text-decoration: none;
 }
 
@@ -144,17 +318,11 @@
   text-decoration: underline;
 }
 
-.company {
-  margin: 0;
-  color: var(--jc-color-text-muted);
-  font-size: var(--mantine-font-size-sm);
-  overflow-wrap: anywhere;
-}
-
 .badges {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
+  margin-top: 2px;
 }
 
 .fit {
@@ -188,40 +356,274 @@
 .meta {
   display: flex;
   align-items: flex-start;
-  gap: 4px;
+  gap: 8px;
   margin: 0;
-  color: var(--jc-color-text-muted);
-  font-size: var(--mantine-font-size-xs);
-  line-height: 1.4;
+  color: var(--jc-color-text-secondary);
+  font-size: var(--mantine-font-size-md);
+  line-height: 1.5;
   overflow-wrap: anywhere;
 }
 
-.meta[data-overdue="true"] {
+.meta[data-overdue] {
   color: var(--jc-color-danger);
   font-weight: 600;
 }
 
 .metaIcon {
   flex: none;
-  margin-top: 1px;
+  margin-top: 3px;
+  color: var(--jc-color-text-muted);
 }
 
-.cardActions {
+.meta[data-overdue] .metaIcon {
+  color: currentcolor;
+}
+
+/* The bottom line: a hairline, then the stage date or the offer chip. */
+.cardFooter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--jc-color-divider);
+}
+
+.dateLine {
+  color: var(--jc-color-text-secondary);
+  font-size: var(--mantine-font-size-md);
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+
+.dateLine .metaIcon {
+  margin-top: 0;
+}
+
+.dueText {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* An interview's planned date and time, in a tinted row instead of the date line. */
+.dueRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0 0;
+  padding: 8px 12px;
+  border: 1px solid var(--jc-color-info-border);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--jc-color-info);
+  color: var(--jc-color-heading);
+  font-size: var(--mantine-font-size-md);
+  font-weight: 500;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+
+.dueRow .metaIcon {
+  margin-top: 0;
+  color: var(--jc-color-accent);
+}
+
+.dueRow[data-overdue] {
+  border-color: var(--jc-color-danger);
+  background: var(--jc-color-danger-bg);
+}
+
+.dueRow[data-overdue] .metaIcon {
+  color: var(--jc-color-danger);
+}
+
+.gmailMark {
+  display: inline-flex;
+  flex: none;
+  margin-left: auto;
+  color: var(--jc-color-gmail-mark);
+}
+
+/* ---- One stage at a time (phones) ------------------------------------------------------ */
+
+.listHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-sm);
+  margin-bottom: var(--mantine-spacing-sm);
+}
+
+.listTitle {
+  margin: 0;
+}
+
+/* ---- List view ------------------------------------------------------------------------- */
+
+.tableWrap {
+  position: relative;
+  overflow-x: auto;
+  border: 1px solid var(--jc-color-border);
+  border-radius: var(--mantine-radius-lg);
+  background: var(--jc-color-surface);
+  box-shadow: var(--jc-shadow-card);
+}
+
+.table {
+  min-width: 56rem;
+}
+
+.th {
+  white-space: nowrap;
+}
+
+.sortButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+  color: var(--jc-color-text-secondary);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+}
+
+.sortButton:hover,
+.sortButton[data-active] {
+  color: var(--jc-color-heading);
+}
+
+.sortIcon {
+  color: var(--jc-color-text-muted);
+}
+
+.sortButton[data-active] .sortIcon {
+  color: var(--jc-color-accent);
+}
+
+.row {
+  cursor: pointer;
+}
+
+.row[data-selected] {
+  background: var(--jc-color-selected);
+}
+
+.companyCell {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.companyCell [data-unknown] {
+  color: var(--jc-color-text-muted);
+  font-weight: 500;
+}
+
+/* On a phone the table scrolls inside its box; a role title still wraps by words, not letters. */
+.roleCell {
+  min-width: 12rem;
+}
+
+.roleCell a {
+  color: var(--jc-color-heading);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.roleCell a:hover {
+  color: var(--jc-color-accent);
+  text-decoration: underline;
+}
+
+.stageCell {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.stageCell .gmailMark {
+  margin-left: 0;
+}
+
+.mutedCell {
+  color: var(--jc-color-text-secondary);
+}
+
+/* Words, not figures: tabular spacing would widen the hyphen in "On-site". */
+.textCell {
+  font-variant-numeric: normal;
+}
+
+.nextCell {
+  display: flex;
+  min-width: 14rem;
+  flex-direction: column;
+}
+
+.nextCell[data-overdue] {
+  color: var(--jc-color-danger);
+}
+
+.nextCell span {
+  color: var(--jc-color-text-muted);
+  font-size: var(--mantine-font-size-sm);
+}
+
+.actionsCell {
+  width: 1%;
+  text-align: right;
+}
+
+/* ---- Undo toast ------------------------------------------------------------------------ */
+
+.toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  z-index: 200;
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
-  margin-top: 2px;
+  align-items: center;
+  gap: 8px 12px;
+  width: max-content;
+  max-width: min(40rem, calc(100vw - 32px));
+  padding: 10px 12px 10px 16px;
+  border: 1px solid var(--jc-color-border);
+  border-radius: var(--mantine-radius-md);
+  background: var(--jc-color-surface);
+  box-shadow: var(--jc-shadow-overlay);
+  transform: translateX(-50%);
 }
+
+.toastIcon {
+  flex: none;
+  color: var(--jc-color-accent);
+}
+
+.toast[data-kind="skipped"] .toastIcon {
+  color: var(--jc-color-text-muted);
+}
+
+.noticeText {
+  flex: 1 1 14rem;
+  margin: 0;
+  font-size: var(--mantine-font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+.noticeActions {
+  display: flex;
+  gap: var(--mantine-spacing-xs);
+}
+
+/* ---- Add form, drawer ------------------------------------------------------------------ */
 
 .stagePicker {
   display: flex;
   flex-wrap: wrap;
   gap: var(--mantine-spacing-xs);
   margin-bottom: var(--mantine-spacing-md);
-}
-
-.listTitle {
-  margin: 0 0 var(--mantine-spacing-xs);
 }
 
 .modeSwitch {
@@ -294,12 +696,6 @@
   font-size: var(--mantine-font-size-xs);
 }
 
-@media (max-width: $mantine-breakpoint-xs) {
-  .count {
-    margin-left: 0;
-  }
-}
-
 /* "?stage=interview": one stage only, with the way back to all of them. */
 .stageOnly {
   display: flex;
@@ -318,4 +714,30 @@
 .stageOnly p {
   margin: 0;
   font-weight: 500;
+}
+
+/* The drawer's head: the employer with its mark, where the job is, the stage chips. */
+.drawerHead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+}
+
+.drawerEmployer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.drawerCompany {
+  margin: 0;
+  color: var(--jc-color-heading);
+  font-size: var(--mantine-font-size-md);
+  font-weight: 600;
+}
+
+.drawerWhere {
+  margin: 0;
+  color: var(--jc-color-text-secondary);
+  font-size: var(--mantine-font-size-sm);
 }

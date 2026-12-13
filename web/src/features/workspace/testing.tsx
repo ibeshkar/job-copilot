@@ -292,6 +292,7 @@ export function makeJob(overrides: Partial<JobDetail> = {}): JobDetail {
     status_source: "manual",
     url: "https://jobs.example.com/postings/42",
     updated_at: "2026-12-02T08:00:00Z",
+    work_mode: "unknown",
     ...overrides,
   };
 }

@@ -4,12 +4,17 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import {
+  CompanyLogo,
+  companyInitials,
+  companyTone,
   EmptyState,
   ErrorAlert,
   EvidenceList,
   ExternalLink,
+  FilterMenu,
   PageHeader,
   SideBySideDiff,
+  SortMenu,
   StatusBadge,
   UntrustedText,
 } from "@/components";
@@ -262,5 +267,67 @@ describe("SideBySideDiff", () => {
     );
     expect(screen.getByRole("button", { name: "Accept change to Summary" })).toBeDisabled();
     expect(screen.getByText("No changes")).toBeInTheDocument();
+  });
+});
+
+describe("CompanyLogo", () => {
+  it("takes the first letters of the name, skipping legal forms", () => {
+    expect(companyInitials("Kontor Bank AG")).toBe("KB");
+    expect(companyInitials("Wellenreiter Mode SE")).toBe("WM");
+    expect(companyInitials("Tidewater Labs")).toBe("TL");
+    expect(companyInitials("Nordlicht")).toBe("N");
+    expect(companyInitials("Brückenbau Systems GmbH")).toBe("BS");
+    expect(companyInitials("(Ölwerk) GmbH & Co. KG")).toBe("Ö");
+    expect(companyInitials("")).toBe("?");
+    expect(companyInitials(null)).toBe("?");
+  });
+
+  it("tints the same name the same way and keeps neutral for an unknown employer", () => {
+    expect(companyTone("Kontor Bank AG")).toBe(companyTone("kontor bank ag"));
+    expect(companyTone(null)).toBe("neutral");
+    expect(companyTone("Tidewater Labs")).not.toBe("neutral");
+  });
+
+  it("is decorative: the name is written next to it", () => {
+    const { container } = renderWithProviders(<CompanyLogo name="Tidewater Labs" />);
+    const logo = container.querySelector("[data-testid='company-logo']");
+    expect(logo).toHaveAttribute("aria-hidden", "true");
+    expect(logo).toHaveTextContent("TL");
+  });
+});
+
+describe("FilterMenu and SortMenu", () => {
+  it("opens a labelled filter panel, shows the active count and clears", async () => {
+    const onClear = vi.fn();
+    renderWithProviders(
+      <FilterMenu title="Filter applications" activeCount={1} onClear={onClear}>
+        <input type="checkbox" aria-label="Only waiting" defaultChecked />
+      </FilterMenu>,
+    );
+    const chip = screen.getByRole("button", { name: "Filter, 1 active" });
+    await userEvent.click(chip);
+    const panel = await screen.findByRole("dialog", { name: "Filter applications" });
+    expect(within(panel).getByRole("checkbox", { name: "Only waiting" })).toBeChecked();
+    await userEvent.click(within(panel).getByRole("button", { name: "Clear filters" }));
+    expect(onClear).toHaveBeenCalledTimes(1);
+  });
+
+  it("offers the sort choices as radio buttons and names the current one", async () => {
+    const onChange = vi.fn();
+    renderWithProviders(
+      <SortMenu
+        options={[
+          { value: "date", label: "Newest first" },
+          { value: "company", label: "Company (A to Z)" },
+        ]}
+        value="date"
+        onChange={onChange}
+      />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Sort: Newest first" }));
+    const panel = await screen.findByRole("dialog", { name: "Sort by" });
+    expect(within(panel).getByRole("radio", { name: "Newest first" })).toBeChecked();
+    await userEvent.click(within(panel).getByRole("radio", { name: "Company (A to Z)" }));
+    expect(onChange).toHaveBeenCalledWith("company");
   });
 });

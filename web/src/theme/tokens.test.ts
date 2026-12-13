@@ -93,6 +93,10 @@ describe.each(schemes)("%s scheme", (scheme) => {
     ["focus ring on active", s.focus, s.active],
     ["primary fill on surface", s.primary, s.surface],
     ["primary fill on page", s.primary, s.page],
+    ["Gmail mark on surface", s.gmailMark, s.surface],
+    ["Gmail mark on info", s.gmailMark, s.info],
+    ["accent border (selected card) on surface", s.accent, s.surface],
+    ["accent outline (drop target) on lane", s.accent, s.lane],
   ])("%s meets 3:1 for UI parts", (_name, fg, bg) => {
     expect(contrast(fg, bg)).toBeGreaterThanOrEqual(AA_UI);
   });
