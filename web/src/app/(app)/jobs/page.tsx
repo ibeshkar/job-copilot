@@ -10,7 +10,7 @@ import { parseJobsQuery } from "@/features/discovery/filters";
 
 import { JobsView } from "./JobsView";
 
-export const metadata: Metadata = { title: "Jobs" };
+export const metadata: Metadata = { title: "Find jobs" };
 
 type Query = Record<string, string | string[] | undefined>;
 
@@ -19,7 +19,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
   return (
     <>
       <PageHeader
-        title="Jobs"
+        title="Find jobs"
         description="Search the job sources you enabled, review a role against your CV, and save it to the board. Every result says where it came from, and nothing is marked as applied until you say so."
         secondaryActions={
           <LinkButton href="/jobs/sources" variant="default">

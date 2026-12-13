@@ -38,7 +38,7 @@ describe("StartView", () => {
   it("makes uploading the obvious first action and says what the limits are", async () => {
     serveApi(routes());
     renderAts(<StartView />);
-    expect(screen.getByRole("heading", { level: 1, name: "ATS CV review" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "CV Studio" })).toBeInTheDocument();
     expect(screen.getByText("Upload your CV")).toBeInTheDocument();
     expect(screen.getByText(/PDF or DOCX, up to 5 MB and 30 pages/)).toBeInTheDocument();
     expect(fileInput().accept).toContain(".pdf");

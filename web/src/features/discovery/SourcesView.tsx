@@ -591,7 +591,7 @@ export function SourcesView() {
             Live search sources
           </Title>
           <p className={classes.muted}>
-            Searched when you run a search on the Jobs page. Neither needs a key or Gmail.
+            Searched when you run a search on Find jobs. Neither needs a key or Gmail.
           </p>
         </div>
         <div className={classes.sourceCards}>

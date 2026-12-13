@@ -6,7 +6,7 @@ import type { Metadata } from "next";
 
 import { StartView } from "@/features/ats/StartView";
 
-export const metadata: Metadata = { title: "ATS CV review" };
+export const metadata: Metadata = { title: "CV Studio" };
 
 type Query = Promise<{ job?: string | string[]; listing?: string | string[] }>;
 

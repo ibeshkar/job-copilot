@@ -14,7 +14,8 @@ export default function JobSourcesPage() {
     <>
       <PageHeader
         title="Job sources"
-        description="Where the Jobs page looks for roles, what each source covers and how it may be used. Changes apply to your next search."
+        breadcrumbs={[{ label: "Find jobs", href: "/jobs" }, { label: "Job sources" }]}
+        description="Where Find jobs looks for roles, what each source covers and how it may be used. Changes apply to your next search."
         secondaryActions={
           <LinkButton href="/jobs" variant="default">
             Back to Jobs

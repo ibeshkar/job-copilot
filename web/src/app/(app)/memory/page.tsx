@@ -5,7 +5,7 @@ import type { Metadata } from "next";
 
 import { MemoryView } from "@/features/memory/MemoryView";
 
-export const metadata: Metadata = { title: "What I know about you" };
+export const metadata: Metadata = { title: "Memory" };
 
 export default function MemoryPage() {
   return <MemoryView />;

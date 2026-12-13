@@ -1,0 +1,255 @@
+/* What: the Styles API classes the theme gives Mantine components (see theme.ts →
+   `classNames`). Only `--jc-*` variables, never colour values. Specificity: the data
+   attributes Mantine sets are used to win over its own single-class rules without
+   `!important`. */
+
+/* One focus ring for every Mantine control: 3 px, 3 px away, keyboard only. */
+.focus:focus-visible {
+  outline: 3px solid var(--jc-color-focus);
+  outline-offset: 3px;
+}
+
+.title {
+  color: var(--jc-color-heading);
+}
+
+.title[data-order="1"] {
+  letter-spacing: -0.035em;
+}
+
+.title[data-order="2"] {
+  letter-spacing: -0.025em;
+}
+
+.title[data-order="3"] {
+  letter-spacing: -0.015em;
+}
+
+/* ---- Buttons --------------------------------------------------------------------------- */
+
+.button {
+  font-weight: 600;
+  line-height: 1.375;
+  transition:
+    background-color var(--jc-duration) var(--jc-ease),
+    border-color var(--jc-duration) var(--jc-ease),
+    color var(--jc-duration) var(--jc-ease);
+}
+
+.button[data-variant="filled"]:not(:disabled, [data-disabled]):active {
+  background: var(--jc-color-primary-pressed);
+}
+
+.button[data-variant="default"] {
+  border-color: var(--jc-color-control-border);
+  background: var(--jc-color-surface);
+  color: var(--jc-color-text);
+}
+
+@media (hover: hover) {
+  .button[data-variant="default"]:not(:disabled, [data-disabled]):hover {
+    border-color: var(--jc-color-border-strong);
+    background: var(--jc-color-lane);
+  }
+}
+
+.button[data-variant="subtle"],
+.button[data-variant="transparent"] {
+  color: var(--jc-color-accent);
+}
+
+.actionIcon {
+  transition:
+    background-color var(--jc-duration) var(--jc-ease),
+    color var(--jc-duration) var(--jc-ease);
+}
+
+.actionIcon[data-variant="default"] {
+  border-color: var(--jc-color-control-border);
+}
+
+/* ---- Inputs ---------------------------------------------------------------------------- */
+
+.input {
+  border-color: var(--jc-color-border-strong);
+  background: var(--jc-color-surface);
+  color: var(--jc-color-text);
+  font-size: var(--mantine-font-size-md);
+  transition: border-color var(--jc-duration) var(--jc-ease);
+}
+
+.input:focus,
+.input:focus-within {
+  border-color: var(--jc-color-focus);
+  outline: 3px solid var(--jc-color-focus);
+  outline-offset: 3px;
+}
+
+.input:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.input[data-error] {
+  border-color: var(--jc-color-danger);
+}
+
+.inputLabel {
+  margin-bottom: 6px;
+  color: var(--jc-color-text);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+  line-height: 1.4286;
+}
+
+.inputDescription {
+  color: var(--jc-color-text-muted);
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.4286;
+}
+
+/* ---- Status chip ----------------------------------------------------------------------- */
+
+.badge {
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Cards and panels ------------------------------------------------------------------ */
+
+.card[data-with-border] {
+  border-color: var(--jc-color-border);
+}
+
+.card {
+  background: var(--jc-color-surface);
+  transition:
+    border-color var(--jc-duration) var(--jc-ease),
+    box-shadow var(--jc-duration) var(--jc-ease);
+}
+
+.paper {
+  background: var(--jc-color-surface);
+}
+
+.paper[data-with-border] {
+  border-color: var(--jc-color-border);
+}
+
+/* ---- Tabs ------------------------------------------------------------------------------ */
+
+.tabsList {
+  gap: var(--mantine-spacing-lg);
+}
+
+.tab {
+  position: relative;
+  padding: 10px 2px 14px;
+  color: var(--jc-color-text-secondary);
+  font-size: var(--mantine-font-size-md);
+  font-weight: 600;
+  line-height: 1.375;
+  transition: color var(--jc-duration) var(--jc-ease);
+}
+
+.tab[data-active] {
+  color: var(--jc-color-accent);
+}
+
+.tab[data-active]::after {
+  position: absolute;
+  inset: auto 0 0;
+  height: 4px;
+  border-radius: 4px 4px 0 0;
+  background: var(--jc-color-primary);
+  content: "";
+}
+
+@media (hover: hover) {
+  .tab:where(:not([data-active], :disabled, [data-disabled])):hover {
+    background: transparent;
+    color: var(--jc-color-text);
+  }
+}
+
+/* ---- Menus, dialogs, tooltips, notifications ------------------------------------------ */
+
+.menuDropdown {
+  padding: 6px;
+  border-color: var(--jc-color-border);
+  background: var(--jc-color-surface);
+}
+
+.menuItem {
+  padding: 10px 12px;
+  border-radius: var(--mantine-radius-sm);
+  color: var(--jc-color-text);
+  font-size: var(--mantine-font-size-md);
+  line-height: 1.375;
+}
+
+.menuItem[data-hovered] {
+  background: var(--jc-color-lane);
+}
+
+.menuItem[data-menu-item-color="red"],
+.menuItem[data-menu-item-color="red"][data-hovered] {
+  color: var(--jc-color-danger);
+}
+
+.menuLabel {
+  color: var(--jc-color-text-muted);
+  font-size: var(--mantine-font-size-sm);
+}
+
+.dialogHeader {
+  border-bottom: 1px solid var(--jc-color-divider);
+}
+
+.dialogTitle {
+  color: var(--jc-color-heading);
+  font-size: var(--mantine-h3-font-size);
+  font-weight: 700;
+  line-height: var(--mantine-h3-line-height);
+  letter-spacing: -0.015em;
+}
+
+.table {
+  font-size: var(--mantine-font-size-md);
+  font-variant-numeric: tabular-nums;
+  --table-border-color: var(--jc-color-divider);
+  --table-hover-color: var(--jc-color-lane);
+  --table-striped-color: var(--jc-color-lane);
+}
+
+.th {
+  color: var(--jc-color-text-secondary);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.td {
+  color: var(--jc-color-text);
+}
+
+.tooltip {
+  --tooltip-bg: var(--jc-color-heading);
+  --tooltip-color: var(--jc-color-surface);
+
+  padding: 6px 10px;
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.4286;
+}
+
+.notification {
+  border-color: var(--jc-color-border);
+  background: var(--jc-color-surface);
+  box-shadow: var(--jc-shadow-overlay);
+}
+
+.notificationTitle {
+  color: var(--jc-color-heading);
+  font-weight: 650;
+}

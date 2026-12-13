@@ -188,8 +188,8 @@ export function MemoryView() {
 
   const header = (
     <PageHeader
-      title="What I know about you"
-      description="Everything Job-Copilot keeps about you, as it is stored. Change or remove any of it here."
+      title="Memory"
+      description="What I know about you: everything Job-Copilot keeps about you, as it is stored. Change or remove any of it here."
     />
   );
 

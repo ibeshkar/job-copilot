@@ -59,6 +59,8 @@ export interface InterviewViewProps {
   jobId: number | null;
 }
 
+const APPLICATIONS_CRUMB = { label: "Applications", href: "/board" };
+
 function jobHref(jobId: number): string {
   return `/board/${jobId}`;
 }
@@ -66,7 +68,10 @@ function jobHref(jobId: number): string {
 function JobMissing() {
   return (
     <>
-      <PageHeader title="Interview practice" />
+      <PageHeader
+        title="Interview practice"
+        breadcrumbs={[APPLICATIONS_CRUMB, { label: "Interview practice" }]}
+      />
       <EmptyState
         title="This job doesn't exist any more"
         description="It may have been deleted, or the link is from another account."
@@ -283,6 +288,11 @@ function InterviewForJob({ jobId }: { jobId: number }) {
       <PageHeader
         title="Interview practice"
         description={jobLine}
+        breadcrumbs={[
+          APPLICATIONS_CRUMB,
+          { label: job.data?.title ?? "Job", href: jobHref(jobId) },
+          { label: "Interview practice" },
+        ]}
         secondaryActions={
           <LinkButton href={jobHref(jobId)} variant="default">
             Back to the job

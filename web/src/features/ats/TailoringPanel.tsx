@@ -190,8 +190,8 @@ function PreselectionNotice({ preselection }: { preselection: JobPreselection })
       <div className={classes.section}>
         <span>
           {preselection.reason === "listing"
-            ? "Tailoring works with jobs saved to your board. Save the role on the Jobs page first, then come back here."
-            : "It may have been deleted. Choose another job below, or save the role on the Jobs page."}
+            ? "Tailoring works with jobs saved to your board. Save the role on Find jobs first, then come back here."
+            : "It may have been deleted. Choose another job below, or save the role on Find jobs."}
         </span>
         <div className={classes.actions}>
           <LinkButton href={JOBS_PATH} variant="default" size="xs">
@@ -274,7 +274,7 @@ export function TailoringPanel({
           <EmptyState
             headingLevel={3}
             title="No saved jobs yet"
-            description="Tailoring compares your CV with a job on your board. Save a role on the Jobs page first."
+            description="Tailoring compares your CV with a job on your board. Save a role on Find jobs first."
             action={<LinkButton href={JOBS_PATH}>Go to Jobs</LinkButton>}
           />
         ) : (

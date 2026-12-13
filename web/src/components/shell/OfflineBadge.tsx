@@ -9,6 +9,7 @@ import { IconFlask } from "@tabler/icons-react";
 
 import { useAuthStatus } from "@/hooks/useSession";
 
+import { Icon } from "../Icon";
 import badgeClasses from "../StatusBadge.module.css";
 
 export const OFFLINE_BADGE_LABEL = "Offline demo data";
@@ -23,7 +24,7 @@ export function OfflineBadge() {
       data-value="fixture"
       data-tone="amber"
       data-testid="offline-badge"
-      leftSection={<IconFlask size={12} aria-hidden="true" />}
+      leftSection={<Icon icon={IconFlask} size={16} />}
       title="This server runs in offline mode: AI answers, search results and mail are built-in sample data."
     >
       <span aria-hidden="true">

@@ -12,7 +12,7 @@ import { Button, Checkbox, Chip, Skeleton, TextInput, Title, VisuallyHidden } fr
 import { useMediaQuery } from "@mantine/hooks";
 import { IconPlus, IconSearch } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type DragEvent } from "react";
 
 import { EmptyState, ErrorAlert, LinkButton, PageHeader } from "@/components";
@@ -83,8 +83,12 @@ export function BoardView() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const wide = useMediaQuery(BOARD_COLUMNS_QUERY, true, { getInitialValueInEffect: false });
+  // "?stage=interview" (the sidebar's Interview prep link until P6) shows that stage only.
+  const stageParam = useSearchParams().get("stage");
+  const onlyStage: BoardStage | null = stageParam && isBoardStage(stageParam) ? stageParam : null;
   const [filters, setFilters] = useState<BoardFilters>(NO_FILTERS);
-  const [stage, setStage] = useState<BoardStage>("saved");
+  const [pickedStage, setStage] = useState<BoardStage>("saved");
+  const stage = onlyStage ?? pickedStage;
   const [adding, setAdding] = useState(false);
   const [detailsId, setDetailsId] = useState<number | null>(null);
   const [notice, setNotice] = useState<MoveNotice | null>(null);
@@ -150,7 +154,10 @@ export function BoardView() {
     else noticeRegion.current?.focus();
   }, [notice]);
 
-  const columns = groupBoard(board.data, filters);
+  const allColumns = groupBoard(board.data, filters);
+  const columns = onlyStage
+    ? allColumns.filter((column) => column.stage === onlyStage)
+    : allColumns;
   const total = board.data?.total ?? 0;
   const shown = countShown(columns);
   const filtered = hasFilters(filters);
@@ -217,7 +224,7 @@ export function BoardView() {
   return (
     <>
       <PageHeader
-        title="Board"
+        title="Applications"
         description="Every application and where it stands: Saved, Applied, Interview, Offer, Rejected."
         action={
           <Button
@@ -289,6 +296,15 @@ export function BoardView() {
                 : `${total} ${total === 1 ? "job" : "jobs"}`}
             </p>
           </div>
+
+          {onlyStage ? (
+            <div className={classes.stageOnly} data-testid="stage-only">
+              <p>Showing the {stageLabel(onlyStage)} stage only.</p>
+              <LinkButton href="/board" variant="default" size="sm">
+                Show all stages
+              </LinkButton>
+            </div>
+          ) : null}
 
           {notice ? (
             <div

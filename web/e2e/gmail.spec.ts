@@ -115,7 +115,7 @@ async function wholePage(page: Page, name: string): Promise<void> {
 
 async function openGmail(page: Page): Promise<void> {
   await page.goto("/gmail");
-  await expect(page.getByRole("heading", { level: 1, name: "Gmail tracking" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Inbox" })).toBeVisible();
   await expect(page.getByTestId("gmail-page")).toBeVisible();
 }
 
@@ -176,7 +176,7 @@ test.describe("Gmail tracking (offline, synthetic mailbox)", () => {
 
       // ---- Not connected: the explanation comes first --------------------------------
       await openGmail(page);
-      await expect(page).toHaveTitle("Gmail tracking · Job-Copilot");
+      await expect(page).toHaveTitle("Inbox · Job-Copilot");
       await expect(pageState(page)).toHaveAttribute("data-state", "not_connected");
       await expect(page.getByTestId("gmail-not-connected")).toContainText("Gmail is not connected");
       await expect(

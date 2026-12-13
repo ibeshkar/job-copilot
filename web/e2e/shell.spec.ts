@@ -6,15 +6,39 @@ import { expect, test, type Page } from "@playwright/test";
 import { SCREENSHOT_DIR, authStatus, ensureSignedIn, watchPage } from "./helpers";
 
 const NAV_LABELS = [
-  "Board",
-  "Jobs",
-  "ATS CV review",
-  "Copilot chat",
-  "Gmail tracking",
-  "What I know about you",
+  "Overview",
+  "Find jobs",
+  "Applications",
+  "CV Studio",
+  "Interview prep",
+  "Inbox",
+  "Copilot Chat",
+  "Memory",
   "Help",
   "Settings",
 ];
+
+/**
+ * The page each link opens: its <h1> and <title>, and whether the link is then marked as the
+ * current page. Overview and Interview prep point at the board until P6 builds their pages;
+ * Overview is never marked current (the board is Applications).
+ */
+const NAV_PAGES: Record<string, { heading: string; current: boolean }> = {
+  Overview: { heading: "Applications", current: false },
+  "Interview prep": { heading: "Applications", current: true },
+};
+
+/** The Inbox link also says how many messages wait for review, when there are any. */
+const INBOX_TEXT = /^Inbox(\d+, \d+ messages? to review)?$/;
+const NAV_TEXT = NAV_LABELS.map((label) => (label === "Inbox" ? INBOX_TEXT : label));
+
+function navLinkName(label: string): string | RegExp {
+  return label === "Inbox" ? /^Inbox\b/ : label;
+}
+
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
 
 async function focusedName(page: Page): Promise<string> {
   return page.evaluate(() => {
@@ -99,18 +123,24 @@ test.describe("desktop shell (1280x800)", () => {
     const status = await authStatus(page);
 
     // Landmarks and the page title.
-    await expect(page).toHaveTitle("Board · Job-Copilot");
+    await expect(page).toHaveTitle("Applications · Job-Copilot");
     await expect(page.getByRole("banner")).toBeVisible();
     await expect(page.getByRole("main")).toBeVisible();
     const nav = page.getByRole("navigation", { name: "Main" });
-    await expect(nav.getByRole("link")).toHaveText(NAV_LABELS);
-    await expect(nav.getByRole("link", { name: "Board" })).toHaveAttribute("aria-current", "page");
+    await expect(nav.getByRole("link")).toHaveText(NAV_TEXT);
+    await expect(nav.getByRole("link", { name: "Applications" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    await expect(nav.locator('[aria-current="page"]')).toHaveCount(1);
+    // A top-level page has no breadcrumb (plan, deviation 5).
+    await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Open navigation" })).toBeHidden();
     if (status.offline_mode) await expect(page.getByTestId("offline-badge")).toBeVisible();
 
     // First Tab stop: the skip link, which becomes visible and moves focus into <main>.
     await page.reload();
-    await expect(page.getByRole("heading", { level: 1, name: "Board" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Applications" })).toBeVisible();
     await page.keyboard.press("Tab");
     const skip = page.getByRole("link", { name: "Skip to main content" });
     await expect(skip).toBeFocused();
@@ -118,19 +148,22 @@ test.describe("desktop shell (1280x800)", () => {
     await page.keyboard.press("Enter");
     await expect(page.locator("#main-content")).toBeFocused();
 
-    // Tab order from the top: skip link, brand, colour scheme, account menu, then the sidebar.
+    // Tab order from the top: skip link, the sidebar (logo, links), then the header (colour
+    // scheme, account menu).
     await page.reload();
-    await expect(page.getByRole("heading", { level: 1, name: "Board" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Applications" })).toBeVisible();
     const order: string[] = [];
-    for (let presses = 0; presses < 12; presses += 1) {
+    for (let presses = 0; presses < NAV_LABELS.length + 4; presses += 1) {
       await page.keyboard.press("Tab");
       order.push(await focusedName(page));
     }
     expect(order[0]).toBe("Skip to main content");
-    expect(order[1]).toBe("Job-Copilot, go to the board");
-    expect(order[2]).toMatch(/^Switch to (dark|light) theme$/);
-    expect(order[3]).toContain("Account menu for");
-    expect(order.slice(4, 12)).toEqual(NAV_LABELS);
+    expect(order[1]).toBe("Job-Copilot, go to Applications");
+    expect(order.slice(2, 2 + NAV_LABELS.length)).toEqual(
+      NAV_TEXT.map((text) => (typeof text === "string" ? text : expect.stringMatching(text))),
+    );
+    expect(order[2 + NAV_LABELS.length]).toMatch(/^Switch to (dark|light) theme$/);
+    expect(order[3 + NAV_LABELS.length]).toContain("Account menu for");
 
     // The focused control has a visible focus ring.
     const outline = await page.evaluate(
@@ -139,12 +172,15 @@ test.describe("desktop shell (1280x800)", () => {
     expect(outline).not.toBe("none");
 
     // Enter on a sidebar link navigates; the new page is marked as current.
-    await nav.getByRole("link", { name: "Jobs" }).focus();
+    await nav.getByRole("link", { name: "Find jobs" }).focus();
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/\/jobs$/);
-    await expect(page).toHaveTitle("Jobs · Job-Copilot");
-    await expect(nav.getByRole("link", { name: "Jobs" })).toHaveAttribute("aria-current", "page");
-    await expect(nav.getByRole("link", { name: "Board" })).not.toHaveAttribute(
+    await expect(page).toHaveTitle("Find jobs · Job-Copilot");
+    await expect(nav.getByRole("link", { name: "Find jobs" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    await expect(nav.getByRole("link", { name: "Applications" })).not.toHaveAttribute(
       "aria-current",
       "page",
     );
@@ -163,18 +199,30 @@ test.describe("desktop shell (1280x800)", () => {
     // Every nav link loads its page: the address changes, the page has its own title, and the
     // main landmark holds exactly one h1 with the page's name (no error boundary instead).
     for (const label of NAV_LABELS) {
-      const link = nav.getByRole("link", { name: label, exact: true });
-      const href = await link.getAttribute("href");
+      const { heading, current } = NAV_PAGES[label] ?? { heading: label, current: true };
+      const link = nav.getByRole("link", { name: navLinkName(label), exact: true });
+      const href = (await link.getAttribute("href")) ?? "";
       await link.click();
       // (The skip link used above may leave "#main-content" on the board's address.)
-      await expect(page).toHaveURL(new RegExp(`${href}(#[\\w-]+)?$`));
-      await expect(page).toHaveTitle(`${label} · Job-Copilot`);
-      await expect(link).toHaveAttribute("aria-current", "page");
+      await expect(page).toHaveURL(new RegExp(`${escapeRegExp(href)}(#[\\w-]+)?$`));
+      await expect(page).toHaveTitle(`${heading} · Job-Copilot`);
+      if (current) await expect(link).toHaveAttribute("aria-current", "page");
+      else await expect(link).not.toHaveAttribute("aria-current", "page");
       const main = page.getByRole("main");
       await expect(main.getByRole("heading", { level: 1 })).toHaveCount(1);
-      await expect(main.getByRole("heading", { level: 1, name: label })).toBeVisible();
+      await expect(main.getByRole("heading", { level: 1, name: heading })).toBeVisible();
       await expect(page.getByText("This page ran into a problem")).toHaveCount(0);
     }
+
+    // A nested page shows where it sits, and the breadcrumb leads back.
+    await page.goto("/jobs/sources");
+    const crumbs = page.getByRole("navigation", { name: "Breadcrumb" });
+    await expect(crumbs.getByRole("link", { name: "Find jobs" })).toHaveAttribute("href", "/jobs");
+    await expect(crumbs.getByText("Job sources")).toHaveAttribute("aria-current", "page");
+    await expect(nav.getByRole("link", { name: "Find jobs" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
 
     // The component gallery does not exist in a production build.
     const gallery = await page.request.get("/dev/components");
@@ -186,7 +234,7 @@ test.describe("desktop shell (1280x800)", () => {
     }
 
     await page.goto("/board");
-    await expect(page.getByRole("heading", { level: 1, name: "Board" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Applications" })).toBeVisible();
     await page.screenshot({ path: `${SCREENSHOT_DIR}/board-desktop.png`, fullPage: true });
 
     // Dark scheme: toggled with the keyboard, remembered across a reload.
@@ -195,7 +243,7 @@ test.describe("desktop shell (1280x800)", () => {
     await expect(page.locator("html")).toHaveAttribute("data-mantine-color-scheme", "dark");
     await page.reload();
     await expect(page.locator("html")).toHaveAttribute("data-mantine-color-scheme", "dark");
-    await expect(page.getByRole("heading", { level: 1, name: "Board" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Applications" })).toBeVisible();
     await page.screenshot({ path: `${SCREENSHOT_DIR}/board-desktop-dark.png`, fullPage: true });
     await page.getByRole("button", { name: "Switch to light theme" }).click();
 
@@ -215,7 +263,7 @@ test.describe("narrow screen (390x844)", () => {
     const burger = page.getByRole("button", { name: "Open navigation" });
     await expect(burger).toBeVisible();
     await expect(burger).toHaveAttribute("aria-expanded", "false");
-    await expect(page.getByRole("heading", { level: 1, name: "Board" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Applications" })).toBeVisible();
     // The board's first action is there whether or not the shared account has jobs yet.
     await expect(page.getByRole("main").getByRole("button", { name: "Add job" })).toBeVisible();
 
@@ -232,8 +280,11 @@ test.describe("narrow screen (390x844)", () => {
     const drawer = page.getByRole("dialog", { name: "Navigation" });
     await expect(drawer).toBeVisible();
     const nav = drawer.getByRole("navigation", { name: "Main" });
-    await expect(nav.getByRole("link")).toHaveText(NAV_LABELS);
-    await expect(nav.getByRole("link", { name: "Board" })).toHaveAttribute("aria-current", "page");
+    await expect(nav.getByRole("link")).toHaveText(NAV_TEXT);
+    await expect(nav.getByRole("link", { name: "Applications" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
     for (let presses = 0; presses < 12; presses += 1) {
       await page.keyboard.press("Tab");
       expect(await drawer.evaluate((node) => node.contains(document.activeElement))).toBe(true);
@@ -251,11 +302,11 @@ test.describe("narrow screen (390x844)", () => {
     await page.getByRole("button", { name: "Open navigation" }).click();
     await page
       .getByRole("dialog", { name: "Navigation" })
-      .getByRole("link", { name: "ATS CV review" })
+      .getByRole("link", { name: "CV Studio" })
       .click();
     await expect(page).toHaveURL(/\/cv$/);
     await expect(page.getByRole("dialog", { name: "Navigation" })).toBeHidden();
-    await expect(page.getByRole("heading", { level: 1, name: "ATS CV review" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "CV Studio" })).toBeVisible();
     const overflowCv = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );

@@ -88,7 +88,7 @@ async function expectHeadingOrder(page: Page): Promise<void> {
 
 async function openJobs(page: Page): Promise<void> {
   await page.goto("/jobs");
-  await expect(page.getByRole("heading", { level: 1, name: "Jobs" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Find jobs" })).toBeVisible();
 }
 
 /** The one card of the role that several sources carry. */

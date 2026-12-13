@@ -1,8 +1,11 @@
-// What: the frame around every signed-in page: header, navigation, main area.
+// What: the frame around every signed-in page: sidebar, header, main area.
 // Why: one responsive, keyboard-friendly shell.
-//      - Desktop (>= 48em): a fixed sidebar. Narrow screens: a burger opens the same links in
-//        a drawer (focus is trapped inside, Escape closes it, focus returns to the burger).
-//        The sidebar is `display: none` on narrow screens, so hidden links cannot get focus.
+//      - From 960 px: a fixed sidebar (264 px, 220 px below 1200 px) beside a 60 px header.
+//        Below 960 px: a burger opens the same sidebar in a drawer (focus is trapped inside,
+//        Escape closes it, focus returns to the burger). The sidebar is `display: none` on
+//        narrow screens, so hidden links cannot get focus.
+//      - Header: the breadcrumb on nested pages only, then the offline badge, the colour scheme
+//        switch and the account menu. Search and notifications join it in P7.
 //      - Landmarks: <header>, <nav aria-label="Main">, <main id="main-content">.
 //      - The first focusable element is "Skip to main content".
 //      - Above every page: the AI key banner, only while the AI service can't be used.
@@ -11,21 +14,22 @@
 "use client";
 
 import { AppShell, Burger, Drawer } from "@mantine/core";
-import { useDisclosure } from "@mantine/hooks";
-import Link from "next/link";
-import type { ReactNode } from "react";
-
-import { HOME_PATH } from "@/lib/routes";
+import { useDisclosure, useMediaQuery } from "@mantine/hooks";
+import { useEffect, type ReactNode } from "react";
 
 import { AiKeyBanner } from "./AiKeyBanner";
+import { BreadcrumbProvider, HeaderBreadcrumbs } from "./breadcrumbs";
 import { ColorSchemeToggle } from "./ColorSchemeToggle";
-import { NavList } from "./NavList";
 import { OfflineBadge } from "./OfflineBadge";
 import classes from "./shell.module.css";
+import { Brand, Sidebar } from "./Sidebar";
 import { UserMenu } from "./UserMenu";
 
 export const MAIN_CONTENT_ID = "main-content";
 const MOBILE_NAV_ID = "mobile-navigation";
+
+/** At and above this width the sidebar is shown; below it, the drawer (960 px). */
+export const SIDEBAR_QUERY = "(min-width: 60em)";
 
 export function SkipLink() {
   return (
@@ -35,39 +39,45 @@ export function SkipLink() {
   );
 }
 
-export function Brand() {
-  return (
-    <Link href={HOME_PATH} className={classes.brand} aria-label="Job-Copilot, go to the board">
-      Job<span className={classes.brandMark}>·</span>Copilot
-    </Link>
-  );
-}
-
 export function AppShellLayout({ children }: { children: ReactNode }) {
   const [drawerOpened, drawer] = useDisclosure(false);
+  const wide = useMediaQuery(SIDEBAR_QUERY);
+
+  // Growing the window past the breakpoint swaps the drawer for the sidebar.
+  useEffect(() => {
+    if (wide) drawer.close();
+  }, [wide, drawer]);
 
   return (
-    <>
+    <BreadcrumbProvider>
       <SkipLink />
       <AppShell
-        header={{ height: 52 }}
-        navbar={{ width: 240, breakpoint: "sm", collapsed: { mobile: true } }}
-        padding="md"
+        layout="alt"
+        header={{ height: 60 }}
+        navbar={{ width: { base: 220, lg: 264 }, breakpoint: "md", collapsed: { mobile: true } }}
+        padding={0}
         withBorder={false}
       >
-        <AppShell.Header>
+        <AppShell.Navbar className={classes.navbar} component="div" visibleFrom="md">
+          <Sidebar />
+        </AppShell.Navbar>
+
+        <AppShell.Header className={classes.headerBar}>
           <div className={classes.header}>
             <div className={classes.headerStart}>
               <Burger
+                hiddenFrom="md"
                 opened={drawerOpened}
                 onClick={drawer.toggle}
-                hiddenFrom="sm"
                 size="sm"
                 aria-label={drawerOpened ? "Close navigation" : "Open navigation"}
                 aria-expanded={drawerOpened}
                 aria-controls={MOBILE_NAV_ID}
               />
-              <Brand />
+              <div className={classes.headerBrand}>
+                <Brand />
+              </div>
+              <HeaderBreadcrumbs />
             </div>
             <div className={classes.headerEnd}>
               <OfflineBadge />
@@ -77,24 +87,18 @@ export function AppShellLayout({ children }: { children: ReactNode }) {
           </div>
         </AppShell.Header>
 
-        <AppShell.Navbar className={classes.navbar} visibleFrom="sm" aria-label="Main">
-          <NavList />
-        </AppShell.Navbar>
-
         <Drawer
           opened={drawerOpened}
           onClose={drawer.close}
           title="Navigation"
           size={280}
-          hiddenFrom="sm"
           id={MOBILE_NAV_ID}
+          classNames={{ body: classes.drawerBody, header: classes.drawerHeader }}
           closeButtonProps={{ "aria-label": "Close navigation" }}
           trapFocus
           returnFocus
         >
-          <nav aria-label="Main">
-            <NavList onNavigate={drawer.close} />
-          </nav>
+          <Sidebar onNavigate={drawer.close} />
         </Drawer>
 
         <AppShell.Main id={MAIN_CONTENT_ID} tabIndex={-1} className={classes.main}>
@@ -104,6 +108,6 @@ export function AppShellLayout({ children }: { children: ReactNode }) {
           </div>
         </AppShell.Main>
       </AppShell>
-    </>
+    </BreadcrumbProvider>
   );
 }

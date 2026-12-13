@@ -20,7 +20,10 @@ export default async function JobWorkspacePage({ params }: JobPageProps) {
   if (id === null) {
     return (
       <>
-        <PageHeader title="Job not found" />
+        <PageHeader
+          title="Job not found"
+          breadcrumbs={[{ label: "Applications", href: "/board" }, { label: "Job not found" }]}
+        />
         <EmptyState
           title="This link doesn't point to a job"
           description="Open the job from your board instead."

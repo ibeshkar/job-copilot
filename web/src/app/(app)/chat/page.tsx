@@ -6,7 +6,7 @@ import { Suspense } from "react";
 
 import { ChatView } from "@/features/chat/ChatView";
 
-export const metadata: Metadata = { title: "Copilot chat" };
+export const metadata: Metadata = { title: "Copilot Chat" };
 
 export default function ChatPage() {
   return (

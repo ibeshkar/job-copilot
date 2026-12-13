@@ -513,7 +513,7 @@ export function SalaryPanel({ jobId }: { jobId: number }) {
             <p className={classes.text}>{POSITION_TEXT[estimate.expectation_position]}</p>
           ) : (
             <p className={classes.muted}>
-              Add your expected salary under “What I know about you” to see how it compares.
+              Add your expected salary under Memory to see how it compares.
             </p>
           )}
           {estimate.explanation ? (
@@ -730,7 +730,7 @@ export function DetailsPanel({ jobId, job }: { jobId: number; job: JobDetail | u
 
 const SOURCE_LABELS: Record<string, string> = {
   manual: "You",
-  copilot: "Copilot chat",
+  copilot: "Copilot Chat",
   workflow: "Application workflow",
   gmail: "Gmail tracking",
   discovery: "Job search",

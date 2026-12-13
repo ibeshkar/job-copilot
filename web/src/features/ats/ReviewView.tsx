@@ -193,7 +193,8 @@ function ReviewHeader({ review, query }: { review: CvReview | null; query: strin
       : "";
   return (
     <PageHeader
-      title="ATS CV review"
+      title="CV Studio"
+      breadcrumbs={[{ label: "CV Studio", href: "/cv" }, { label: document?.filename ?? "CV" }]}
       meta={document ? <StatusBadge kind="origin" value={document.data_origin} /> : null}
       description={
         document ? (
