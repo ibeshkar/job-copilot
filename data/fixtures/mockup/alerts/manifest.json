@@ -1,0 +1,21 @@
+{
+  "note": "SYNTHETIC FIXTURE: invented companies and jobs, not provider data. The LinkedIn alert of the mockup arrives through the mockup mailbox (../mailbox.json); these two are imported directly, like POST /discovery/alerts/import-fixtures does with data/fixtures/discovery/alerts/.",
+  "emails": [
+    {
+      "portal": "stepstone",
+      "message_id": "mockup-stepstone_jobagent",
+      "sender": "Stepstone JobAgent <jobagent@stepstone.de>",
+      "subject": "3 new jobs for Senior Android Engineer in Berlin",
+      "hours_ago": 4,
+      "text": "stepstone_jobagent.txt"
+    },
+    {
+      "portal": "xing",
+      "message_id": "mockup-xing_alert",
+      "sender": "XING Jobs <jobs@mail.xing.com>",
+      "subject": "New jobs for you: Senior Android Engineer in Berlin",
+      "hours_ago": 26,
+      "text": "xing_alert.txt"
+    }
+  ]
+}
