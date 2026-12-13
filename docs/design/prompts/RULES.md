@@ -81,7 +81,9 @@ cd web && npm run lint && npm run typecheck && npm test && npm run build && npm 
 
 - Use the offline stack with the mockup fixture from P0.
 - Capture screenshots with Playwright at 1585 × 992 (the mockup size), plus 1280, 768 and
-  390 px wide, in light and dark. Save them under `docs/design/screenshots/<phase>/`.
+  390 px wide, in light and dark, with `sh scripts/design_baseline.sh` (made in P0) or the same
+  spec. Save them under `docs/design/screenshots/<phase>/`. Screenshot folders are
+  **gitignored**: don't commit them. Only P8 commits a small final comparison set.
 - Compare each redesigned page side by side with its reference image. List every visible
   difference (layout, spacing, type, colour, icon, component). Fix it or explain why it stays
   (for example, a deliberate deviation in the plan).
