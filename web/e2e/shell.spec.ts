@@ -1,5 +1,5 @@
 // The app shell in a real browser: security headers, keyboard navigation on a desktop
-// viewport, and the narrow-screen layout (390x844). Saves the screenshots in e2e/screenshots.
+// viewport, and the narrow-screen layout (390x844). Saves the screenshots in test-results/screenshots.
 
 import { expect, test, type Page } from "@playwright/test";
 

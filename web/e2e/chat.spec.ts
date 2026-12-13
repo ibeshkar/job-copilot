@@ -1,6 +1,6 @@
 // The copilot chat in a real browser, against the real API in offline mode (the deterministic
 // stand-in model of app/offline/chat.py, fixture pages and fixture search results; nothing
-// leaves the machine). Saves screenshots in e2e/screenshots/chat-*.png.
+// leaves the machine). Saves screenshots in test-results/screenshots/chat-*.png.
 //
 // The journey: a new chat answers from the user's documents (retrieval tool shown) → a board
 // change waits on an approval card → declined: the board is unchanged → asked again and

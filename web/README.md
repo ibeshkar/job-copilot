@@ -60,7 +60,7 @@ web/
   next.config.ts          standalone output, fixed security headers
   playwright.config.ts    e2e: against a running stack (E2E_BASE_URL) or boots one
   openapi.json            the API schema the types are generated from (committed)
-  e2e/                    Playwright tests, helpers, screenshots/
+  e2e/                    Playwright tests and helpers (screenshots go to test-results/)
   public/robots.txt
   src/
     proxy.ts              runs before every page: session-cookie check, CSP with a nonce
@@ -440,7 +440,7 @@ Use `<StatusBadge>`; never choose a badge colour in a page.
 
 `e2e/auth.spec.ts` (register → board → reload stays signed in → sign out; wrong credentials;
 safe return after sign-in) and `e2e/shell.spec.ts` (security headers and CSP nonce, keyboard
-navigation at 1280×800, drawer navigation at 390×844, screenshots into `e2e/screenshots/`).
+navigation at 1280×800, drawer navigation at 390×844, screenshots into `test-results/screenshots/`).
 Every test fails on a console error, a CSP violation or a request to another origin.
 
 ```sh
