@@ -5,11 +5,9 @@ Read this first in every redesign session, together with `prompts/RULES.md` and
 
 ## Status
 
-- **Current phase:** P2 (Applications board, list view and card anatomy) is done, on branch
-  `redesign/ui`, not pushed. **P2 is the first approval gate.**
-- **Next step:** the user reviews the look in `docs/design/screenshots/p2/` against
-  `reference/01-applications-board.png` and approves it (or lists changes). Only after approval:
-  a new session with `prompts/P3-logos.md`. P3–P6 must not start before that.
+- **Current phase:** P3 (company logos), on branch `redesign/ui`, not pushed.
+- **P2 gate: approved** by the user on 13 Dec 2026, with two small fixes (board height and the
+  sideways scroll hint, see "P2 follow-up" below). P3–P6 may now run.
 
 ### Temporary until a later phase
 
@@ -269,6 +267,36 @@ one word per line on a phone; tabs got the mockup's wider underline.
 - The board's text when Gmail's last sync failed is still "Synced N min ago" (the chip shows
   the last successful sync); an error state belongs to the Inbox (P5).
 - The List view's "Next action" sorts by due date; actions without a date sort last.
+
+**P2 follow-up after approval (13 Dec 2026)**, commit `redesign(p2): board height and scroll
+hint`:
+
+- **Columns fill the window.** The shell's content area is now at least the window height under
+  the header; a page whose root has `data-fill-viewport` (only the board) becomes a flex column,
+  and the board's root, tabs and Board panel pass the remaining height down to the row of
+  columns. The columns end 40 px above the window's bottom edge (32 px page padding + 8 px under
+  the row) and grow only with their cards; the old `min-height: calc(100dvh - 21rem)` guess is
+  gone (a 16 rem floor stays for very short windows). To fit the mockup fixture at 1585 × 992,
+  the card's vertical padding now follows the mockup's measurements: 14/12 px instead of
+  16/16 px, 10 px above the footer line instead of 12 px, and "+ Add" 8 px below the cards
+  instead of 12 px. Measured: 1585 × 992 page height 992 = window (no vertical scroll), light
+  and dark. At 1280 × 800 the fixture's Applied column needs 705 px and 513 px are left, so
+  that page scrolls because of the cards. With one card (e2e) it does not scroll.
+- **Sideways scroll hint.** When the row hides columns (for example at 1280 px and 768 px), a
+  72 px fade in the page colour covers that edge and a round "Scroll columns right" / "Scroll
+  columns left" button (`aria-controls="board-columns"`, before the row in the tab order) sits
+  in it, level with the column headings. One press scrolls the visible width less one column
+  (at least 288 px); smooth only without `prefers-reduced-motion`, and the fade's transition uses
+  `--jc-duration` (0 ms with reduced motion). When a button disappears at its end of the row
+  and had the focus, the other button gets it. Measured with `ResizeObserver` and scroll events
+  (`scrollEdges`, `scrollStep` in `BoardColumns.tsx`, unit-tested in `BoardColumns.test.ts`,
+  +5 tests).
+- **e2e:** `core.spec.ts` (1280 × 800) now checks that the page does not scroll with one card,
+  that every column ends 40 px above the window edge, and the scroll buttons by keyboard
+  (right → end of row, focus moves to left → back to the start). `core.spec.ts`: 3 passed.
+  Web unit tests: 74 files, 1,050 passed. Lint and typecheck clean, build passed.
+- **Screenshots** retaken: `docs/design/screenshots/p2/` (`board`, `board-list`, `board-job`,
+  four sizes, light and dark). `_problems.txt`: none.
 
 ### Baseline notes (what already looks broken or inconsistent)
 

@@ -1,7 +1,7 @@
 /* Applications: header tools, the Board (columns, cards) and the List (table), the undo toast.
    Colours only from the theme variables (tokens.ts). Sizes follow the mockup
    (docs/design/reference/01-applications-board.png): 272 px minimum columns, 16 px gaps,
-   16 px card padding, 10 px card corners. */
+   16 px card padding at the sides (12 px above and below), 10 px card corners. */
 
 /* ---- Header tools: the Gmail chip, the tabs row with Filter and Sort ------------------- */
 
@@ -70,6 +70,18 @@
   min-width: 0;
 }
 
+/* The board fills the window (see BoardView): the page root, the tabs and the Board panel are
+   flex columns that take the height left, so the columns end at the window's bottom edge and
+   grow only when their cards need more. */
+.page,
+.tabs,
+.boardPanel {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
 /* ---- Columns --------------------------------------------------------------------------- */
 
 .loading {
@@ -78,12 +90,23 @@
   gap: 16px;
 }
 
+/* The row and what shows it scrolls: a fade over each edge that hides columns, and a round
+   button in it ("Scroll columns left/right"). */
+.columnsFrame {
+  position: relative;
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
 /* Only this row scrolls sideways; the page itself never does. `position: relative` keeps the
    visually hidden texts inside it (absolute positioning would otherwise escape the scroll
    box and widen the page). */
 .columns {
   position: relative;
   display: flex;
+  flex: 1 0 auto;
   align-items: stretch;
   gap: 16px;
   min-width: 0;
@@ -92,12 +115,73 @@
   overscroll-behavior-x: contain;
 }
 
+.fade {
+  position: absolute;
+  top: 0;
+  bottom: 8px;
+  z-index: 1;
+  width: 72px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--jc-duration) var(--jc-ease);
+}
+
+.fade[data-side="before"] {
+  left: 0;
+  background: linear-gradient(to left, transparent, var(--jc-color-page) 85%);
+}
+
+.fade[data-side="after"] {
+  right: 0;
+  background: linear-gradient(to right, transparent, var(--jc-color-page) 85%);
+}
+
+.columnsFrame[data-before] .fade[data-side="before"],
+.columnsFrame[data-after] .fade[data-side="after"] {
+  opacity: 1;
+}
+
+/* Level with the column headings, so it is in view however tall the columns are. */
+.scrollButton {
+  position: absolute;
+  top: 10px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--jc-color-control-border);
+  border-radius: 50%;
+  background: var(--jc-color-surface);
+  box-shadow: var(--jc-shadow-overlay);
+  color: var(--jc-color-heading);
+  transition:
+    border-color var(--jc-duration) var(--jc-ease),
+    background-color var(--jc-duration) var(--jc-ease);
+}
+
+.scrollButton[data-side="before"] {
+  left: 8px;
+}
+
+.scrollButton[data-side="after"] {
+  right: 8px;
+}
+
+@media (hover: hover) {
+  .scrollButton:hover {
+    border-color: var(--jc-color-border-strong);
+    background: var(--jc-color-sunken);
+  }
+}
+
 .column {
   display: flex;
   flex: 1 1 0;
   flex-direction: column;
   min-width: 272px;
-  min-height: max(26rem, calc(100dvh - 21rem));
+  min-height: 16rem;
   padding: 12px;
   border: 1px solid var(--jc-color-border);
   border-radius: var(--mantine-radius-lg);
@@ -206,7 +290,7 @@
 /* Quieter than a link: secondary text, like the mockup (two classes beat Button's own). */
 .column .addInColumn {
   align-self: flex-start;
-  margin-top: 12px;
+  margin-top: 8px;
   padding-inline: 8px;
   color: var(--jc-color-text-secondary);
   font-weight: 500;
@@ -242,7 +326,8 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 16px;
+  /* The mockup's card: 12 px above the logo (with .cardTop's −2 px), 16 px at the sides. */
+  padding: 14px 16px 12px;
   border: 1px solid var(--jc-color-border);
   border-radius: var(--mantine-radius-md);
   background: var(--jc-color-surface);
@@ -385,7 +470,7 @@
   align-items: center;
   gap: 10px;
   margin: 8px 0 0;
-  padding-top: 12px;
+  padding-top: 10px;
   border-top: 1px solid var(--jc-color-divider);
 }
 

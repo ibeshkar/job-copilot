@@ -279,6 +279,37 @@ test.describe("first run, board, memory, settings and help (offline)", () => {
       ).toHaveCount(1);
       await page.keyboard.press("Escape");
       await expect(reopened).toBeHidden();
+
+      // ---- The columns fill the window; hidden columns are announced ---------------------
+      // One card fits, so the page does not scroll and every column ends at the same height,
+      // 40 px above the window's bottom edge (the page's own padding, then the scroll row's).
+      const layout = await page.evaluate(() => {
+        const sections = document.querySelectorAll('[data-testid="board-columns"] > section');
+        return {
+          pageHeight: document.documentElement.scrollHeight,
+          windowHeight: window.innerHeight,
+          bottoms: Array.from(sections, (s) => Math.round(s.getBoundingClientRect().bottom)),
+        };
+      });
+      expect(layout.pageHeight).toBe(layout.windowHeight);
+      expect(new Set(layout.bottoms).size).toBe(1);
+      expect(layout.windowHeight - layout.bottoms[0]!).toBe(40);
+      // At 1280 px the Closed column is out of view: a fade and "Scroll columns right".
+      const row = page.getByTestId("board-columns");
+      const scrollRight = page.getByRole("button", { name: "Scroll columns right" });
+      await expect(scrollRight).toHaveAttribute("aria-controls", "board-columns");
+      await expect(page.getByRole("button", { name: "Scroll columns left" })).toHaveCount(0);
+      await scrollRight.focus();
+      await page.keyboard.press("Enter");
+      // At the end of the row the right button goes and the left one takes the focus.
+      await expect(scrollRight).toHaveCount(0);
+      const scrollLeft = page.getByRole("button", { name: "Scroll columns left" });
+      await expect(scrollLeft).toBeFocused();
+      expect(await row.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+      await page.keyboard.press("Enter");
+      await expect(scrollLeft).toHaveCount(0);
+      await expect(scrollRight).toBeFocused();
+      expect(await row.evaluate((el) => el.scrollLeft)).toBe(0);
       await screenshot(page, "core-board-desktop.png");
 
       // ---- Memory ("What I know about you") ---------------------------------------------
