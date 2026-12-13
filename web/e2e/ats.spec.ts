@@ -2,7 +2,7 @@
 // CVs from data/fixtures/ats/ uploaded through the dropzone: the issue before the edit, the
 // edits decided one by one, approval, export, the measured result afterwards and the downloads;
 // a clean CV; a scanned PDF; a fabricated metric refused; export before approval. Saves
-// screenshots in e2e/screenshots/ats-*.png.
+// screenshots in test-results/screenshots/ats-*.png.
 //
 // The fixture folder is found next to web/ (`../data/fixtures/ats`); a copy of web/ elsewhere
 // sets ATS_FIXTURE_DIR. Tests share one account and run one after another.

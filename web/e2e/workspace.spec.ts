@@ -4,7 +4,7 @@
 // reject another, edit the draft (restored after a refresh), save a revision, approve it,
 // export it, edit again, and reload without a new model call. Also a run that fails, the
 // 390 px layout, and a keyboard pass through the claim review. Saves screenshots in
-// e2e/screenshots/workspace-*.png.
+// test-results/screenshots/workspace-*.png.
 //
 // Resume after a restart: the journey prints the job id and the id of its last run. After the
 // services were restarted on the same data, run only the last test against that job:
