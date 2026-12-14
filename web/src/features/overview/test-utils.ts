@@ -38,6 +38,7 @@ export function makeItem(overrides: Partial<ActivityItem> = {}): ActivityItem {
     can_undo: true,
     review_id: null,
     evidence_id: null,
+    company: null,
     run_kind: null,
     error_message: null,
     detail: "",

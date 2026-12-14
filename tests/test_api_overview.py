@@ -181,6 +181,8 @@ def test_the_feed_lists_open_reviews_and_failed_runs(inbox_api, monkeypatch) -> 
     reviews = [item for item in feed if item["kind"] == "gmail_review"]
     assert len(reviews) == get(client, "/insights/overview")["gmail_reviews_open"] > 0
     assert all(item["review_id"] and item["evidence_id"] for item in reviews)
+    # Each names who the message is from (the Overview line starts with it).
+    assert [item["company"] for item in reviews] == ["Falkenberg Systems"]
     gmail_moves = [i for i in feed if i["kind"] == "stage_move" and i["source"] == "gmail"]
     assert gmail_moves and gmail_moves[0]["to_status"] == "interview"
 

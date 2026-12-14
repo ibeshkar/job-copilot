@@ -55,6 +55,9 @@ class User(SQLModel, table=True):
     namespace: str = Field(index=True, unique=True)
     is_active: bool = True
     created_at: datetime = Field(default_factory=utc_now)
+    # The header bell: notifications newer than this are unread (app/services/notifications.py).
+    # None = the bell was never opened, so every notification is unread.
+    notifications_seen_at: datetime | None = None
 
 
 class AuthSession(SQLModel, table=True):

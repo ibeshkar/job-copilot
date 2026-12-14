@@ -43,7 +43,7 @@ describe("<HelpView> — guided tutorials", () => {
     expect(screen.getByTestId("tutorial-step")).toHaveTextContent("Step 1 of 3");
     expect(screen.getByText("Practice changes won't affect your board.")).toBeVisible();
     expect(status()).toHaveAttribute("aria-live", "polite");
-    expect(status()).toHaveTextContent("Type a role in the search box below and select Search.");
+    expect(status()).toHaveTextContent("Type a role in the search box above and select Search.");
     expect(screen.getByTestId("practice-target")).toContainElement(
       screen.getByRole("textbox", { name: "Role or job title" }),
     );

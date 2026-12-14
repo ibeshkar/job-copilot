@@ -31,7 +31,7 @@ INTERVIEW_DAYS = 7
 NEW_RESULT_WINDOW = timedelta(minutes=10)  # first seen by the search's latest run
 # Runs whose failure is shown where they happen (the chat, the help bot), not on Overview.
 _QUIET_RUN_KINDS = frozenset({"chat", "chat_approval", "chat_retry", "help_bot"})
-_RUN_LABELS = {
+RUN_LABELS = {
     "analyse_fit": "Fit check",
     "fit_review": "Fit review",
     "claim_review": "Claim check",
@@ -79,6 +79,7 @@ class ActivityItem:
     # gmail_review
     review_id: int | None = None
     evidence_id: int | None = None
+    company: str | None = None  # the message's employer, sender name or domain, as stored
     # run_failed
     run_kind: str | None = None
     error_message: str | None = None
@@ -114,11 +115,11 @@ class OverviewCounts:
     saved_searches: list[SavedSearchCount] = field(default_factory=list)
 
 
-def _job_ref(card: JobCard) -> JobRef:
+def job_ref(card: JobCard) -> JobRef:
     return JobRef(card.id, card.title, card.company, card.company_domain, card.status)
 
 
-def _due(card: JobCard) -> datetime | None:
+def due_at(card: JobCard) -> datetime | None:
     """The next action's moment: its time when one was set, else the start of its day."""
     if card.next_action_at is not None:
         return aware(card.next_action_at)
@@ -128,7 +129,7 @@ def _due(card: JobCard) -> datetime | None:
     return None
 
 
-def _is_interview(card: JobCard) -> bool:
+def is_interview(card: JobCard) -> bool:
     return (
         card.status == JobStatus.INTERVIEW.value or "interview" in (card.next_action or "").lower()
     )
@@ -140,15 +141,15 @@ def upcoming_interviews(cards: Iterable[JobCard], now: datetime) -> list[JobCard
     end = now + timedelta(days=INTERVIEW_DAYS)
     found = []
     for card in cards:
-        due = _due(card)
+        due = due_at(card)
         if (
             due is not None
             and start <= due <= end
-            and _is_interview(card)
+            and is_interview(card)
             and card.status != JobStatus.REJECTED.value
         ):
             found.append(card)
-    return sorted(found, key=lambda card: _due(card) or now)
+    return sorted(found, key=lambda card: due_at(card) or now)
 
 
 def actions_due(cards: Iterable[JobCard], now: datetime) -> list[JobCard]:
@@ -159,12 +160,12 @@ def actions_due(cards: Iterable[JobCard], now: datetime) -> list[JobCard]:
         for card in cards
         if card.status != JobStatus.REJECTED.value
         and card.next_action
-        and (due := _due(card)) is not None
+        and (due := due_at(card)) is not None
         and due <= end_of_today
     ]
 
 
-def _failed_runs(now: datetime) -> list[Run]:
+def failed_runs(now: datetime) -> list[Run]:
     """Failed or interrupted runs of the last two weeks that no later run of the same kind and
     subject has replaced."""
     since = now - timedelta(days=FAILED_RUN_DAYS)
@@ -184,14 +185,14 @@ def _failed_runs(now: datetime) -> list[Run]:
     ]
 
 
-def _job_of_subject(subject: str, cards: dict[int, JobCard]) -> JobCard | None:
+def job_of_subject(subject: str, cards: dict[int, JobCard]) -> JobCard | None:
     kind, _, value = subject.partition(":")
     if kind == "job" and value.isdigit():
         return cards.get(int(value))
     return None
 
 
-def _open_reviews() -> list[tuple[GmailReviewItem, GmailEvidence | None]]:
+def open_reviews() -> list[tuple[GmailReviewItem, GmailEvidence | None]]:
     with repo.session_scope() as session:
         rows = session.exec(
             select(GmailReviewItem)
@@ -242,7 +243,7 @@ def _moves(limit: int, cards: dict[int, JobCard]) -> list[ActivityItem]:
                 kind="stage_move",
                 at=aware(row.created_at) or utc_now(),
                 title=f"{card.title} · {card.company}",
-                job=_job_ref(card),
+                job=job_ref(card),
                 event_id=row.id,
                 from_status=row.from_status,
                 to_status=row.to_status,
@@ -257,6 +258,14 @@ def _moves(limit: int, cards: dict[int, JobCard]) -> list[ActivityItem]:
     return items
 
 
+def review_company(evidence: GmailEvidence | None) -> str | None:
+    """Who a message to review is from, as the Inbox names it: the employer the rules found,
+    else the sender's display name (kept only when it is the employer's), else the domain."""
+    if evidence is None:
+        return None
+    return evidence.employer or evidence.sender_name or evidence.sender_domain or None
+
+
 def activity(limit: int = 30, *, now: datetime | None = None) -> list[ActivityItem]:
     """The user's recent activity and open items, newest first (a next action by its due
     moment, so upcoming ones lead). At most `limit` items."""
@@ -264,7 +273,7 @@ def activity(limit: int = 30, *, now: datetime | None = None) -> list[ActivityIt
     cards = {card.id: card for card in workspace_views.list_cards()}
     items: list[ActivityItem] = _moves(limit, cards)
 
-    for review, evidence in _open_reviews():
+    for review, evidence in open_reviews():
         items.append(
             ActivityItem(
                 id=f"review-{review.id}",
@@ -273,6 +282,7 @@ def activity(limit: int = 30, *, now: datetime | None = None) -> list[ActivityIt
                 title=(evidence.subject if evidence else "") or "A message to review",
                 review_id=review.id,
                 evidence_id=review.evidence_id,
+                company=review_company(evidence),
                 detail=review.reason,
             )
         )
@@ -284,11 +294,11 @@ def activity(limit: int = 30, *, now: datetime | None = None) -> list[ActivityIt
                     kind="approval",
                     at=aware(card.updated_at) or now,
                     title=f"{card.title} · {card.company}",
-                    job=_job_ref(card),
+                    job=job_ref(card),
                     detail=card.stage,
                 )
             )
-        due = _due(card)
+        due = due_at(card)
         if card.next_action and due is not None and card.status != JobStatus.REJECTED.value:
             items.append(
                 ActivityItem(
@@ -296,20 +306,20 @@ def activity(limit: int = 30, *, now: datetime | None = None) -> list[ActivityIt
                     kind="next_action",
                     at=due,
                     title=card.next_action,
-                    job=_job_ref(card),
+                    job=job_ref(card),
                     detail="timed" if card.next_action_at is not None else "day",
                 )
             )
-    for run in _failed_runs(now):
-        card = _job_of_subject(run.subject, cards)
-        label = _RUN_LABELS.get(run.kind, run.kind.replace("_", " ").capitalize())
+    for run in failed_runs(now):
+        card = job_of_subject(run.subject, cards)
+        label = RUN_LABELS.get(run.kind, run.kind.replace("_", " ").capitalize())
         items.append(
             ActivityItem(
                 id=f"run-{run.id}",
                 kind="run_failed",
                 at=aware(run.finished_at or run.created_at) or now,
                 title=label,
-                job=_job_ref(card) if card else None,
+                job=job_ref(card) if card else None,
                 run_kind=run.kind,
                 error_message=run.error_message,
             )
@@ -318,7 +328,7 @@ def activity(limit: int = 30, *, now: datetime | None = None) -> list[ActivityIt
     return items[:limit]
 
 
-def _saved_searches(cards_on_board: set[int]) -> list[SavedSearchCount]:
+def saved_search_counts(cards_on_board: set[int]) -> list[SavedSearchCount]:
     with repo.session_scope() as session:
         records = session.exec(
             select(SearchRecord)
@@ -389,6 +399,6 @@ def counts(*, now: datetime | None = None) -> OverviewCounts:
         gmail_reviews_open=open_reviews,
         waiting_for_you=sum(1 for card in cards if card.waiting_for_you),
         next_actions_due=len(actions_due(cards, now)),
-        failed_runs=len(_failed_runs(now)),
-        saved_searches=_saved_searches({i for i in board_ids if i is not None}),
+        failed_runs=len(failed_runs(now)),
+        saved_searches=saved_search_counts({i for i in board_ids if i is not None}),
     )

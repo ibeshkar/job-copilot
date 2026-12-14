@@ -2574,6 +2574,47 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/notifications": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Notifications
+     * @description The newest notifications, each marked unread if it happened after the bell was last
+     *     opened.
+     */
+    get: operations["get_notifications_api_v1_notifications_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/notifications/seen": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Post Notifications Seen
+     * @description Mark everything up to `until` (default now) as seen. The marker never moves back.
+     */
+    post: operations["post_notifications_seen_api_v1_notifications_seen_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/profile": {
     parameters: {
       query?: never;
@@ -2693,6 +2734,27 @@ export interface paths {
     };
     /** Get Run */
     get: operations["get_run_api_v1_runs__run_id__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/search": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Search
+     * @description The user's matches for `q` (at least 2 characters), at most `limit` per type, best
+     *     match first: the whole name, then its start, then the start of a word, then anywhere.
+     */
+    get: operations["get_search_api_v1_search_get"];
     put?: never;
     post?: never;
     delete?: never;
@@ -2824,7 +2886,8 @@ export interface components {
      * ActivityItemOut
      * @description One line of the activity feed. `kind` says which of the optional fields are set:
      *     stage_move (event_id, from/to, source, reason, undone, can_undo), gmail_review
-     *     (review_id, evidence_id, detail = why it waits), approval (job, detail = the workflow's
+     *     (review_id, evidence_id, company = the message's employer, sender name or domain,
+     *     detail = why it waits), approval (job, detail = the workflow's
      *     review stage), run_failed (run_kind, error_message, job if it worked on one) and
      *     next_action (job, title = the action, at = when it is due; detail "timed" or "day").
      */
@@ -2839,6 +2902,8 @@ export interface components {
        * @default false
        */
       can_undo: boolean;
+      /** Company */
+      company?: string | null;
       /**
        * Detail
        * @default
@@ -5217,6 +5282,45 @@ export interface components {
       /** Portals */
       portals?: ("linkedin" | "stepstone" | "xing")[] | null;
     };
+    /** GlobalSearchGroupOut */
+    GlobalSearchGroupOut: {
+      /** Label */
+      label: string;
+      /** Results */
+      results: components["schemas"]["GlobalSearchResultOut"][];
+      /**
+       * Type
+       * @enum {string}
+       */
+      type: "job" | "listing" | "company" | "chat" | "saved_search" | "cv_document";
+    };
+    /** GlobalSearchOut */
+    GlobalSearchOut: {
+      /** Groups */
+      groups: components["schemas"]["GlobalSearchGroupOut"][];
+      /** Query */
+      query: string;
+    };
+    /** GlobalSearchResultOut */
+    GlobalSearchResultOut: {
+      /** Company */
+      company?: string | null;
+      /** Company Domain */
+      company_domain?: string | null;
+      /** Href */
+      href: string;
+      /** Id */
+      id: string;
+      /** Label */
+      label: string;
+      /** Secondary */
+      secondary: string;
+      /**
+       * Type
+       * @enum {string}
+       */
+      type: "job" | "listing" | "company" | "chat" | "saved_search" | "cv_document";
+    };
     /**
      * GmailAlertUpdateOut
      * @description One imported job-alert email: its listings went to Find jobs, never to the board.
@@ -6865,6 +6969,21 @@ export interface components {
       /** Url */
       url?: string | null;
     };
+    /** MarkSeenIn */
+    MarkSeenIn: {
+      /** Until */
+      until?: string | null;
+    };
+    /** MarkSeenOut */
+    MarkSeenOut: {
+      /**
+       * Seen At
+       * Format: date-time
+       */
+      seen_at: string;
+      /** Unread Count */
+      unread_count: number;
+    };
     /**
      * Memory
      * @description Everything remembered about the user.
@@ -6990,6 +7109,72 @@ export interface components {
       source_title: string;
       /** Yearly Gross */
       yearly_gross?: number | null;
+    };
+    /**
+     * NotificationOut
+     * @description One notification. `kind` says which optional fields are set: stage_move (job, from/to,
+     *     source "gmail" or "discovery"), gmail_review (company, review_id, evidence_id; title = the
+     *     subject), interview_soon (job, due_at, timed; title = the next action), run_failed
+     *     (run_kind, error_message, job if it worked on one; title = what ran) and saved_search_new
+     *     (search_id, new_count; title = the search's name).
+     */
+    NotificationOut: {
+      /**
+       * At
+       * Format: date-time
+       */
+      at: string;
+      /** Company */
+      company?: string | null;
+      /** Due At */
+      due_at?: string | null;
+      /** Error Message */
+      error_message?: string | null;
+      /** Evidence Id */
+      evidence_id?: number | null;
+      /** From Status */
+      from_status?: string | null;
+      /** Id */
+      id: string;
+      job?: components["schemas"]["ActivityJobOut"] | null;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "stage_move" | "gmail_review" | "interview_soon" | "run_failed" | "saved_search_new";
+      /**
+       * New Count
+       * @default 0
+       */
+      new_count: number;
+      /** Review Id */
+      review_id?: number | null;
+      /** Run Kind */
+      run_kind?: string | null;
+      /** Search Id */
+      search_id?: number | null;
+      /** Source */
+      source?: string | null;
+      /**
+       * Timed
+       * @default false
+       */
+      timed: boolean;
+      /** Title */
+      title: string;
+      /** To Status */
+      to_status?: string | null;
+      /** Unread */
+      unread: boolean;
+    };
+    /** NotificationsOut */
+    NotificationsOut: {
+      /** Items */
+      items: components["schemas"]["NotificationOut"][];
+      /** Seen At */
+      seen_at: string | null;
+      /** Unread Count */
+      unread_count: number;
     };
     /**
      * OnboardingStatus
@@ -15865,6 +16050,106 @@ export interface operations {
       };
     };
   };
+  get_notifications_api_v1_notifications_get: {
+    parameters: {
+      query?: {
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["NotificationsOut"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  post_notifications_seen_api_v1_notifications_seen_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["MarkSeenIn"] | null;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MarkSeenOut"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
   get_profile_api_v1_profile_get: {
     parameters: {
       query?: never;
@@ -16366,6 +16651,56 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["RunOut"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  get_search_api_v1_search_get: {
+    parameters: {
+      query: {
+        q: string;
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GlobalSearchOut"];
         };
       };
       /** @description Unauthorized */

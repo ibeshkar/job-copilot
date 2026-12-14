@@ -1,0 +1,86 @@
+/* The header's search button and the palette's own parts (Spotlight styles the rest). */
+
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  min-width: 36px;
+  padding: 0 8px 0 10px;
+  border: 1px solid var(--jc-color-control-border);
+  border-radius: var(--mantine-radius-md);
+  background: var(--jc-color-surface);
+  color: var(--jc-color-text-muted);
+  font-size: var(--mantine-font-size-sm);
+}
+
+.trigger:hover {
+  border-color: var(--jc-color-border-strong);
+  color: var(--jc-color-text);
+}
+
+.triggerText {
+  min-width: 120px;
+  text-align: start;
+}
+
+/* Below 768 px only the icon stays; its name still says "Open search". */
+@media (max-width: 48em) {
+  .trigger {
+    width: 36px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .triggerText,
+  .triggerKbd {
+    display: none;
+  }
+}
+
+.typeIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--mantine-radius-sm);
+  background: var(--jc-color-sunken);
+  color: var(--jc-color-text-muted);
+}
+
+/* Spotlight's own active row is white on the primary fill; ours is the app's selected row:
+   text on the selected fill (pairs in tokens.test.ts). */
+.option[data-selected] {
+  background: var(--jc-color-selected);
+  color: var(--jc-color-text);
+  --action-description-color: var(--jc-color-text-secondary);
+  --action-description-opacity: 1;
+}
+
+.message {
+  margin: 0;
+  padding: 12px 16px 0;
+  color: var(--jc-color-text-muted);
+  font-size: var(--mantine-font-size-sm);
+}
+
+.footer {
+  display: flex;
+  gap: 16px;
+  color: var(--jc-color-text-muted);
+  font-size: var(--mantine-font-size-xs);
+}
+
+/* The dialog keeps its title ("Search") for screen readers; the field says the rest. */
+.srOnlyHeader {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}

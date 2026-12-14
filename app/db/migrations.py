@@ -312,6 +312,14 @@ def _m60_gmail_interview_proposal(conn: Connection) -> None:
     add_column(conn, "gmail_evidence", "interview_state", "VARCHAR")
 
 
+def _m70_notifications_seen_at(conn: Connection) -> None:
+    """`notifications_seen_at` on accounts: when the user last opened the header bell.
+    Existing accounts get NULL (never opened: their current notifications count as unread)."""
+    if not has_table(conn, "user"):
+        return
+    add_column(conn, "user", "notifications_seen_at", "DATETIME")
+
+
 @dataclass(frozen=True)
 class Migration:
     version: int
@@ -332,6 +340,7 @@ MIGRATIONS: list[Migration] = [
     Migration(50, "saved_search_name_pin", _m50_saved_search_name_pin),
     Migration(51, "alert_import_listings", _m51_alert_import_listings),
     Migration(60, "gmail_interview_proposal", _m60_gmail_interview_proposal),
+    Migration(70, "notifications_seen_at", _m70_notifications_seen_at),
 ]
 
 

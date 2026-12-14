@@ -540,3 +540,29 @@ describe("BoardView", () => {
     expect(within(alert).getByRole("button", { name: "Try again" })).toBeInTheDocument();
   });
 });
+
+describe("BoardView opened from the search palette", () => {
+  it("?q= starts the text filter with the company and leaves the address", async () => {
+    search = new URLSearchParams("q=Nordwind");
+    boardServer(CARDS);
+    renderSignedIn(<BoardView />);
+
+    expect(await screen.findByRole("link", { name: "BI Developer" })).toBeVisible();
+    const filter = screen.getByRole("button", { name: /, 1 active$/ });
+    await userEvent.click(filter);
+    expect(await screen.findByRole("searchbox", { name: "Search applications" })).toHaveValue(
+      "Nordwind",
+    );
+    expect(screen.queryByRole("link", { name: "Data Analyst" })).not.toBeInTheDocument();
+    expect(router.replace).toHaveBeenCalledWith("/board", { scroll: false });
+  });
+
+  it("?add=1 opens the Add job dialog once", async () => {
+    search = new URLSearchParams("add=1");
+    boardServer(CARDS);
+    renderSignedIn(<BoardView />);
+
+    expect(await screen.findByRole("dialog", { name: "Add application" })).toBeVisible();
+    expect(router.replace).toHaveBeenCalledWith("/board", { scroll: false });
+  });
+});

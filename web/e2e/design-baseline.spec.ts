@@ -46,6 +46,8 @@ interface Route {
   sizes?: string[];
   /** A test id to scroll to the top of its pane before the capture (e.g. an answer card). */
   scrollTo?: string;
+  /** Opens a header overlay before the capture (P7: the search palette, the bell). */
+  overlay?: "search" | "notifications";
 }
 
 interface Ids {
@@ -99,6 +101,14 @@ const ROUTES: Route[] = [
     sizes: ["1585x992"],
     scrollTo: "company-card",
   },
+  // The header's search palette with a query, and the notification bell open (P7).
+  { name: "overview-search", path: "/overview", signedIn: true, overlay: "search" },
+  {
+    name: "overview-notifications",
+    path: "/overview",
+    signedIn: true,
+    overlay: "notifications",
+  },
   { name: "memory", path: "/memory", signedIn: true },
   { name: "help", path: "/help", signedIn: true },
   { name: "settings", path: "/settings", signedIn: true },
@@ -139,6 +149,7 @@ async function shoot(
   scheme: string,
   size: string,
   scrollTo?: string,
+  overlay?: Route["overlay"],
 ): Promise<void> {
   await settle(page);
   // Logos load lazily: scroll through the page once so the ones below the fold are drawn.
@@ -169,6 +180,16 @@ async function shoot(
       window.scrollTo(0, 0);
     });
     await page.waitForTimeout(150);
+  }
+  if (overlay === "search") {
+    await page.getByRole("button", { name: "Open search" }).click();
+    await page.getByRole("combobox").fill("nord");
+    await page.getByRole("option").nth(1).waitFor({ timeout: 10_000 });
+    await settle(page);
+  } else if (overlay === "notifications") {
+    await page.getByTestId("header-notifications").click();
+    await page.getByRole("dialog", { name: "Notifications" }).waitFor({ timeout: 10_000 });
+    await settle(page);
   }
   await page.screenshot({
     path: path.join(OUT_DIR, `${name}--${size}--${scheme}.png`),
@@ -347,7 +368,7 @@ test.describe("design baseline @design-baseline", () => {
           watch(target, label);
           const url = typeof route.path === "string" ? route.path : route.path(ids);
           await target.goto(url);
-          await shoot(target, route.name, scheme, size.label, route.scrollTo);
+          await shoot(target, route.name, scheme, size.label, route.scrollTo, route.overlay);
         }
       }
       await page.context().close();

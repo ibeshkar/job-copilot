@@ -1,4 +1,4 @@
-# What: the `estimate_salary` tool and the pipeline behind the 💰 Salary tab: 2-3 web searches
+# What: the `estimate_salary` tool and the pipeline behind the job's Salary tab: 2-3 web searches
 #       for salary data, an LLM that only *extracts* figures from the results, Python that
 #       checks, normalises (yearly gross EUR), drops outliers and computes the range, then an
 #       LLM explanation (factors, comparison with the user's expectation, negotiation tips).
@@ -535,18 +535,26 @@ class EstimateSalaryArgs(BaseModel):
 
 
 def describe_estimate(job_id: int, estimate: SalaryEstimate) -> str:
-    """The estimate as text for the copilot. Source titles come from the web: untrusted."""
-    head = f"Salary estimate for job {job_id} ({estimate.estimated_at:%Y-%m-%d}):"
+    """The estimate as text for the copilot. It names the job by title and company (never
+    "job <id>"), so the answer does too. Title, company and source titles come from the web:
+    untrusted, so they stay inside the untrusted-content block."""
+    with repo.session_scope() as session:
+        job = repo.get_job(session, job_id)
+        name = f"{job.title} at {job.company}"
+    head = (
+        f"Salary estimate ({estimate.estimated_at:%Y-%m-%d}) for this job:\n"
+        f"{wrap('untrusted_web_content', name)}\n"
+    )
     usable = estimate.usable
     if estimate.status != "ok":
         posting = "the posting states no salary" if not estimate.posting_salary else ""
         return (
-            f"{head} not enough data. I found {len(usable)} usable salary figure(s)"
+            f"{head}Result: not enough data. I found {len(usable)} usable salary figure(s)"
             f"{', and ' + posting if posting else ''}, so I won't guess a range. "
             "Suggest the user checks the Entgeltatlas or asks the recruiter for the band."
         )
     lines = [
-        head,
+        head.rstrip("\n"),
         f"- Range (yearly gross, {estimate.currency}): {estimate.low:,} – {estimate.high:,}, "
         f"typical {estimate.typical:,}.",
         f"- Confidence: {estimate.confidence} ({len(usable)} data points, "
@@ -561,7 +569,7 @@ def describe_estimate(job_id: int, estimate: SalaryEstimate) -> str:
         lines += [f"- Pushes pay down: {'; '.join(e.factors_down)}"]
         lines += [f"- Comparison: {e.expectation_comparison}"]
         lines += [f"- Negotiation tips: {'; '.join(e.negotiation_tips)}"]
-    lines.append(f"- {DISCLAIMER} Full details are in the job's 💰 Salary tab.")
+    lines.append(f"- {DISCLAIMER} Full details are in the job's Salary tab.")
     sources = "\n".join(
         f"- {p.source_title or p.point.source_url} ({p.point.source_url})"
         for p in {p.point.source_url: p for p in usable if not p.from_posting}.values()

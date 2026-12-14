@@ -33,6 +33,15 @@ AI key, or the AI service rejects it, every page shows the banner "AI features a
 right now". You can still browse and edit your saved jobs; **Settings → AI model and key** shows
 what is wrong.
 
+**Search** (top of every page, or ⌘K on a Mac, Ctrl+K elsewhere) finds your applications,
+saved job listings, companies, chats, saved searches and CV files by name; accents and capitals
+don't matter. Use the arrow keys and Enter to open a result, Escape to close. Without typing it
+offers five quick actions: **Add job**, **Upload CV**, **Sync Gmail**, **New chat** and
+**Find jobs**. The **bell** next to it shows what changed since you last looked: stage moves
+made by Gmail or job discovery, emails waiting for your decision, interviews in the next 48
+hours, AI steps that failed, and new results of pinned saved searches. Opening it marks them as
+seen; **View all** opens **Recent changes** on the Overview.
+
 ### Overview
 
 One tile per stage with its number of applications (a tile opens the board filtered to that

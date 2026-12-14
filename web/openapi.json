@@ -36,7 +36,7 @@
         "type": "object"
       },
       "ActivityItemOut": {
-        "description": "One line of the activity feed. `kind` says which of the optional fields are set:\nstage_move (event_id, from/to, source, reason, undone, can_undo), gmail_review\n(review_id, evidence_id, detail = why it waits), approval (job, detail = the workflow's\nreview stage), run_failed (run_kind, error_message, job if it worked on one) and\nnext_action (job, title = the action, at = when it is due; detail \"timed\" or \"day\").",
+        "description": "One line of the activity feed. `kind` says which of the optional fields are set:\nstage_move (event_id, from/to, source, reason, undone, can_undo), gmail_review\n(review_id, evidence_id, company = the message's employer, sender name or domain,\ndetail = why it waits), approval (job, detail = the workflow's\nreview stage), run_failed (run_kind, error_message, job if it worked on one) and\nnext_action (job, title = the action, at = when it is due; detail \"timed\" or \"day\").",
         "properties": {
           "at": {
             "format": "date-time",
@@ -47,6 +47,17 @@
             "default": false,
             "title": "Can Undo",
             "type": "boolean"
+          },
+          "company": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company"
           },
           "detail": {
             "default": "",
@@ -5215,6 +5226,124 @@
         "title": "FixtureImportRequest",
         "type": "object"
       },
+      "GlobalSearchGroupOut": {
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/GlobalSearchResultOut"
+            },
+            "title": "Results",
+            "type": "array"
+          },
+          "type": {
+            "enum": [
+              "job",
+              "listing",
+              "company",
+              "chat",
+              "saved_search",
+              "cv_document"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "label",
+          "results"
+        ],
+        "title": "GlobalSearchGroupOut",
+        "type": "object"
+      },
+      "GlobalSearchOut": {
+        "properties": {
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/GlobalSearchGroupOut"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "query": {
+            "title": "Query",
+            "type": "string"
+          }
+        },
+        "required": [
+          "query",
+          "groups"
+        ],
+        "title": "GlobalSearchOut",
+        "type": "object"
+      },
+      "GlobalSearchResultOut": {
+        "properties": {
+          "company": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company"
+          },
+          "company_domain": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company Domain"
+          },
+          "href": {
+            "title": "Href",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "secondary": {
+            "title": "Secondary",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "job",
+              "listing",
+              "company",
+              "chat",
+              "saved_search",
+              "cv_document"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "id",
+          "label",
+          "secondary",
+          "href"
+        ],
+        "title": "GlobalSearchResultOut",
+        "type": "object"
+      },
       "GmailAlertUpdateOut": {
         "description": "One imported job-alert email: its listings went to Find jobs, never to the board.",
         "properties": {
@@ -9566,6 +9695,43 @@
         "title": "ManualEntryRequest",
         "type": "object"
       },
+      "MarkSeenIn": {
+        "properties": {
+          "until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Until"
+          }
+        },
+        "title": "MarkSeenIn",
+        "type": "object"
+      },
+      "MarkSeenOut": {
+        "properties": {
+          "seen_at": {
+            "format": "date-time",
+            "title": "Seen At",
+            "type": "string"
+          },
+          "unread_count": {
+            "title": "Unread Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "seen_at",
+          "unread_count"
+        ],
+        "title": "MarkSeenOut",
+        "type": "object"
+      },
       "Memory": {
         "description": "Everything remembered about the user.",
         "properties": {
@@ -9890,6 +10056,213 @@
           "point"
         ],
         "title": "NormalisedSalary",
+        "type": "object"
+      },
+      "NotificationOut": {
+        "description": "One notification. `kind` says which optional fields are set: stage_move (job, from/to,\nsource \"gmail\" or \"discovery\"), gmail_review (company, review_id, evidence_id; title = the\nsubject), interview_soon (job, due_at, timed; title = the next action), run_failed\n(run_kind, error_message, job if it worked on one; title = what ran) and saved_search_new\n(search_id, new_count; title = the search's name).",
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "company": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company"
+          },
+          "due_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due At"
+          },
+          "error_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Message"
+          },
+          "evidence_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence Id"
+          },
+          "from_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Status"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "job": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ActivityJobOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "kind": {
+            "enum": [
+              "stage_move",
+              "gmail_review",
+              "interview_soon",
+              "run_failed",
+              "saved_search_new"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "new_count": {
+            "default": 0,
+            "title": "New Count",
+            "type": "integer"
+          },
+          "review_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Id"
+          },
+          "run_kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Kind"
+          },
+          "search_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Search Id"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "timed": {
+            "default": false,
+            "title": "Timed",
+            "type": "boolean"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "to_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Status"
+          },
+          "unread": {
+            "title": "Unread",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "at",
+          "title",
+          "unread"
+        ],
+        "title": "NotificationOut",
+        "type": "object"
+      },
+      "NotificationsOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/NotificationOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "seen_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen At"
+          },
+          "unread_count": {
+            "title": "Unread Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "unread_count",
+          "seen_at"
+        ],
+        "title": "NotificationsOut",
         "type": "object"
       },
       "OnboardingStatus": {
@@ -23390,6 +23763,141 @@
         ]
       }
     },
+    "/api/v1/notifications": {
+      "get": {
+        "description": "The newest notifications, each marked unread if it happened after the bell was last\nopened.",
+        "operationId": "get_notifications_api_v1_notifications_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 50,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Get Notifications",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/v1/notifications/seen": {
+      "post": {
+        "description": "Mark everything up to `until` (default now) as seen. The marker never moves back.",
+        "operationId": "post_notifications_seen_api_v1_notifications_seen_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/MarkSeenIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarkSeenOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Post Notifications Seen",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
     "/api/v1/profile": {
       "delete": {
         "operationId": "delete_profile_api_v1_profile_delete",
@@ -23999,6 +24507,83 @@
         "summary": "Get Run",
         "tags": [
           "runs"
+        ]
+      }
+    },
+    "/api/v1/search": {
+      "get": {
+        "description": "The user's matches for `q` (at least 2 characters), at most `limit` per type, best\nmatch first: the whole name, then its start, then the start of a word, then anywhere.",
+        "operationId": "get_search_api_v1_search_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": true,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 2,
+              "title": "Q",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 5,
+              "maximum": 20,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GlobalSearchOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Get Search",
+        "tags": [
+          "search"
         ]
       }
     },
