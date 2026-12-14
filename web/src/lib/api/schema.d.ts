@@ -89,6 +89,29 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/ats/documents/{document_id}/file": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Cv Original Pdf
+     * @description The uploaded PDF exactly as uploaded, for the page preview (its owner only).
+     *
+     *     Shown in the page (`inline`), never cached, and with the same headers as the exports.
+     *     Word files answer 404: they have no fixed pages to preview.
+     */
+    get: operations["get_cv_original_pdf_api_v1_ats_documents__document_id__file_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/ats/documents/{document_id}/revisions": {
     parameters: {
       query?: never;
@@ -3610,6 +3633,8 @@ export interface components {
      * @description One measured problem, tied to a rubric check and to a place in the document.
      */
     CvFinding: {
+      /** Boxes */
+      boxes?: number[][];
       /**
        * Confidence
        * @default medium
@@ -3646,6 +3671,8 @@ export interface components {
       measured?: {
         [key: string]: unknown;
       };
+      /** Page */
+      page?: number | null;
       /** Rubric Id */
       rubric_id: string;
       /**
@@ -8123,6 +8150,55 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  get_cv_original_pdf_api_v1_ats_documents__document_id__file_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        document_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The uploaded PDF */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/pdf": unknown;
+        };
       };
       /** @description Unauthorized */
       401: {

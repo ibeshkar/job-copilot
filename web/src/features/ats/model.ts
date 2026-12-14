@@ -720,3 +720,89 @@ export function formatDate(value: string | null | undefined): string {
     timeZone: /^\d{4}-\d{2}-\d{2}$/.test(value) ? "UTC" : undefined,
   }).format(date);
 }
+
+// ---------------------------------------------------------------- CV Studio: ATS review
+
+export interface Readability {
+  /** Parseability findings, most severe first. */
+  issues: CvFinding[];
+  /** Parseability checks of the rubric that produced no finding for this file. */
+  passed: AtsRubricCheck[];
+}
+
+/**
+ * "N checks passed | M issues": counts of rubric checks, never a score. A check passes when
+ * it ran on this file and found nothing to report.
+ */
+export function readability(
+  rubric: AtsRubric | undefined,
+  findings: readonly CvFinding[],
+): Readability {
+  const issues = groupFindings(findings).parseability;
+  const flagged = new Set(issues.map((finding) => finding.rubric_id));
+  const passed = (rubric?.checks ?? []).filter(
+    (check) => check.kind === "parseability" && !flagged.has(check.id),
+  );
+  return { issues, passed };
+}
+
+/** The first sentence of a text: the one-line impact on a collapsed issue. */
+export function firstSentence(text: string): string {
+  const match = /^(.+?[.!?])(\s|$)/s.exec(text.trim());
+  return (match?.[1] ?? text).trim();
+}
+
+/** The edits proposed for one finding, in the order the server sent them. */
+export function suggestionsFor(
+  finding: Pick<CvFinding, "key">,
+  suggestions: readonly CvSuggestion[],
+): CvSuggestion[] {
+  return suggestions.filter((suggestion) => suggestion.finding_key === finding.key);
+}
+
+/** A highlight rectangle in percent of the page, from a box in PDF points (top-left origin). */
+export interface PageRect {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+/** Extra room around the text so the highlight does not touch the letters (in points). */
+const HIGHLIGHT_PAD_PT = 2;
+
+export function pageRect(
+  box: readonly number[],
+  page: { width: number; height: number },
+): PageRect | null {
+  const [x0, y0, x1, y1] = box;
+  if (
+    x0 === undefined ||
+    y0 === undefined ||
+    x1 === undefined ||
+    y1 === undefined ||
+    !(page.width > 0 && page.height > 0) ||
+    !(x1 > x0 && y1 > y0)
+  ) {
+    return null;
+  }
+  const clamp = (value: number, max: number): number => Math.min(Math.max(value, 0), max);
+  const left = clamp(x0 - HIGHLIGHT_PAD_PT, page.width);
+  const top = clamp(y0 - HIGHLIGHT_PAD_PT, page.height);
+  const right = clamp(x1 + HIGHLIGHT_PAD_PT, page.width);
+  const bottom = clamp(y1 + HIGHLIGHT_PAD_PT, page.height);
+  return {
+    left: (left / page.width) * 100,
+    top: (top / page.height) * 100,
+    width: ((right - left) / page.width) * 100,
+    height: ((bottom - top) / page.height) * 100,
+  };
+}
+
+export const ZOOM_STEPS = [50, 75, 100, 125, 150, 200] as const;
+export type Zoom = (typeof ZOOM_STEPS)[number];
+
+export function nextZoom(zoom: Zoom, direction: 1 | -1): Zoom {
+  const index = ZOOM_STEPS.indexOf(zoom) + direction;
+  return ZOOM_STEPS[Math.min(Math.max(index, 0), ZOOM_STEPS.length - 1)] ?? zoom;
+}

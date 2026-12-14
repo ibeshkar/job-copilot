@@ -14,7 +14,7 @@ import { Button, SegmentedControl, Title, VisuallyHidden } from "@mantine/core";
 import { IconArrowsSplit2, IconEyeOff, IconGitMerge } from "@tabler/icons-react";
 import { useEffect, useMemo, useRef, type ReactNode } from "react";
 
-import { UntrustedText } from "@/components";
+import { Icon, UntrustedText } from "@/components";
 
 import classes from "./ats.module.css";
 import {
@@ -62,19 +62,19 @@ function LineFlags({ row, order }: { row: LineRow; order: LineOrder }) {
     <>
       {row.columnJump ? (
         <span className={classes.lineFlag}>
-          <IconArrowsSplit2 size={12} aria-hidden="true" />
+          <Icon icon={IconArrowsSplit2} size={14} />
           Jumps from another column
         </span>
       ) : null}
       {row.mixedColumns ? (
         <span className={classes.lineFlag}>
-          <IconGitMerge size={12} aria-hidden="true" />
+          <Icon icon={IconGitMerge} size={14} />
           Joins text from two columns
         </span>
       ) : null}
       {row.lostInSimpleParse ? (
         <span className={classes.lineFlag}>
-          <IconEyeOff size={12} aria-hidden="true" />
+          <Icon icon={IconEyeOff} size={14} />
           Not returned by a simple parser
         </span>
       ) : null}
@@ -317,21 +317,21 @@ export function ExtractedText({
         <ul className={classes.legend} data-testid="ats-line-marks">
           <li>
             <span className={classes.lineFlag}>
-              <IconArrowsSplit2 size={12} aria-hidden="true" />
+              <Icon icon={IconArrowsSplit2} size={14} />
               {plural(marks.columnJumps, "line")}
             </span>{" "}
             {marks.columnJumps === 1 ? "jumps" : "jump"} from another column
           </li>
           <li>
             <span className={classes.lineFlag}>
-              <IconGitMerge size={12} aria-hidden="true" />
+              <Icon icon={IconGitMerge} size={14} />
               {plural(marks.mixedColumns, "line")}
             </span>{" "}
             {marks.mixedColumns === 1 ? "joins" : "join"} text from two columns
           </li>
           <li>
             <span className={classes.lineFlag}>
-              <IconEyeOff size={12} aria-hidden="true" />
+              <Icon icon={IconEyeOff} size={14} />
               {plural(marks.lostInSimpleParse, "line")}
             </span>{" "}
             not returned by a simple parser

@@ -5,6 +5,8 @@
 //      the API are not shown with this: they use <ErrorAlert>.
 
 import { IconAlertTriangle, IconCircleCheck, IconInfoCircle } from "@tabler/icons-react";
+
+import { Icon } from "@/components";
 import type { ReactNode } from "react";
 
 import classes from "./ats.module.css";
@@ -12,9 +14,9 @@ import classes from "./ats.module.css";
 export type NoticeTone = "neutral" | "amber" | "green";
 
 const ICONS: Record<NoticeTone, ReactNode> = {
-  neutral: <IconInfoCircle size={18} aria-hidden="true" />,
-  amber: <IconAlertTriangle size={18} aria-hidden="true" />,
-  green: <IconCircleCheck size={18} aria-hidden="true" />,
+  neutral: <Icon icon={IconInfoCircle} size={20} />,
+  amber: <Icon icon={IconAlertTriangle} size={20} />,
+  green: <Icon icon={IconCircleCheck} size={20} />,
 };
 
 export interface NoticeProps {

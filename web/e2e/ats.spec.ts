@@ -1,8 +1,9 @@
-// The ATS CV review in a real browser, against the real API in offline mode, with the synthetic
-// CVs from data/fixtures/ats/ uploaded through the dropzone: the issue before the edit, the
-// edits decided one by one, approval, export, the measured result afterwards and the downloads;
-// a clean CV; a scanned PDF; a fabricated metric refused; export before approval. Saves
-// screenshots in test-results/screenshots/ats-*.png.
+// CV Studio in a real browser, against the real API in offline mode, with the synthetic CVs
+// from data/fixtures/ats/ uploaded through the dropzone: the page drawn by pdf.js with the
+// issue's place highlighted, each issue's fix applied or dismissed, the original kept,
+// approval, export (Versions and the header's Export CV), the measured result and the
+// downloads; a clean CV; a Word file; a scanned PDF; a fabricated metric refused; export
+// before approval. Saves screenshots in test-results/screenshots/ats-*.png.
 //
 // The fixture folder is found next to web/ (`../data/fixtures/ats`); a copy of web/ elsewhere
 // sets ATS_FIXTURE_DIR. Tests share one account and run one after another.
@@ -21,6 +22,7 @@ const fixture = (name: string): string => path.join(FIXTURES, name);
 const TWO_COLUMN = "two_column_header_table.pdf";
 const CLEAN = "clean_single_column.pdf";
 const SCANNED = "scanned_image_only.pdf";
+const WORD = "two_column_header_table.docx";
 
 /** The four parseability edits the API proposes for the two-column CV. */
 const EDITS = {
@@ -149,80 +151,109 @@ test.describe("ATS CV review (offline, synthetic CVs)", () => {
     await expectHeadingOrder(page);
     const documentId = await upload(page, TWO_COLUMN);
 
-    // 2. The concrete issue before any edit: the finding with its place, impact and fix.
-    await expect(page.getByTestId("ats-status")).toContainText("Current revision: 1");
-    await expect(page.getByTestId("ats-status")).toContainText("no revision approved yet");
+    // 2. The ATS review: the page beside the issues; the most severe issue is open.
     const summary = page.getByTestId("ats-summary");
-    await expect(summary).toContainText("1finding blocks parsing");
-    await expect(summary).toContainText("4proposed edits wait for your decision");
-    const parse = page.getByRole("list", { name: "Parseability findings" });
-    const mixing = parse.locator('article[data-finding="reading_order"]');
-    await expect(mixing.getByRole("heading")).toHaveText("The stored text order mixes the columns");
-    await expect(mixing).toContainText("Blocks parsing");
+    await expect(summary).toContainText(/\d+ checks? passed/);
+    await expect(summary).toContainText("6 issues");
+    const issues = page.getByRole("list", { name: "Issues" });
+    const mixing = issues.locator('article[data-finding="reading_order"]');
+    await expect(mixing.getByRole("heading")).toHaveText(
+      "The stored text order mixes the columns. Blocks parsing.",
+    );
+    await expect(mixing.getByRole("button", { name: /^The stored text order/ })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    await expect(mixing.getByText("Extracted", { exact: true })).toBeVisible();
+    await expect(mixing).toContainText("Skills / Profile / Skill / Level");
+    await expect(mixing.getByText("Suggested fix", { exact: true })).toBeVisible();
+    // The rubric entry with its source link and the date it was read, behind Details.
+    await mixing.getByText("Details and sources").click();
     await expect(mixing).toContainText(/Page 1, lines 5–8/);
-    await expect(mixing.locator("dt", { hasText: "Impact" })).toBeVisible();
-    await expect(mixing.locator("dt", { hasText: "Proposed fix" })).toBeVisible();
-    await expect(mixing.locator("dt", { hasText: "Certainty" })).toBeVisible();
-    // The rubric entry with its source link and the date it was read.
-    await mixing.getByText("Numbers and sources").click();
     await expect(mixing.getByRole("link").first()).toHaveAttribute("href", /^https:\/\//);
     await expect(mixing.locator("time").first()).toHaveAttribute("datetime", /^\d{4}-\d{2}-\d{2}/);
     await expect(mixing).toContainText("Page read on");
-    // Parseability and tailoring are separate, labelled groups.
-    await expect(
-      page.getByRole("heading", { name: "Optional: tailoring to a specific job" }),
-    ).toBeVisible();
+    await expect(page.getByRole("list", { name: "Checks passed" })).toBeVisible();
     await expect(page.getByText(/no universal 'ATS score'/)).toBeVisible();
     await expectNoScore(page);
     await expectHeadingOrder(page);
 
-    // The finding's lines, highlighted in the parser's order; the column jumps are marked.
+    // The page itself, drawn by pdf.js; the contact issue's place is highlighted on it.
+    await expect(page.getByRole("img", { name: `Page 1 of 1 of ${TWO_COLUMN}` })).toBeVisible({
+      timeout: 15_000,
+    });
+    const contactIssue = issues.locator('article[data-finding="header_footer_contact"]');
+    await contactIssue.getByRole("button", { name: /^Contact details/ }).click();
+    await expect(page).toHaveURL(/issue=header_footer_contact/);
+    await expect(page.getByTestId("cv-highlight")).toHaveCount(2);
+    await page.screenshot({ path: `${SCREENSHOT_DIR}/ats-preview-highlight.png` });
+    // An issue about the whole page has no exact place: nothing is marked.
+    await issues
+      .locator('article[data-finding="columns:page1"]')
+      .getByRole("button")
+      .first()
+      .click();
+    await expect(page.getByTestId("cv-highlight")).toHaveCount(0);
+    await expect(page.getByTestId("cv-preview-unmarked")).toBeVisible();
+    // Zoom and pages are labelled buttons.
+    await page.getByRole("button", { name: "Zoom in" }).click();
+    await expect(page.getByRole("toolbar", { name: "Page preview" })).toContainText("125%");
+
+    // The issue's lines in the extracted text, in the parser's order; column jumps marked.
+    await mixing.getByRole("button", { name: /^The stored text order/ }).click();
+    await mixing.getByText("Details and sources").click();
     await mixing.getByRole("button", { name: /Show in the extracted text/ }).click();
-    await expect(page).toHaveURL(/tab=text/);
+    await expect(page).toHaveURL(/extracted=1/);
     await expect(page).toHaveURL(/lines=/);
-    const parserPane = page.getByTestId("ats-pane-parser");
+    const extracted = page.getByRole("dialog", { name: "Extracted text" });
+    const parserPane = extracted.getByTestId("ats-pane-parser");
     await expect(parserPane.locator('li[data-highlighted="true"]')).toHaveCount(4);
-    await expect(page.getByTestId("ats-line-marks")).toContainText("11 lines jump");
+    await expect(extracted.getByTestId("ats-line-marks")).toContainText("11 lines jump");
     await expect(parserPane.locator('li[data-column-jump="true"]')).toHaveCount(11);
-    await expect(parserPane.locator('li[data-highlighted="true"]').first()).toBeInViewport();
     await page.screenshot({ path: `${SCREENSHOT_DIR}/ats-issue-before.png` });
     // Compared with the page's own order, side by side.
-    await page.getByText("Side by side", { exact: true }).click();
-    await expect(page.getByTestId("ats-pane-page")).toBeVisible();
-    await expect(parserPane).toBeVisible();
+    await extracted.getByText("Side by side", { exact: true }).click();
+    await expect(extracted.getByTestId("ats-pane-page")).toBeVisible();
+    await extracted.getByRole("button", { name: "Close the extracted text" }).click();
+    await expect(extracted).toHaveCount(0);
 
-    // 3. Edits: side by side, decided one at a time.
-    await tab(page, /^Edits/).click();
-    await expect(page.getByTestId("ats-edits-status-line")).toContainText(
-      "4 edits wait for your decision",
-    );
-    const columns = suggestion(page, EDITS.columns);
-    await expect(columns.getByText("Current text", { exact: true })).toBeVisible();
-    await expect(columns.getByText("Proposed text", { exact: true })).toBeVisible();
-    await expect(columns).toContainText("Fact check");
-    await columns.scrollIntoViewIfNeeded();
-    await page.screenshot({ path: `${SCREENSHOT_DIR}/ats-edit-side-by-side.png` });
+    // 3. Fixes, one issue at a time: three applied, one dismissed.
+    const apply = async (finding: string, title: string): Promise<void> => {
+      const card = issues.locator(`article[data-finding="${finding}"]`);
+      if ((await card.getByRole("button").first().getAttribute("aria-expanded")) !== "true") {
+        await card.getByRole("button").first().click();
+      }
+      await card.getByRole("button", { name: `Apply fix: ${title}` }).click();
+      await expect(card.getByTestId("cv-issue-outcome")).toContainText(/Fix applied: revision \d/);
+      await expect(card.getByTestId("cv-issue-outcome")).toContainText(
+        "Your original file is kept.",
+      );
+    };
+    await apply("reading_order", EDITS.columns);
+    await apply("header_footer_contact", EDITS.contact);
+    await apply("table:1", EDITS.table);
+    const headingIssue = issues.locator('article[data-finding="heading:23"]');
+    await headingIssue.getByRole("button").first().click();
+    await headingIssue.getByRole("button", { name: `Dismiss: ${EDITS.heading}` }).click();
+    await expect(headingIssue.getByTestId("cv-issue-outcome")).toContainText("Dismissed.");
 
-    await columns.getByRole("button", { name: `Accept change to ${EDITS.columns}` }).click();
-    await expect(columns).toHaveAttribute("data-status", "accepted");
-    await expect(page.getByTestId("ats-status")).toContainText("Current revision: 2");
-    const contact = suggestion(page, EDITS.contact);
-    await contact.getByRole("button", { name: `Accept change to ${EDITS.contact}` }).click();
-    await expect(contact).toHaveAttribute("data-status", "accepted");
-    const table = suggestion(page, EDITS.table);
-    await table.getByRole("button", { name: `Accept change to ${EDITS.table}` }).click();
-    await expect(table).toHaveAttribute("data-status", "accepted");
-    // One is rejected and stays out.
-    const heading = suggestion(page, EDITS.heading);
-    await heading.getByRole("button", { name: `Reject change to ${EDITS.heading}` }).click();
-    await expect(heading).toHaveAttribute("data-status", "rejected");
-    await expect(heading).toContainText("Rejected: not in your CV");
+    // Versions: every edit has a decision, side by side; the original is kept.
+    await tab(page, /^Versions/).click();
+    await expect(page).toHaveURL(/tab=versions/);
+    await expect(page.getByTestId("ats-status")).toContainText("Current revision: 4");
     await expect(page.getByTestId("ats-edits-status-line")).toContainText(
       "Every edit has a decision",
     );
-    await expect(page.getByTestId("ats-status")).toContainText("Current revision: 4");
+    const columns = suggestion(page, EDITS.columns);
+    await expect(columns).toHaveAttribute("data-status", "accepted");
+    await expect(columns.getByText("Current text", { exact: true })).toBeVisible();
+    await expect(columns.getByText("Proposed text", { exact: true })).toBeVisible();
+    const heading = suggestion(page, EDITS.heading);
+    await expect(heading).toHaveAttribute("data-status", "rejected");
+    await expect(heading).toContainText("Rejected: not in your CV");
+    await columns.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: `${SCREENSHOT_DIR}/ats-edit-side-by-side.png` });
 
-    // The original is kept and viewable; the current revision lacks the rejected change.
     const history = page.getByTestId("ats-revisions");
     await expect(history.locator('li[data-revision="1"]')).toContainText(
       "Original: kept as uploaded",
@@ -235,10 +266,13 @@ test.describe("ATS CV review (offline, synthetic CVs)", () => {
     await expect(current).toContainText("Where I've Worked");
     await expect(current).not.toContainText("Work Experience");
 
-    // 4. Approve, then export: not offered before the approval.
-    await tab(page, /^Approve & export/).click();
+    // 4. Approve, then export: not offered before the approval, here or in the header.
     await expect(page.getByTestId("ats-export-unavailable")).toBeVisible();
-    await expect(page.getByRole("button", { name: /^Export/ })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /^Export approved/ })).toHaveCount(0);
+    await page.getByRole("button", { name: "Export CV" }).click();
+    await expect(page.getByRole("menuitem", { name: "Open Versions to approve" })).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: "PDF" })).toHaveCount(0);
+    await page.keyboard.press("Escape");
     await page.getByRole("button", { name: "Approve revision 4" }).click();
     await expect(page.getByTestId("ats-approval-status")).toContainText("Revision 4 is approved");
     await expect(page.getByTestId("ats-status")).toContainText("approved");
@@ -282,15 +316,22 @@ test.describe("ATS CV review (offline, synthetic CVs)", () => {
     expect(files.docx?.length ?? 0).toBeGreaterThan(1000);
     expect(files.pdf?.subarray(0, 4).toString("latin1")).toBe("%PDF");
     expect(files.docx?.subarray(0, 2).toString("latin1")).toBe("PK");
+    // The header's Export CV gives the same approved revision's file.
+    await page.getByRole("button", { name: "Export CV" }).click();
+    await expect(page.getByText("Approved revision 4", { exact: true })).toBeVisible();
+    const [fromHeader] = await Promise.all([
+      page.waitForEvent("download"),
+      page.getByRole("menuitem", { name: "Word (.docx)" }).click(),
+    ]);
+    expect((await readDownload(fromHeader)).equals(files.docx ?? Buffer.alloc(0))).toBe(true);
 
     // 7. Reload: the same state, read from the server.
     await page.reload();
-    await expect(page).toHaveURL(new RegExp(`/cv/${documentId}\\?tab=export`));
+    await expect(page).toHaveURL(new RegExp(`/cv/${documentId}\\?.*tab=versions`));
     await expect(page.getByTestId("ats-status")).toContainText("Current revision: 4");
     await expect(page.getByTestId("ats-approval-status")).toContainText("Revision 4 is approved");
     await expect(report).toBeVisible();
     await expect(switches.locator('td[data-after="pdf"]')).toHaveText("0");
-    await tab(page, /^Edits/).click();
     await expect(suggestion(page, EDITS.heading)).toHaveAttribute("data-status", "rejected");
     await expect(suggestion(page, EDITS.columns)).toHaveAttribute("data-status", "accepted");
     await expect(
@@ -298,7 +339,8 @@ test.describe("ATS CV review (offline, synthetic CVs)", () => {
     ).toHaveAttribute("data-revision", "4");
 
     // The review is listed on the start page with its approved revision.
-    await page.getByRole("link", { name: "All reviews" }).click();
+    await page.getByRole("button", { name: "More actions for this CV" }).click();
+    await page.getByRole("menuitem", { name: "All reviews" }).click();
     const row = page.locator(`li[data-document="${documentId}"]`);
     await expect(row).toContainText(TWO_COLUMN);
     await expect(row).toContainText("Has an approved revision");
@@ -316,12 +358,16 @@ test.describe("ATS CV review (offline, synthetic CVs)", () => {
     await openStart(page);
     await upload(page, CLEAN);
 
-    await expect(page.getByTestId("ats-summary")).toContainText("0findings block parsing");
+    await expect(page.getByTestId("ats-summary")).toContainText("no issues");
     await expect(page.getByTestId("ats-no-parseability-findings")).toBeVisible();
-    await expect(page.getByRole("list", { name: "Parseability findings" })).toHaveCount(0);
+    await expect(page.getByRole("list", { name: "Issues" })).toHaveCount(0);
+    await expect(page.getByRole("img", { name: `Page 1 of 1 of ${CLEAN}` })).toBeVisible({
+      timeout: 15_000,
+    });
+    await expect(page.getByTestId("cv-highlight")).toHaveCount(0);
     await expectNoScore(page);
-    await page.getByRole("button", { name: "Continue to approve and export" }).click();
-    await expect(page).toHaveURL(/tab=export/);
+    await tab(page, /^Versions/).click();
+    await expect(page).toHaveURL(/tab=versions/);
     await page.getByRole("button", { name: "Approve revision 1" }).click();
     await page.getByRole("button", { name: "Export approved revision 1" }).click();
     const report = page.getByTestId("ats-verification-report");
@@ -332,6 +378,36 @@ test.describe("ATS CV review (offline, synthetic CVs)", () => {
         report.locator(`article[data-export-file="${type}"] [data-check="blocking"]`),
       ).toContainText("0 findings in this file");
     }
+    problems.assertNone();
+  });
+
+  test("a Word file from Find jobs' Tailor my CV: Tailor to job, then the reading-order page", async ({
+    page,
+    baseURL,
+  }) => {
+    test.setTimeout(90_000);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await ensureSignedIn(page);
+    const problems = watchPage(page, baseURL ?? "");
+    // The address Find jobs' "Tailor my CV" opens (the listing need not be on the board).
+    await page.goto("/cv?tab=tailor&listing=999999");
+    await expect(page.getByTestId("ats-carried-job")).toContainText("Tailor to job");
+    const documentId = await upload(page, WORD);
+    await expect(page).toHaveURL(new RegExp(`/cv/${documentId}\\?tab=tailor&listing=999999`));
+    await expect(tab(page, /^Tailor to job/)).toHaveAttribute("aria-selected", "true");
+
+    // A Word file has no fixed pages: its text in parser order, styled as a page.
+    await tab(page, /^ATS review/).click();
+    const pageView = page.getByTestId("cv-reading-order-page");
+    await expect(pageView).toBeVisible();
+    await expect(pageView.locator("li[data-highlighted]").first()).toBeVisible();
+    await expect(page.getByRole("button", { name: "Zoom in" })).toHaveCount(0);
+    await expect(page.getByTestId("cv-highlight")).toHaveCount(0);
+    await expectNoScore(page);
+    await expectHeadingOrder(page);
+    // No PDF was asked for: the endpoint answers 404 for a Word file.
+    const original = await page.request.get(`/api/v1/ats/documents/${documentId}/file`);
+    expect(original.status()).toBe(404);
     problems.assertNone();
   });
 
@@ -351,9 +427,11 @@ test.describe("ATS CV review (offline, synthetic CVs)", () => {
     expect(await scanned.locator("ol li").count()).toBeGreaterThan(0);
     await expect(scanned.getByText("Upload a text-based version").first()).toBeVisible();
     // Nothing that would look like a review.
-    await expect(page.getByRole("tablist", { name: "Parts of the review" })).toHaveCount(0);
+    await expect(page.getByRole("tablist", { name: "CV Studio" })).toHaveCount(0);
     await expect(page.getByTestId("ats-status")).toHaveCount(0);
-    await expect(page.getByRole("button", { name: /^(Approve|Export|Accept)/ })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /^(Approve|Export|Accept|Apply)/ })).toHaveCount(
+      0,
+    );
     await expectNoScore(page);
     await expectHeadingOrder(page);
     await page.screenshot({ path: `${SCREENSHOT_DIR}/ats-scanned.png`, fullPage: true });
@@ -372,9 +450,9 @@ test.describe("ATS CV review (offline, synthetic CVs)", () => {
     const documentId = await upload(page, TWO_COLUMN);
 
     // (e) Before any approval the export is not offered, and the API refuses it as well.
-    await tab(page, /^Approve & export/).click();
+    await tab(page, /^Versions/).click();
     await expect(page.getByTestId("ats-export-unavailable")).toBeVisible();
-    await expect(page.getByRole("button", { name: /^Export/ })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /^Export approved/ })).toHaveCount(0);
     const revisions = await page.request.get(`/api/v1/ats/documents/${documentId}/revisions`);
     const [head] = (await revisions.json()) as { id: number; is_head: boolean }[];
     const refused = await page.request.post(`/api/v1/ats/revisions/${head?.id}/exports`, {
@@ -386,7 +464,6 @@ test.describe("ATS CV review (offline, synthetic CVs)", () => {
     );
 
     // (d) A figure that is not in the CV is refused and named; the text is kept.
-    await tab(page, /^Edits/).click();
     const form = page.getByTestId("ats-own-wording");
     const line = form.getByRole("combobox", { name: "Line to reword" });
     const option = line.locator("option", { hasText: "Cut nightly pipeline runtime by 42%" });
@@ -418,7 +495,7 @@ test.describe("ATS CV review (offline, synthetic CVs)", () => {
     problems.assertNone();
   });
 
-  test("keyboard only: upload, then the first edit decision", async ({ page, baseURL }) => {
+  test("keyboard only: upload, then the first issue's fix", async ({ page, baseURL }) => {
     test.setTimeout(90_000);
     await page.setViewportSize({ width: 1280, height: 900 });
     await ensureSignedIn(page);
@@ -435,16 +512,13 @@ test.describe("ATS CV review (offline, synthetic CVs)", () => {
     await page.waitForURL(/\/cv\/\d+/, { timeout: 30_000 });
     await expect(page.getByTestId("ats-summary")).toBeVisible();
 
-    await tabTo(page, /^Review 4 proposed edits$/);
+    // The zoom and page buttons are reached and named on the way.
+    await tabTo(page, /^Zoom in$/);
+    await tabTo(page, /^Apply fix/);
+    expect((await focused(page)).name).toBe(`Apply fix: ${EDITS.columns}`);
     await page.keyboard.press("Enter");
-    await expect(page).toHaveURL(/tab=edits/);
-    await tabTo(page, new RegExp(`^(Reject|Accept) change to ${EDITS.columns}$`));
-    const name = (await focused(page)).name;
-    if (name.startsWith("Reject")) {
-      await page.keyboard.press("Tab");
-      expect((await focused(page)).name).toBe(`Accept change to ${EDITS.columns}`);
-    }
-    await page.keyboard.press("Enter");
+    await expect(page.getByTestId("cv-issue-outcome")).toContainText("Fix applied: revision 2");
+    await page.goto(page.url().replace(/\?.*$/, "") + "?tab=versions");
     await expect(suggestion(page, EDITS.columns)).toHaveAttribute("data-status", "accepted");
     problems.assertNone();
   });
@@ -461,21 +535,21 @@ test.describe("ATS CV review (offline, synthetic CVs)", () => {
     await expect(page.getByTestId("ats-summary")).toBeVisible();
     await expectNoSidewaysScroll(page);
     await page.screenshot({ path: `${SCREENSHOT_DIR}/ats-mobile.png`, fullPage: true });
-    await tab(page, /^Extracted text/).click();
+    await page.getByRole("button", { name: "View extracted text" }).click();
     await expect(page.getByTestId("ats-pane-parser")).toBeVisible();
     await expectNoSidewaysScroll(page);
-    await tab(page, /^Edits/).click();
+    await page.getByRole("button", { name: "Close the extracted text" }).click();
+    await tab(page, /^Versions/).click();
     await expect(suggestion(page, EDITS.columns)).toBeVisible();
     await expectNoSidewaysScroll(page);
     await page.screenshot({ path: `${SCREENSHOT_DIR}/ats-mobile-edits.png`, fullPage: true });
-    await tab(page, /^Approve & export/).click();
     await expect(page.getByRole("button", { name: "Approve revision 1" })).toBeVisible();
     await expectNoSidewaysScroll(page);
 
     // Dark mode reads the same.
     await page.getByRole("button", { name: "Switch to dark theme" }).click();
     await expect(page.locator("html")).toHaveAttribute("data-mantine-color-scheme", "dark");
-    await tab(page, /^Findings/).click();
+    await tab(page, /^ATS review/).click();
     await page.screenshot({ path: `${SCREENSHOT_DIR}/ats-mobile-dark.png`, fullPage: true });
     await page.getByRole("button", { name: "Switch to light theme" }).click();
     problems.assertNone();

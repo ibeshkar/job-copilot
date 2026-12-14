@@ -155,6 +155,25 @@ to accept; `export`: the single-column export removes it; `manual`: only a new f
 Confidence is `high` where the file's structure says so (a Word header, a `w:tbl`), `medium`
 or `low` where it is inferred from positions (PDF columns, PDF "header" bands).
 
+**Place on the page (PDF only).** When the review runs, `app/ats/boxes.py` looks for the
+excerpt in the uploaded PDF with pdfplumber's character positions and stores `page` and `boxes`
+with the finding: one `[x0, y0, x1, y1]` rectangle per line of matched text, in PDF points
+from the page's top-left corner (pdfplumber's `x0, top, x1, bottom`). The excerpt is split at
+its " / " joins; every part must be found as whole words on the same page (runs of spaces may
+differ; a part cut with "…" matches as a prefix), the finding's own page first. When any part
+is missing, `page` is null and `boxes` is empty: CV Studio then marks nothing rather than an
+approximate place. Word files, findings without an excerpt (for example "2 text columns") and
+reviews stored before this field existed have no boxes. Tests: `tests/test_ats_boxes.py`.
+
+**Not a check: inconsistent date formats.** The CV Studio mockup shows an "Inconsistent date
+format" issue. No vendor page we could open on 14 Dec 2026 says that differing date formats
+make a parse fail: Greenhouse, Recruitee, Workday and the Textkernel column article say
+nothing about dates; SmartRecruiters' glossary only notes that people write the month or the
+day first; Textkernel's developer documentation lists missing job dates and dates written
+vertically as resume-quality notes and says those notes are not parser failures; Affinda's
+documentation only says dates are extracted. So there is no such check (docs/design/PROGRESS.md
+lists it as a deliberate difference).
+
 ## 5. Edits, grounding and tailoring
 
 The uploaded CV becomes the **original revision**: ordered blocks in the parser's order (header
@@ -236,6 +255,7 @@ fixtures, so no background run is used.
 | POST `/documents` | `upload_cv` | multipart `file` | 201 `CvReviewOut` |
 | GET `/documents` | `list_cv_documents` | | `list[CvDocumentOut]` |
 | GET `/documents/{document_id}` | `get_cv_review` | | `CvReviewOut` |
+| GET `/documents/{document_id}/file` | `get_cv_original_pdf` | | the uploaded PDF, `inline` (404 for a Word file) |
 | DELETE `/documents/{document_id}` | `delete_cv_document` | | 204 |
 | GET `/documents/{document_id}/revisions` | `list_cv_revisions` | | `list[CvRevisionSummaryOut]` |
 | GET `/documents/{document_id}/suggestions` | `list_cv_suggestions` | | `list[CvSuggestionOut]` |
@@ -252,6 +272,12 @@ fixtures, so no background run is used.
 | POST `/revisions/{revision_id}/link` | `link_cv_revision_to_job` | `CvJobLinkRequest` | `CvJobLinkOut` |
 | GET `/jobs/{job_id}/link` | `get_job_cv_link` | | `CvJobLinkOut` |
 | DELETE `/jobs/{job_id}/link` | `unlink_job_cv` | | `CvJobLinkOut` |
+
+The uploaded PDF is served for CV Studio's page preview with `Content-Disposition: inline`, an
+ASCII-only file name, `X-Content-Type-Options: nosniff` and `Cache-Control: private, no-store`
+(the same headers as the export downloads), after its checksum is compared with the upload's.
+The preview draws it with pdf.js, which is loaded only on the review page and runs its worker
+from the app's own files.
 
 Tables (`app/ats/models.py`, all with `user_id`): `ats_document` (the upload, its stored
 review), `ats_revision` (content as JSON, parent, number, approval; content is immutable),

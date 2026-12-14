@@ -2016,6 +2016,16 @@
       "CvFinding": {
         "description": "One measured problem, tied to a rubric check and to a place in the document.",
         "properties": {
+          "boxes": {
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "title": "Boxes",
+            "type": "array"
+          },
           "confidence": {
             "default": "medium",
             "enum": [
@@ -2073,6 +2083,17 @@
             "additionalProperties": true,
             "title": "Measured",
             "type": "object"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
           },
           "rubric_id": {
             "title": "Rubric Id",
@@ -12667,6 +12688,65 @@
           }
         },
         "summary": "Get Cv Review",
+        "tags": [
+          "ats"
+        ]
+      }
+    },
+    "/api/v1/ats/documents/{document_id}/file": {
+      "get": {
+        "description": "The uploaded PDF exactly as uploaded, for the page preview (its owner only).\n\nShown in the page (`inline`), never cached, and with the same headers as the exports.\nWord files answer 404: they have no fixed pages to preview.",
+        "operationId": "get_cv_original_pdf_api_v1_ats_documents__document_id__file_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "document_id",
+            "required": true,
+            "schema": {
+              "title": "Document Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {}
+            },
+            "description": "The uploaded PDF"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Get Cv Original Pdf",
         "tags": [
           "ats"
         ]

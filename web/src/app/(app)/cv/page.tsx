@@ -1,6 +1,7 @@
 // The start of "ATS CV review": upload a CV, try a sample, reopen an earlier review.
 // A server component for the title only; the content talks to the API in the browser.
-// `?listing=` / `?job=` come from the Jobs page and are passed on to the review that opens.
+// `?tab=tailor&listing=…&job=…` come from Find jobs ("Tailor my CV"): the review that opens
+// shows Tailor to job with that job chosen.
 
 import type { Metadata } from "next";
 

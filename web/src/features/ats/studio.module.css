@@ -1,0 +1,497 @@
+/* CV Studio: the page preview (about 56%) next to the ATS readability review (about 44%),
+   issue cards, the header's menus, and the Tailor and Versions tabs. Colours come from the
+   theme's variables only. */
+
+/* ---------------------------------------------------------------- layout */
+
+.studio {
+  display: grid;
+  grid-template-columns: minmax(0, 56fr) minmax(0, 44fr);
+  gap: var(--mantine-spacing-lg);
+  align-items: start;
+}
+
+.tabBody,
+.versions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-lg);
+  min-width: 0;
+}
+
+.versionsGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--mantine-spacing-lg);
+  align-items: start;
+}
+
+.versionsMain,
+.versionsSide {
+  min-width: 0;
+  padding: var(--mantine-spacing-lg);
+  border: 1px solid var(--jc-color-border);
+  border-radius: var(--jc-radius-panel);
+  background: var(--jc-color-surface);
+}
+
+.tabBody {
+  padding: var(--mantine-spacing-lg);
+  border: 1px solid var(--jc-color-border);
+  border-radius: var(--jc-radius-panel);
+  background: var(--jc-color-surface);
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-md);
+}
+
+.headerError {
+  flex: 1 0 100%;
+  max-width: 32rem;
+  margin-left: auto;
+}
+
+.menuNote {
+  white-space: normal;
+  line-height: 1.4;
+}
+
+@media (max-width: 74.99em) {
+  .versionsGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 63.99em) {
+  .studio {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------------------------------------------------------------- page preview */
+
+.preview {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--jc-color-border);
+  border-radius: var(--jc-radius-panel);
+  background: var(--jc-color-surface);
+}
+
+@media (min-width: 64em) {
+  /* Both halves fit the window under the header and scroll on their own (as in Find jobs). */
+  .preview,
+  .review {
+    position: sticky;
+    top: calc(var(--jc-shell-header-height) + var(--mantine-spacing-md));
+    max-height: calc(100dvh - var(--jc-shell-header-height) - 2 * var(--mantine-spacing-md));
+  }
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  border-bottom: 1px solid var(--jc-color-divider);
+}
+
+.toolbarFile {
+  display: inline-flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  min-width: 0;
+  color: var(--jc-color-text-secondary);
+}
+
+.toolbarFileName {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--jc-color-heading);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.toolbarFileName > span {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+
+.toolbarLabel {
+  color: var(--jc-color-text-muted);
+  font-size: var(--mantine-font-size-sm);
+}
+
+.toolbarGroup {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  padding-left: var(--mantine-spacing-md);
+  border-left: 1px solid var(--jc-color-divider);
+}
+
+@media (max-width: 29.99em) {
+  .toolbar {
+    flex-wrap: wrap;
+  }
+
+  .toolbarFile {
+    flex-basis: 100%;
+  }
+
+  .toolbarGroup:first-of-type {
+    padding-left: 0;
+    border-left: 0;
+  }
+}
+
+.toolbarValue {
+  min-width: 3.25rem;
+  color: var(--jc-color-text);
+  font-size: var(--mantine-font-size-sm);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.previewNote {
+  margin: 0;
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+  color: var(--jc-color-text-secondary);
+  font-size: var(--mantine-font-size-sm);
+}
+
+.lane {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--mantine-spacing-md);
+  background: var(--jc-color-lane);
+}
+
+.page {
+  position: relative;
+  min-width: 18rem;
+  margin: 0 auto;
+  overflow: hidden;
+  border: 1px solid var(--jc-color-border);
+  background: var(--jc-color-surface);
+  box-shadow: var(--jc-shadow-card);
+}
+
+.canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.highlight {
+  position: absolute;
+  border: 1px solid var(--jc-color-page-mark-stroke);
+  border-radius: 3px;
+  background: var(--jc-color-page-mark);
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+
+.marker {
+  position: absolute;
+  display: inline-flex;
+  color: var(--jc-color-page-mark-stroke);
+  pointer-events: none;
+}
+
+/* A Word file, or a PDF that cannot be drawn: the parser-order text laid out as a page. */
+.textPageWrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+}
+
+.textPageWrap .previewNote {
+  padding: 0;
+}
+
+.textPage {
+  max-width: 44rem;
+  min-height: 24rem;
+  margin: 0 auto;
+  padding: var(--mantine-spacing-xl) clamp(1rem, 5%, 3rem);
+  list-style: none;
+  border: 1px solid var(--jc-color-border);
+  background: var(--jc-color-surface);
+  box-shadow: var(--jc-shadow-card);
+  color: var(--jc-color-text);
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.6;
+}
+
+.textLine {
+  padding: 1px 4px;
+  border-radius: 3px;
+  overflow-wrap: anywhere;
+}
+
+.textLine[data-highlighted] {
+  background: var(--jc-color-highlight);
+  box-shadow: inset 3px 0 0 var(--jc-indicator-amber);
+}
+
+/* ---------------------------------------------------------------- review panel */
+
+.review {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-md);
+  min-width: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--mantine-spacing-lg);
+  border: 1px solid var(--jc-color-border);
+  border-radius: var(--jc-radius-panel);
+  background: var(--jc-color-surface);
+}
+
+.reviewTitle {
+  margin: 0;
+  font-size: var(--mantine-h3-font-size);
+  line-height: var(--mantine-h3-line-height);
+}
+
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+  margin: calc(-1 * var(--mantine-spacing-xs)) 0 0;
+  color: var(--jc-color-text);
+}
+
+.summaryPart {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+}
+
+.summaryDivider {
+  width: 1px;
+  height: 1.25rem;
+  background: var(--jc-color-divider);
+}
+
+.dot {
+  flex: none;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+  background: var(--jc-indicator-neutral);
+}
+
+.dot[data-tone="red"] {
+  background: var(--jc-indicator-red);
+}
+
+.dot[data-tone="amber"] {
+  background: var(--jc-indicator-amber);
+}
+
+.dot[data-tone="green"] {
+  background: var(--jc-indicator-green);
+}
+
+.passIcon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: var(--jc-tone-green-bg);
+  color: var(--jc-tone-green-fg);
+}
+
+.issues {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.issue {
+  border: 1px solid var(--jc-color-border);
+  border-radius: var(--jc-radius-card);
+  background: var(--jc-color-surface);
+}
+
+.issue[data-expanded] {
+  box-shadow: var(--jc-shadow-card);
+}
+
+.issueHeading {
+  margin: 0;
+  font-size: inherit;
+}
+
+.issueToggle {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  width: 100%;
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  border: 0;
+  border-radius: var(--jc-radius-card);
+  background: transparent;
+  color: var(--jc-color-heading);
+  font: inherit;
+  font-size: var(--mantine-font-size-md);
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.issueToggle:hover {
+  background: var(--jc-color-lane);
+}
+
+.issueToggle:focus-visible {
+  outline: 2px solid var(--jc-color-focus);
+  outline-offset: -2px;
+}
+
+.issueTitle {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.issueBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+  padding: 0 var(--mantine-spacing-md) var(--mantine-spacing-md)
+    calc(var(--mantine-spacing-md) + 0.625rem + var(--mantine-spacing-sm));
+}
+
+.issueBody[hidden] {
+  display: none;
+}
+
+.issueImpact {
+  margin: calc(-1 * var(--mantine-spacing-xs)) 0 0;
+  color: var(--jc-color-text-secondary);
+  font-size: var(--mantine-font-size-sm);
+}
+
+.extracted,
+.suggested {
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  border-radius: var(--mantine-radius-sm);
+}
+
+.extracted {
+  background: var(--jc-color-extracted);
+}
+
+.suggested {
+  background: var(--jc-color-suggestion);
+}
+
+.boxLabel {
+  margin: 0;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+}
+
+.extracted .boxLabel {
+  color: var(--jc-tone-amber-fg);
+}
+
+.suggested .boxLabel {
+  color: var(--jc-tone-green-fg);
+}
+
+.boxText {
+  margin: 0;
+  color: var(--jc-color-text);
+  font-size: var(--mantine-font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+.issueButtons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+}
+
+.issueHint,
+.issueOutcome {
+  margin: 0;
+  color: var(--jc-color-text-secondary);
+  font-size: var(--mantine-font-size-sm);
+}
+
+.issueOutcome {
+  color: var(--jc-color-text);
+}
+
+.findingDetails {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+}
+
+.passed {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--jc-color-divider);
+}
+
+.passedItem {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-xs);
+  border-bottom: 1px solid var(--jc-color-divider);
+  color: var(--jc-color-text);
+}
+
+.reviewLinks {
+  display: flex;
+}
+
+.textLink {
+  padding-inline: var(--mantine-spacing-xs);
+}
+
+.fileFacts {
+  margin: 0;
+  color: var(--jc-color-text-muted);
+  font-size: var(--mantine-font-size-xs);
+}
+
+.tabCount {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  margin-left: var(--mantine-spacing-xs);
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--jc-tone-amber-bg);
+  color: var(--jc-tone-amber-fg);
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 600;
+}

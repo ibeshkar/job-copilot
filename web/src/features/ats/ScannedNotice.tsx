@@ -9,6 +9,8 @@
 import { Title } from "@mantine/core";
 import { IconPhotoOff } from "@tabler/icons-react";
 
+import { Icon } from "@/components";
+
 import classes from "./ats.module.css";
 import { CvUpload } from "./CvUpload";
 import { plural } from "./model";
@@ -26,7 +28,7 @@ export function ScannedNotice({ info, onReviewed }: ScannedNoticeProps) {
     <div className={classes.stack} data-testid="ats-scanned">
       <Notice
         tone="amber"
-        icon={<IconPhotoOff size={18} aria-hidden="true" />}
+        icon={<Icon icon={IconPhotoOff} size={20} />}
         title="This file has no readable text, so it was not reviewed"
       >
         {info.message}

@@ -1,4 +1,4 @@
-// What: the optional "Tailor to a job" view: pick a job from the board, compare, and answer
+// What: the optional "Tailor to job" tab: pick a job from the board, compare, and answer
 //       one question per skill the posting names and the CV lacks.
 // Why: a skill must never appear in a CV because a posting asked for it. The only way in
 //      is: the user says "yes" (which creates a pending edit, shown right there) and then
@@ -10,7 +10,7 @@ import { Button, Loader, NativeSelect, TextInput, Title } from "@mantine/core";
 import { IconShieldCheck } from "@tabler/icons-react";
 import { useState } from "react";
 
-import { EmptyState, ErrorAlert, LinkButton, UntrustedText } from "@/components";
+import { EmptyState, ErrorAlert, Icon, LinkButton, UntrustedText } from "@/components";
 
 import { useAnswerTailoringQuestion, useBoardJobs, useCvTailoring } from "./api";
 import classes from "./ats.module.css";
@@ -195,7 +195,7 @@ function PreselectionNotice({ preselection }: { preselection: JobPreselection })
         </span>
         <div className={classes.actions}>
           <LinkButton href={JOBS_PATH} variant="default" size="xs">
-            Back to Jobs
+            Back to Find jobs
           </LinkButton>
         </div>
       </div>
@@ -249,7 +249,7 @@ export function TailoringPanel({
           one job on your board and lists the skills the posting names that your CV does not.
         </p>
         <Notice
-          icon={<IconShieldCheck size={18} aria-hidden="true" />}
+          icon={<Icon icon={IconShieldCheck} size={20} />}
           title="Nothing is added silently"
           data-testid="ats-tailoring-rule"
         >
@@ -275,7 +275,7 @@ export function TailoringPanel({
             headingLevel={3}
             title="No saved jobs yet"
             description="Tailoring compares your CV with a job on your board. Save a role on Find jobs first."
-            action={<LinkButton href={JOBS_PATH}>Go to Jobs</LinkButton>}
+            action={<LinkButton href={JOBS_PATH}>Go to Find jobs</LinkButton>}
           />
         ) : (
           <div className={classes.form}>

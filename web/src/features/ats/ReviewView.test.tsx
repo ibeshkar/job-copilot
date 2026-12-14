@@ -26,6 +26,8 @@ import {
 } from "./testing";
 import type { CvReview } from "./types";
 
+vi.mock("./pdf", () => ({ openPdf: vi.fn(() => new Promise(() => {})), isCancelled: () => false }));
+
 const router = { replace: vi.fn(), push: vi.fn() };
 let search = "";
 vi.mock("next/navigation", () => ({
@@ -42,7 +44,7 @@ beforeEach(() => {
 
 function location(overrides: Partial<ReviewLocation> = {}): ReviewLocation {
   return {
-    tab: "findings",
+    tab: "ats",
     view: "parser",
     highlight: null,
     job: null,
@@ -94,27 +96,7 @@ function serveEverything() {
 }
 
 describe("ReviewScreen", () => {
-  it("shows at a glance which revision is current and which is approved", () => {
-    serveEverything();
-    const older = [
-      makeRevisionSummary({ id: 1, number: 1, is_head: false }),
-      makeRevisionSummary({ id: 2, number: 2, kind: "derived", is_head: false, approved: true }),
-      makeRevisionSummary({ id: 3, number: 3, kind: "derived", is_head: true }),
-    ];
-    renderAts(
-      <ReviewScreen
-        review={makeReview({ document: makeDocument({ approved_revision_id: 2 }) })}
-        revisions={older}
-        location={location()}
-        onNavigate={vi.fn()}
-      />,
-    );
-    expect(screen.getByTestId("ats-status")).toHaveTextContent(
-      "Current revision: 3 · approved revision: 2 (older than the current one) · 2 edits to decide · the original is kept",
-    );
-  });
-
-  it("opens the extracted text at a finding's lines when asked", async () => {
+  it("has the header actions and the three tabs of CV Studio", async () => {
     serveEverything();
     const onNavigate = vi.fn();
     renderAts(
@@ -125,31 +107,197 @@ describe("ReviewScreen", () => {
         onNavigate={onNavigate}
       />,
     );
+    expect(screen.getByRole("heading", { level: 1, name: "CV Studio" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Upload CV" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Export CV" })).toBeVisible();
+    expect(
+      within(screen.getByRole("tablist", { name: "CV Studio" }))
+        .getAllByRole("tab")
+        .map((tab) => tab.textContent),
+    ).toEqual(["ATS review", "Tailor to job", "Versions2"]);
+    expect(screen.getByRole("tab", { name: "ATS review" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    await userEvent.click(screen.getByRole("tab", { name: "Versions (2 to decide)" }));
+    expect(onNavigate).toHaveBeenLastCalledWith({ tab: "versions" });
+  });
+
+  it("shows the page next to the review, with the first issue open", async () => {
+    serveEverything();
+    const onNavigate = vi.fn();
+    renderAts(
+      <ReviewScreen
+        review={makeReview()}
+        revisions={[makeRevisionSummary()]}
+        location={location()}
+        onNavigate={onNavigate}
+      />,
+    );
+    expect(screen.getByRole("region", { name: "Your CV" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "ATS readability" })).toBeVisible();
+    const first = screen.getByRole("button", { name: /^The stored text order/ });
+    expect(first).toHaveAttribute("aria-expanded", "true");
+    await userEvent.click(screen.getByRole("button", { name: /^1 picture in the file/ }));
+    expect(onNavigate).toHaveBeenLastCalledWith({ issue: "graphics" });
+    await userEvent.click(first);
+    expect(onNavigate).toHaveBeenLastCalledWith({ issue: null });
+  });
+
+  it("closes every issue when the address says so", () => {
+    serveEverything();
+    renderAts(
+      <ReviewScreen
+        review={makeReview()}
+        revisions={[makeRevisionSummary()]}
+        location={location({ issue: null })}
+        onNavigate={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole("button", { name: /^The stored text order/ })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+  });
+
+  it("opens the extracted text beside the page, at an issue's lines when asked", async () => {
+    serveEverything();
+    const onNavigate = vi.fn();
+    const { rerender } = renderAts(
+      <ReviewScreen
+        review={makeReview()}
+        revisions={[makeRevisionSummary()]}
+        location={location()}
+        onNavigate={onNavigate}
+      />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "View extracted text" }));
+    expect(onNavigate).toHaveBeenLastCalledWith({ extracted: true });
+    await userEvent.click(screen.getByText("Details and sources"));
     await userEvent.click(
       screen.getByRole("button", {
         name: "Show in the extracted text: The stored text order mixes the columns",
       }),
     );
-    expect(onNavigate).toHaveBeenCalledWith({ tab: "text", highlight: { start: 4, end: 7 } });
+    expect(onNavigate).toHaveBeenLastCalledWith({
+      extracted: true,
+      highlight: { start: 4, end: 7 },
+    });
 
-    await userEvent.click(screen.getByRole("tab", { name: "Edits (2 to decide)" }));
-    expect(onNavigate).toHaveBeenLastCalledWith({ tab: "edits" });
+    rerender(
+      <ReviewScreen
+        review={makeReview()}
+        revisions={[makeRevisionSummary()]}
+        location={location({ extracted: true, highlight: { start: 4, end: 7 } })}
+        onNavigate={onNavigate}
+      />,
+    );
+    const drawer = await screen.findByRole("dialog", { name: "Extracted text" });
+    expect(drawer.querySelectorAll('li[data-highlighted="true"]').length).toBeGreaterThan(0);
+  });
+
+  it("shows on Versions which revision is current and which is approved", () => {
+    serveEverything();
+    const older = [
+      makeRevisionSummary({ id: 1, number: 1, is_head: false }),
+      makeRevisionSummary({ id: 2, number: 2, kind: "derived", is_head: false, approved: true }),
+      makeRevisionSummary({ id: 3, number: 3, kind: "derived", is_head: true }),
+    ];
+    renderAts(
+      <ReviewScreen
+        review={makeReview({ document: makeDocument({ approved_revision_id: 2 }) })}
+        revisions={older}
+        location={location({ tab: "versions" })}
+        onNavigate={vi.fn()}
+      />,
+    );
+    expect(screen.getByTestId("ats-status")).toHaveTextContent(
+      "Current revision: 3 · approved revision: 2 (older than the current one) · 2 edits to decide · the original is kept",
+    );
+    expect(screen.getByRole("heading", { name: "Approve" })).toBeInTheDocument();
+    expect(screen.getByTestId("ats-revisions")).toBeInTheDocument();
+  });
+
+  it("Export CV downloads the approved revision's file, exactly as under Versions", async () => {
+    const calls = serveEverything();
+    calls.length = 0;
+    renderAts(
+      <ReviewScreen
+        review={fullReview()}
+        revisions={revisions}
+        location={location()}
+        onNavigate={vi.fn()}
+      />,
+    );
+    // The stored report gives the file names; nothing is exported again.
+    await waitFor(() => expect(calls.some((call) => call.path.endsWith("/exports"))).toBe(true));
+    await userEvent.click(screen.getByRole("button", { name: "Export CV" }));
+    expect(await screen.findByText("Approved revision 5")).toBeVisible();
+    expect(screen.getByRole("menuitem", { name: "PDF" })).toBeVisible();
+    expect(screen.getByRole("menuitem", { name: "Word (.docx)" })).toBeVisible();
+    await userEvent.click(screen.getByRole("menuitem", { name: "PDF" }));
+    await waitFor(() =>
+      expect(calls.at(-1)).toMatchObject({
+        method: "GET",
+        path: "/api/v1/ats/revisions/{revision_id}/exports/{file_type}",
+        pathParams: { revision_id: 5, file_type: "pdf" },
+      }),
+    );
+    expect(calls.some((call) => call.method === "POST")).toBe(false);
+  });
+
+  it("Export CV exports nothing without an approved revision and leads to Versions", async () => {
+    serveEverything();
+    const onNavigate = vi.fn();
+    renderAts(
+      <ReviewScreen
+        review={makeReview()}
+        revisions={[makeRevisionSummary()]}
+        location={location()}
+        onNavigate={onNavigate}
+      />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Export CV" }));
+    expect(await screen.findByText(/Nothing is exported without your approval/)).toBeVisible();
+    expect(screen.queryByRole("menuitem", { name: "PDF" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("menuitem", { name: "Open Versions to approve" }));
+    expect(onNavigate).toHaveBeenLastCalledWith({ tab: "versions" });
+  });
+
+  it("keeps All reviews and Delete in the header's More menu", async () => {
+    serveEverything();
+    renderAts(
+      <ReviewScreen
+        review={makeReview()}
+        revisions={[makeRevisionSummary()]}
+        location={location({ listing: "12" })}
+        onNavigate={vi.fn()}
+        query="?tab=tailor&listing=12"
+      />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "More actions for this CV" }));
+    expect(screen.getByRole("menuitem", { name: "All reviews" })).toHaveAttribute(
+      "href",
+      "/cv?tab=tailor&listing=12",
+    );
+    await userEvent.click(screen.getByRole("menuitem", { name: "Delete this review" }));
+    expect(await screen.findByRole("dialog", { name: "Delete this CV review?" })).toBeVisible();
   });
 
   it.each(REVIEW_TABS)(
-    "the %s view never shows a score, a match percentage or a promise",
+    "the %s tab never shows a score, a match percentage or a promise",
     async (tab: ReviewTab) => {
       serveEverything();
       const { container } = renderAts(
         <ReviewScreen
           review={fullReview()}
           revisions={revisions}
-          location={location({ tab, comparedJobId: tab === "tailoring" ? 3 : null })}
+          location={location({ tab, comparedJobId: tab === "tailor" ? 3 : null })}
           onNavigate={vi.fn()}
         />,
       );
-      if (tab === "export") await screen.findByTestId("ats-verification-report");
-      if (tab === "tailoring") await screen.findByTestId("ats-tailoring-result");
+      if (tab === "versions") await screen.findByTestId("ats-verification-report");
+      if (tab === "tailor") await screen.findByTestId("ats-tailoring-result");
 
       // The API's disclaimer is the one place that names a score — to say there is none.
       const copy = container.cloneNode(true) as HTMLElement;
@@ -187,10 +335,15 @@ describe("ReviewScreen", () => {
     expect(screen.getByTestId("ats-disclaimer")).toHaveTextContent(DISCLAIMER);
   });
 
-  it("falls back to the findings view for an unknown tab in the address", () => {
-    expect(parseTab("export")).toBe("export");
-    expect(parseTab("javascript:alert(1)")).toBe("findings");
-    expect(parseTab(null)).toBe("findings");
+  it("maps the earlier tabs and falls back to ATS review for an unknown one", () => {
+    expect(parseTab("tailor")).toBe("tailor");
+    expect(parseTab("findings")).toBe("ats");
+    expect(parseTab("text")).toBe("ats");
+    expect(parseTab("edits")).toBe("versions");
+    expect(parseTab("export")).toBe("versions");
+    expect(parseTab("tailoring")).toBe("tailor");
+    expect(parseTab("javascript:alert(1)")).toBe("ats");
+    expect(parseTab(null)).toBe("ats");
   });
 });
 
@@ -205,28 +358,55 @@ describe("ReviewView", () => {
     expect(await screen.findByText("two_column_header_table.pdf")).toBeInTheDocument();
     expect(calls[0]).toMatchObject({ pathParams: { document_id: 1 } });
 
-    await userEvent.click(await screen.findByRole("tab", { name: "Extracted text" }));
-    expect(router.replace).toHaveBeenLastCalledWith("/cv/1?tab=text", { scroll: false });
+    await userEvent.click(await screen.findByRole("tab", { name: /^Versions/ }));
+    expect(router.replace).toHaveBeenLastCalledWith("/cv/1?tab=versions", { scroll: false });
+    await userEvent.click(screen.getByRole("button", { name: /^1 picture in the file/ }));
+    expect(router.replace).toHaveBeenLastCalledWith("/cv/1?issue=graphics", { scroll: false });
   });
 
-  it("restores the view, the highlighted lines and the job from the address", async () => {
+  it("opens Tailor to job with the job Find jobs sent", async () => {
+    search = "tab=tailor&listing=12&job=3";
+    serveApi({
+      "GET /api/v1/ats/documents/{document_id}": () => makeReview(),
+      "GET /api/v1/ats/documents/{document_id}/revisions": () => [makeRevisionSummary()],
+      "GET /api/v1/jobs": () => [makeJob()],
+    });
+    renderAts(<ReviewView documentId="1" />);
+    expect(await screen.findByRole("tab", { name: "Tailor to job" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(
+      await screen.findByRole("heading", { name: "Optional: tailor this CV to one job" }),
+    ).toBeVisible();
+    await waitFor(() => expect(screen.getByLabelText("Job from your board")).toHaveValue("3"));
+  });
+
+  it("restores an earlier address: the extracted text, the highlighted lines and the job", async () => {
     search = "tab=text&lines=4-7&order=both&listing=12";
     serveApi({
       "GET /api/v1/ats/documents/{document_id}": () => makeReview(),
       "GET /api/v1/ats/documents/{document_id}/revisions": () => [makeRevisionSummary()],
     });
     renderAts(<ReviewView documentId="1" />);
-    await screen.findByRole("region", { name: /As laid out on the page/ });
-    expect(screen.getByRole("tab", { name: "Extracted text" })).toHaveAttribute(
+    const drawer = await screen.findByRole("dialog", { name: "Extracted text" });
+    expect(within(drawer).getByRole("region", { name: /As laid out on the page/ })).toBeVisible();
+    expect(screen.getByRole("tab", { name: "ATS review" })).toHaveAttribute(
       "aria-selected",
       "true",
     );
-    expect(document.querySelectorAll('li[data-highlighted="true"]')).toHaveLength(8);
+    expect(drawer.querySelectorAll('li[data-highlighted="true"]')).toHaveLength(8);
     // The way back keeps the job the page was opened for.
-    expect(screen.getByRole("link", { name: "All reviews" })).toHaveAttribute(
+    await userEvent.click(screen.getByRole("button", { name: "More actions for this CV" }));
+    expect(screen.getByRole("menuitem", { name: "All reviews" })).toHaveAttribute(
       "href",
-      "/cv?listing=12",
+      "/cv?tab=tailor&listing=12",
     );
+    // Closing the panel drops the earlier tab name from the address.
+    await userEvent.click(within(drawer).getByRole("button", { name: "Close the extracted text" }));
+    expect(router.replace).toHaveBeenLastCalledWith("/cv/1?order=both&listing=12", {
+      scroll: false,
+    });
   });
 
   it("explains a scanned PDF and offers the upload, with nothing that looks like a review", async () => {

@@ -248,18 +248,25 @@ revision, it may learn the rule "Avoid the word 'passionate'".
 
 ## ATS CV review
 
-1. **ATS CV review → Upload your CV** (PDF or DOCX) shows what an applicant tracking system
-   reads from it. Earlier reviews have **Open review**.
-2. **Findings**: each problem with its severity (**Blocks parsing**, **May lose information**,
-   **Cosmetic**), where it is, the impact and a **Proposed fix**. **Extracted text** shows the
-   text in reading order.
-3. **Edits**: each edit side by side; decide one at a time with **Accept** or **Reject**. Your
-   original is kept. Under **Your own wording** you can reword a line (**Check and add as an
-   edit**).
-4. **Tailor to a job** (optional): pick a job from your board, **Compare with this job**, and
-   answer **Yes, I have experience with …** or **No, leave … out** for missing skills.
-5. **Approve & export**: **Approve revision N**, then **Export approved revision N**. You get a
-   single-column DOCX and a text-based PDF, read back and checked again, to download.
+1. **CV Studio → Upload your CV** (PDF or DOCX) shows what an applicant tracking system
+   reads from it. Earlier reviews have **Open review**. In an open review, **Upload CV** reviews
+   another file, and **…** has **All reviews** and **Delete this review**.
+2. **ATS review**: your CV on the left (a PDF is shown as its pages, with **Zoom in**, **Zoom
+   out** and the page arrows; a Word file as its text in the order a parser reads it), and
+   **ATS readability** on the right: how many checks passed and how many issues were found.
+   Open an issue to see its impact, what was **Extracted** and the **Suggested fix**; its place
+   is highlighted on the page when the exact text was found there. **Apply fix** makes a new
+   revision (your original is kept); **Dismiss** leaves the CV as it is. **Details and
+   sources** shows where it is, what was measured and the vendor page behind the check.
+   **View extracted text** opens the text in reading order.
+3. **Versions**: every edit side by side; decide one at a time with **Accept** or **Reject**.
+   Under **Your own wording** you can reword a line (**Check and add as an edit**). Then
+   **Approve revision N** and **Export approved revision N**: a single-column DOCX and a
+   text-based PDF, read back and checked again, to download. **Export CV** at the top gives the
+   approved revision's PDF or Word file directly.
+4. **Tailor to job** (optional): pick a job from your board, **Compare with this job**, and
+   answer **Yes, I have experience with …** or **No, leave … out** for missing skills. **Tailor
+   my CV** on a job in Find jobs opens this tab with that job chosen.
 
 ![A proposed CV edit, side by side with the current text](assets/cv-review-edit.png)
 
