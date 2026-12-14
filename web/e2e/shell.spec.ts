@@ -56,6 +56,47 @@ async function settled(page: Page): Promise<void> {
 }
 
 test.describe("security headers", () => {
+  test("images: Logo.dev is allowed, any other origin is blocked by the CSP", async ({
+    page,
+    context,
+  }) => {
+    // Both answered here: nothing leaves the machine. A 1x1 PNG stands in for a logo.
+    const pixel = Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+      "base64",
+    );
+    await context.route("https://img.logo.dev/**", (route) =>
+      route.fulfill({ contentType: "image/png", body: pixel }),
+    );
+    const reachedElsewhere: string[] = [];
+    await context.route("https://elsewhere.example/**", (route) => {
+      reachedElsewhere.push(route.request().url());
+      return route.fulfill({ contentType: "image/png", body: pixel });
+    });
+    await page.goto("/login");
+    const result = await page.evaluate(async () => {
+      const violations: string[] = [];
+      document.addEventListener("securitypolicyviolation", (event) =>
+        violations.push(`${event.effectiveDirective} ${event.blockedURI}`),
+      );
+      const load = (src: string) =>
+        new Promise<string>((resolve) => {
+          const image = new Image();
+          image.onload = () => resolve("loaded");
+          image.onerror = () => resolve("blocked");
+          image.src = src;
+        });
+      const logo = await load("https://img.logo.dev/acme.com?token=pk_test_123&size=32");
+      const elsewhere = await load("https://elsewhere.example/tracker.png");
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      return { logo, elsewhere, violations };
+    });
+    expect(result.logo).toBe("loaded");
+    expect(result.elsewhere).toBe("blocked");
+    expect(result.violations).toEqual(["img-src https://elsewhere.example/tracker.png"]);
+    expect(reachedElsewhere, "the browser never even asked").toEqual([]);
+  });
+
   test("pages carry the CSP and the fixed headers; the API route does not leak the backend", async ({
     page,
     request,
@@ -69,7 +110,12 @@ test.describe("security headers", () => {
     expect(csp).toContain("frame-ancestors 'none'");
     expect(csp).toContain("object-src 'none'");
     expect(csp).not.toContain("unsafe-eval");
-    expect(csp).not.toMatch(/https?:/);
+    // The one other origin: company logo images from Logo.dev (P3), in img-src and nowhere else.
+    const directives = csp.split(/;\s*/);
+    expect(directives).toContain("img-src 'self' data: blob: https://img.logo.dev");
+    for (const directive of directives.filter((d) => !d.startsWith("img-src"))) {
+      expect(directive).not.toMatch(/https?:/);
+    }
     expect(headers["x-content-type-options"]).toBe("nosniff");
     expect(headers["referrer-policy"]).toBe("same-origin");
     expect(headers["x-frame-options"]).toBe("DENY");

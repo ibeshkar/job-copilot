@@ -3815,6 +3815,41 @@
         "title": "DemoPersona",
         "type": "object"
       },
+      "DisplayIn": {
+        "properties": {
+          "company_logos": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company Logos"
+          }
+        },
+        "title": "DisplayIn",
+        "type": "object"
+      },
+      "DisplayOut": {
+        "description": "How this user's pages look. `company_logos`: null = the default (on when the web app\nhas a logo key and the server is not offline); true/false = the user's choice.",
+        "properties": {
+          "company_logos": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company Logos"
+          }
+        },
+        "title": "DisplayOut",
+        "type": "object"
+      },
       "DocumentList": {
         "properties": {
           "documents": {
@@ -4784,6 +4819,17 @@
             "title": "Company",
             "type": "string"
           },
+          "company_domain": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company Domain"
+          },
           "job_id": {
             "title": "Job Id",
             "type": "integer"
@@ -5019,6 +5065,17 @@
       "GmailEvidenceOut": {
         "description": "What is kept about one job-related message.",
         "properties": {
+          "company_domain": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company Domain"
+          },
           "confidence": {
             "title": "Confidence",
             "type": "number"
@@ -5273,6 +5330,17 @@
           "company": {
             "title": "Company",
             "type": "string"
+          },
+          "company_domain": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company Domain"
           },
           "items": {
             "items": {
@@ -6823,6 +6891,17 @@
             "title": "Company",
             "type": "string"
           },
+          "company_domain": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company Domain"
+          },
           "finished_count": {
             "title": "Finished Count",
             "type": "integer"
@@ -7046,6 +7125,17 @@
               }
             ],
             "title": "Company Domain"
+          },
+          "company_domain_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company Domain Source"
           },
           "company_known": {
             "title": "Company Known",
@@ -7374,6 +7464,17 @@
             ],
             "title": "Company Domain"
           },
+          "company_domain_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company Domain Source"
+          },
           "company_known": {
             "title": "Company Known",
             "type": "boolean"
@@ -7633,6 +7734,18 @@
               }
             ],
             "title": "Company"
+          },
+          "company_domain": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company Domain"
           },
           "next_action": {
             "anyOf": [
@@ -8048,6 +8161,17 @@
             ],
             "title": "Company"
           },
+          "company_domain": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company Domain"
+          },
           "coverage_note": {
             "anyOf": [
               {
@@ -8323,6 +8447,17 @@
               }
             ],
             "title": "Company"
+          },
+          "company_domain": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company Domain"
           },
           "coverage_note": {
             "anyOf": [
@@ -18784,7 +18919,7 @@
         ]
       },
       "patch": {
-        "description": "Edit the names, the notes, the next action and its due date.",
+        "description": "Edit the names, the notes, the next action and its due date, and the employer's\ndomain that its logo uses.",
         "operationId": "update_job_api_v1_jobs__job_id__patch",
         "parameters": [
           {
@@ -21987,6 +22122,118 @@
           }
         },
         "summary": "Get Ai Key Status",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/api/v1/settings/display": {
+      "get": {
+        "description": "This user's display settings (company logos), saved with their account.",
+        "operationId": "get_display_api_v1_settings_display_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisplayOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Get Display",
+        "tags": [
+          "settings"
+        ]
+      },
+      "put": {
+        "description": "Save whether company logos are shown (loaded by the browser from Logo.dev).",
+        "operationId": "save_display_api_v1_settings_display_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DisplayIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisplayOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Save Display",
         "tags": [
           "settings"
         ]

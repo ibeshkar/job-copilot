@@ -21,10 +21,15 @@ RUN npm run build
 
 
 FROM node:24-alpine
+# Logo.dev publishable key for company logos (README, "Company logos"). Optional: without it
+# initials are shown. It is a public key (it is sent in every logo address), so it may sit in
+# the image; the server reads it per request, so `environment:` at run time overrides it.
+ARG NEXT_PUBLIC_LOGO_DEV_KEY=""
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     PORT=3000 \
-    HOSTNAME=0.0.0.0
+    HOSTNAME=0.0.0.0 \
+    NEXT_PUBLIC_LOGO_DEV_KEY=${NEXT_PUBLIC_LOGO_DEV_KEY}
 WORKDIR /web
 
 # The standalone output holds the server and only the node_modules it needs; the static

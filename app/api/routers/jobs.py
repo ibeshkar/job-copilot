@@ -52,6 +52,9 @@ class JobUpdate(BaseModel):
     notes: str | None = Field(default=None, max_length=C.NOTES_MAX_CHARS * 2)
     next_action: str | None = Field(default=None, max_length=C.SHORT_TEXT_MAX_CHARS * 2)
     next_action_date: date | None = None
+    # The employer's web domain for its logo, e.g. "acme.com" (kept, never replaced by the
+    # app). "" = no logo (initials); null = back to the domain the app finds itself.
+    company_domain: str | None = Field(default=None, max_length=300)
 
 
 class JobUpdated(BaseModel):
@@ -145,7 +148,8 @@ def get_job(job_id: int, _user: CurrentUser) -> JobDetail:
 
 @router.patch("/{job_id}")
 def update_job(job_id: int, body: JobUpdate, _user: CurrentUser) -> JobUpdated:
-    """Edit the names, the notes, the next action and its due date."""
+    """Edit the names, the notes, the next action and its due date, and the employer's
+    domain that its logo uses."""
     warnings = workspace.update_job(job_id, **body.model_dump(), changed=set(body.model_fields_set))
     return JobUpdated(job=workspace_views.job_detail(job_id), warnings=warnings)
 

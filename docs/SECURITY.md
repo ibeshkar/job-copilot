@@ -53,6 +53,20 @@ signature (the approval card).
   the keywords are matched on the computer and never sent. If
   LangSmith tracing is on, traces go to **LangSmith**; `LANGSMITH_HIDE_INPUTS=true` keeps the
   structure, timing and token counts but not the texts.
+- **Company logos (Logo.dev, optional):** with `NEXT_PUBLIC_LOGO_DEV_KEY` set, the
+  **browser** (not the server) loads each employer's logo from `https://img.logo.dev/{domain}`
+  with the publishable key. Logo.dev learns the user's IP address, the employer's web domain
+  and the logo size; the referrer is cut to the site's origin (`referrerpolicy="origin"`), so
+  no page path, job id or name goes with it. Nothing else is sent: no job title, no user id,
+  no email data. There is no server proxy (Logo.dev's terms; and the server never fetches
+  logos). Logos are never requested in offline mode, without a key, or when the user turns
+  off **Settings → Appearance → Show company logos** (saved per account, on by default when a
+  key is set); then initials are shown. The CSP allows `https://img.logo.dev` for images only
+  (`web/src/server/csp.ts`, tested in `csp.test.ts` and `e2e/shell.spec.ts`); `e2e/logos.spec.ts`
+  proves no request is made in those three cases. Which domain is used comes from the
+  posting link, a Greenhouse link or an employer's email domain (never guessed from the name;
+  `app/companies/domain.py`); the user can correct it in the job details. The in-app Help
+  page says the same.
 - **User control:** the Memory page shows everything the app remembers; each item can be
   edited or deleted. **Delete all my data** (type DELETE) empties the Store, Chroma, every app
   table, every saved run and chat, and the log (`services/my_data.py` →

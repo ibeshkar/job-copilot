@@ -98,9 +98,31 @@ cp .env.example .env && chmod 600 .env     # then set OPENROUTER_API_KEY at leas
 | `ALLOW_REGISTRATION` | open sign-up after the first account | `false` |
 | `COOKIE_SECURE` | session cookie over HTTPS only | `true` |
 | `LANGSMITH_*` | tracing (sends prompts with CV data; read [`docs/SECURITY.md`](docs/SECURITY.md) §2) | off |
+| `NEXT_PUBLIC_LOGO_DEV_KEY` | company logos (below) | off: initials |
 
 Every setting is explained in [`.env.example`](.env.example). Secrets are read by the API
 only; the browser never sees them.
+
+### Company logos (optional)
+
+Cards, job details, Find jobs, the Inbox and interview practice show the employer's logo,
+loaded by the **browser** straight from Logo.dev; without a key they show initials.
+
+1. Sign up at [logo.dev](https://www.logo.dev) and copy the **publishable** key (`pk_…`) from
+   the dashboard. Never use the secret key (`sk_…`): the publishable key is visible in every
+   logo address, which is how it is meant to be used.
+2. In the Logo.dev dashboard, restrict the key to your site's domain (and `localhost` for
+   development), so nobody can use it from another site.
+3. Set `NEXT_PUBLIC_LOGO_DEV_KEY=pk_…` in `.env` (Docker Compose passes it to the web app) or
+   in `web/.env.local` for `npm run dev`. The web server reads it per request; restart it.
+4. Attribution: none is needed for a personal or class project. A commercial deployment on
+   Logo.dev's free plan must show a visible "Logos provided by Logo.dev" link.
+
+The browser sends Logo.dev your IP address and the employer's domain (nothing else: the
+referrer is cut to the site's origin). Logos are never loaded in offline mode, and every user
+can switch them off under **Settings → Appearance**. Which domain a card uses is shown in the
+job details, with **Edit** to correct it ([`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md),
+"Company domains").
 
 Run it the same way as the offline mode without `JOBCOPILOT_OFFLINE=true` (and with your own
 `RUNTIME_DIR`, default `data/runtime/`). For a server, use Docker Compose (section 9).
@@ -200,8 +222,10 @@ More: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/PERSISTENCE.md`](do
 - **Logs and traces.** No CV text, prompts with candidate data, email bodies or tokens in logs.
   Tracing is off by default.
 - **Where data goes.** Text needed for an AI step goes to OpenRouter (and the model provider);
-  company names to Tavily if configured; nothing else leaves the server. **Delete all my
-  data** removes everything of your account.
+  company names to Tavily if configured; nothing else leaves the server. With a Logo.dev key,
+  your browser asks Logo.dev for employer logos (your IP address and the employer's domain;
+  off in offline mode and switchable in Settings). **Delete all my data** removes everything
+  of your account.
 
 Details and known gaps: [`docs/SECURITY.md`](docs/SECURITY.md).
 

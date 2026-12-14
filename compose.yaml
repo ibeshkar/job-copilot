@@ -44,10 +44,15 @@ services:
 
   web:
     <<: *hardening
-    build: ./web
+    build:
+      context: ./web
+      args:
+        # Company logos (optional, README "Company logos"); empty: initials only.
+        NEXT_PUBLIC_LOGO_DEV_KEY: ${NEXT_PUBLIC_LOGO_DEV_KEY:-}
     image: jobcopilot-web:${APP_VERSION:-local}
     environment:
       API_ORIGIN: http://api:8000
+      NEXT_PUBLIC_LOGO_DEV_KEY: ${NEXT_PUBLIC_LOGO_DEV_KEY:-}
     depends_on:
       api:
         condition: service_healthy

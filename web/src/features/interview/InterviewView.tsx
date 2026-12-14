@@ -16,6 +16,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
+  CompanyLogo,
   ConfirmDialog,
   EmptyState,
   ErrorAlert,
@@ -265,6 +266,12 @@ function InterviewForJob({ jobId }: { jobId: number }) {
       {job.data.company ? (
         <>
           {" at "}
+          <CompanyLogo
+            name={job.data.company_known ? job.data.company : null}
+            domain={job.data.company_domain}
+            size={24}
+            inline
+          />
           <UntrustedText text={job.data.company} as="span" preserveLineBreaks={false} />
         </>
       ) : null}

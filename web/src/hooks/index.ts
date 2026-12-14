@@ -1,5 +1,14 @@
 export { AI_KEY_STALE_MS, useAiKeyStatus, type AiKeyStatus } from "./useAiKeyStatus";
 export {
+  fetchDisplaySettings,
+  LogoKeyProvider,
+  useCompanyLogos,
+  useDisplaySettings,
+  useLogoKey,
+  type CompanyLogos,
+  type DisplaySettings,
+} from "./useCompanyLogos";
+export {
   clearDraftsForUser,
   DRAFT_AUTOSAVE_DELAY_MS,
   draftKey,

@@ -13,11 +13,18 @@
 //        DESIGN_EMAIL / DESIGN_PASSWORD   the seeded account
 //        DESIGN_ROUTES     only these routes, by name, e.g. "board,board-job" (default: all)
 //        DESIGN_DEV_URL    a `next dev` server, for /dev/components (404 in production builds)
+//        DESIGN_LOGOS=1    company logos on: the API answers "not offline", every request to
+//                          img.logo.dev gets a local stand-in picture (nothing leaves the
+//                          machine; the fixture's employers are made up and have no logos),
+//                          the board's cards get a domain through PATCH /jobs (in the run's
+//                          throwaway data folder) and Find jobs' listings one in the answer.
+//                          The web server needs a NEXT_PUBLIC_LOGO_DEV_KEY (the script sets a
+//                          placeholder).
 
 import fs from "node:fs";
 import path from "node:path";
 
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 
 const env = process.env;
 const OUT_DIR = path.resolve(env.DESIGN_SHOTS_DIR ?? "../docs/design/baseline");
@@ -97,6 +104,16 @@ async function settle(page: Page): Promise<void> {
 
 async function shoot(page: Page, name: string, scheme: string, size: string): Promise<void> {
   await settle(page);
+  // Logos load lazily: scroll through the page once so the ones below the fold are drawn.
+  if (env.DESIGN_LOGOS) {
+    await page.evaluate(async () => {
+      for (let y = 0; y < document.body.scrollHeight; y += window.innerHeight) {
+        window.scrollTo(0, y);
+        await new Promise((resolve) => setTimeout(resolve, 60));
+      }
+    });
+    await settle(page);
+  }
   // Pages that scroll on load (an open chat) would otherwise be captured with a shifted header
   // and the focused skip link showing.
   await page.evaluate(() => {
@@ -113,7 +130,93 @@ async function shoot(page: Page, name: string, scheme: string, size: string): Pr
 
 async function newPage(browser: Browser, scheme: (typeof SCHEMES)[number], baseURL?: string) {
   const context = await browser.newContext({ baseURL, colorScheme: scheme, viewport: SIZES[0] });
+  if (env.DESIGN_LOGOS) await serveStandInLogos(context);
   return context.newPage();
+}
+
+// ---------------------------------------------------------------- DESIGN_LOGOS=1
+
+const TINTS = ["#1F6FEB", "#0E7C66", "#B5470B", "#7A3FD1", "#B42359", "#2F5D8A", "#8A6D00"];
+
+/** A made-up mark for a made-up employer: a coloured shape and the domain's first letter. */
+function standInLogo(domain: string): string {
+  let hash = 0;
+  for (const char of domain) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+  const tint = TINTS[hash % TINTS.length];
+  const letter = (domain[0] ?? "?").toUpperCase();
+  const shape =
+    hash % 2 === 0
+      ? `<circle cx="32" cy="32" r="24" fill="${tint}"/>`
+      : `<path d="M32 6 58 52H6Z" fill="${tint}"/>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${shape}<text x="32" y="${hash % 2 === 0 ? 41 : 47}" font-family="Arial" font-size="24" font-weight="700" fill="#fff" text-anchor="middle">${letter}</text></svg>`;
+}
+
+/** "careers.wellenreiter-mode.example" -> "wellenreiter-mode.de" (stand-in only). */
+function standInDomain(url: string | null | undefined): string | null {
+  if (!url) return null;
+  const labels = new URL(url).hostname.split(".");
+  const name = labels.at(-2);
+  return name && name !== "arbeitnow" ? `${name}.de` : null;
+}
+
+function slugDomain(company: string): string {
+  const word = company
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[^a-z0-9 ]/g, "")
+    .split(" ")
+    .filter(Boolean)[0];
+  return `${word ?? "employer"}.de`;
+}
+
+async function serveStandInLogos(context: BrowserContext): Promise<void> {
+  await context.route("**/api/v1/auth/status", async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...(await response.json()), offline_mode: false } });
+  });
+  // Find jobs: saved listings (`items`) and a search's page (`results[].listing`).
+  await context.route(
+    (url) =>
+      url.pathname === "/api/v1/discovery/listings" ||
+      /^\/api\/v1\/discovery\/searches\/[^/]+$/.test(url.pathname),
+    async (route) => {
+      const response = await route.fetch();
+      const body = (await response.json()) as {
+        items?: { company: string | null }[];
+        results?: { listing: { company: string | null } }[];
+      };
+      const listings = [...(body.items ?? []), ...(body.results ?? []).map((r) => r.listing)];
+      for (const listing of listings) {
+        Object.assign(listing, {
+          company_domain: listing.company ? slugDomain(listing.company) : null,
+        });
+      }
+      await route.fulfill({ response, json: body });
+    },
+  );
+  await context.route("https://img.logo.dev/**", (route) =>
+    route.fulfill({
+      contentType: "image/svg+xml",
+      body: standInLogo(new URL(route.request().url()).pathname.slice(1)),
+    }),
+  );
+}
+
+/** Gives every card of the seeded board a stand-in domain (DESIGN_LOGOS=1 only). */
+async function setStandInDomains(page: Page): Promise<void> {
+  const jobs = (await (await page.request.get("/api/v1/jobs")).json()) as {
+    id: number;
+    url: string | null;
+  }[];
+  for (const job of jobs) {
+    const domain = standInDomain(job.url);
+    if (!domain) continue;
+    const answer = await page.request.patch(`/api/v1/jobs/${job.id}`, {
+      headers: { "X-Requested-With": "jobcopilot" },
+      data: { company_domain: domain },
+    });
+    expect(answer.ok(), `PATCH /jobs/${job.id} company_domain`).toBe(true);
+  }
 }
 
 async function signIn(page: Page): Promise<void> {
@@ -169,6 +272,7 @@ test.describe("design baseline @design-baseline", () => {
       const signedOut = await newPage(browser, scheme, baseURL);
       const page = await newPage(browser, scheme, baseURL);
       await signIn(page);
+      if (env.DESIGN_LOGOS && scheme === SCHEMES[0]) await setStandInDomains(page);
       const ids = await lookUpIds(page);
       for (const size of SIZES) {
         for (const route of SELECTED) {

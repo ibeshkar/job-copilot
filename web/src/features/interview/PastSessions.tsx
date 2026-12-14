@@ -12,7 +12,7 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 
-import { ErrorAlert, UntrustedText } from "@/components";
+import { CompanyLogo, ErrorAlert, UntrustedText } from "@/components";
 import type { ApiError } from "@/lib/api";
 
 import {
@@ -151,6 +151,7 @@ export function OtherInterviews({ currentJobId }: { currentJobId: number }) {
               {row.company ? (
                 <>
                   {" at "}
+                  <CompanyLogo name={row.company} domain={row.company_domain} size={24} inline />
                   <UntrustedText text={row.company} as="span" preserveLineBreaks={false} />
                 </>
               ) : null}

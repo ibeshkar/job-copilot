@@ -315,8 +315,17 @@
 .content {
   width: 100%;
   max-width: 100rem;
+  min-height: calc(100dvh - var(--app-shell-header-offset, 0rem));
   margin-inline: auto;
   padding: var(--jc-page-padding);
+}
+
+/* A page that fills the window (the Applications board marks its root with
+   data-fill-viewport) gets a flex column: its root takes the height the banner leaves. Other
+   pages keep normal block flow. */
+.content:has(> [data-fill-viewport]) {
+  display: flex;
+  flex-direction: column;
 }
 
 .drawerHeader {

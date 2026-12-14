@@ -78,6 +78,7 @@ class InterviewOverviewOut(BaseModel):
     job_id: int
     title: str
     company: str
+    company_domain: str | None = None  # the employer's web domain, for its logo
     stage: InterviewStage
     number: int
     total: int

@@ -292,7 +292,7 @@ describe("CompanyLogo", () => {
     const { container } = renderWithProviders(<CompanyLogo name="Tidewater Labs" />);
     const logo = container.querySelector("[data-testid='company-logo']");
     expect(logo).toHaveAttribute("aria-hidden", "true");
-    expect(logo).toHaveTextContent("TL");
+    expect(logo?.querySelector("[data-initials]")).toHaveAttribute("data-initials", "TL");
   });
 });
 

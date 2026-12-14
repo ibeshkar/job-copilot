@@ -138,7 +138,11 @@ export function BoardTable({
               >
                 <Table.Td className={classes.textCell}>
                   <span className={classes.companyCell}>
-                    <CompanyLogo name={card.company_known ? card.company : null} size={24} />
+                    <CompanyLogo
+                      name={card.company_known ? card.company : null}
+                      domain={card.company_domain}
+                      size={24}
+                    />
                     <span data-unknown={!card.company_known || undefined}>
                       {employerLabel(card)}
                     </span>

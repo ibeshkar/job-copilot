@@ -9,7 +9,7 @@ from app.agent.state import AnswerFeedback
 from app.services import interview
 from app.utils.errors import LLMServiceError
 from tests.api_helpers import API, api  # noqa: F401
-from tests.graph_fakes import answer_feedback
+from tests.graph_fakes import POSTING, answer_feedback
 
 ANSWER = "At DocuMind I built a RAG chatbot with LangChain and measured answer quality weekly."
 
@@ -200,3 +200,12 @@ def test_user_b_cannot_reach_user_a_interview(api, monkeypatch) -> None:  # noqa
 
     assert _interview(api, job_id) == before
     assert api.client.get(f"{API}/jobs/{job_id}/ratings").json() == []
+
+
+def test_the_interview_overview_carries_the_employer_domain(api) -> None:  # noqa: F811
+    client = api.client
+    job_id = client.post(
+        f"{API}/jobs", json={"text": POSTING, "url": "https://careers.lumen-health.de/1"}
+    ).json()["id"]
+    rows = {row["job_id"]: row for row in client.get(f"{API}/interview/sessions").json()}
+    assert rows[job_id]["company_domain"] == "lumen-health.de"

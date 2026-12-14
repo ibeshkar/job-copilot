@@ -1,5 +1,6 @@
 // What: the client-side providers around the whole app: Mantine (theme, colour scheme),
-//       notifications and TanStack Query; plus what happens when the API says "not signed in".
+//       notifications, TanStack Query and the Logo.dev key; plus what happens when the API
+//       says "not signed in".
 // Used by: src/app/layout.tsx.
 
 "use client";
@@ -10,6 +11,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 
+import { LogoKeyProvider } from "@/hooks/useCompanyLogos";
 import { makeQueryClient, setUnauthorizedHandler, unauthorizedRedirectTarget } from "@/lib/api";
 import { cssVariablesResolver, theme } from "@/theme";
 
@@ -20,9 +22,11 @@ export interface ProvidersProps {
   children: ReactNode;
   /** The CSP nonce of this response, for the <style> tag Mantine injects. */
   nonce?: string;
+  /** The web server's Logo.dev publishable key; null: initials only. */
+  logoKey?: string | null;
 }
 
-export function Providers({ children, nonce }: ProvidersProps) {
+export function Providers({ children, nonce, logoKey = null }: ProvidersProps) {
   const [queryClient] = useState(makeQueryClient);
   const router = useRouter();
 
@@ -49,7 +53,9 @@ export function Providers({ children, nonce }: ProvidersProps) {
       getStyleNonce={nonce ? () => nonce : undefined}
     >
       <Notifications position="top-right" limit={4} />
-      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+      <QueryClientProvider client={queryClient}>
+        <LogoKeyProvider value={logoKey}>{children}</LogoKeyProvider>
+      </QueryClientProvider>
     </MantineProvider>
   );
 }

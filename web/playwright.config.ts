@@ -15,6 +15,9 @@
 //        E2E_WEB_PORT   port for the web server   (default 3010)
 //        E2E_API_COMMAND / E2E_WEB_COMMAND  replace the start commands
 //        E2E_SKIP_API=1 start only the web server (the API runs elsewhere; set API_ORIGIN)
+//        E2E_LOGO_KEY   the web server's Logo.dev key (default: a placeholder; no logo is
+//                       ever loaded from Logo.dev: the stack is offline and logos.spec.ts
+//                       answers img.logo.dev itself)
 //
 // Tests share one backend and one account, so they run one after another.
 
@@ -56,7 +59,13 @@ function bootedStack(): WebServer {
   servers.push({
     command: env.E2E_WEB_COMMAND ?? `npm run start -- -p ${webPort} -H 127.0.0.1`,
     url: `${baseURL}/login`,
-    env: { API_ORIGIN: apiOrigin, NEXT_TELEMETRY_DISABLED: "1" },
+    // A placeholder Logo.dev key: the stack is offline, so no logo is ever asked for, and
+    // e2e/logos.spec.ts answers img.logo.dev itself when it pretends to be online.
+    env: {
+      API_ORIGIN: apiOrigin,
+      NEXT_TELEMETRY_DISABLED: "1",
+      NEXT_PUBLIC_LOGO_DEV_KEY: env.E2E_LOGO_KEY ?? "pk_e2e_placeholder_key", // E2E_LOGO_KEY
+    },
     reuseExistingServer: false,
     timeout: 120_000,
     stdout: "ignore" as const,

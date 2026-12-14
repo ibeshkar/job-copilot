@@ -28,6 +28,7 @@ import { useRouter } from "next/navigation";
 import { useId, useState, type ReactNode } from "react";
 
 import {
+  CompanyLogo,
   ConfirmDialog,
   ErrorAlert,
   ExternalLink,
@@ -249,23 +250,26 @@ export function ListingCard({
       data-source-kind={listing.source_kind}
       data-board-status={listing.actions.board_status ?? "none"}
     >
-      <header>
-        <Title order={headingLevel} size="h3" id={titleId} className={classes.cardTitle}>
-          <UntrustedText as="span" text={title} preserveLineBreaks={false} />
-        </Title>
-        <p className={classes.cardSub}>
-          {company ? (
-            <UntrustedText as="span" text={company} preserveLineBreaks={false} />
-          ) : (
-            <Missing>Employer not provided</Missing>
-          )}
-          {" · "}
-          {listing.location ? (
-            <UntrustedText as="span" text={listing.location} preserveLineBreaks={false} />
-          ) : (
-            <Missing>Location not provided</Missing>
-          )}
-        </p>
+      <header className={classes.cardHead}>
+        <CompanyLogo name={company || null} domain={listing.company_domain} size={40} />
+        <div className={classes.cardHeadText}>
+          <Title order={headingLevel} size="h3" id={titleId} className={classes.cardTitle}>
+            <UntrustedText as="span" text={title} preserveLineBreaks={false} />
+          </Title>
+          <p className={classes.cardSub}>
+            {company ? (
+              <UntrustedText as="span" text={company} preserveLineBreaks={false} />
+            ) : (
+              <Missing>Employer not provided</Missing>
+            )}
+            {" · "}
+            {listing.location ? (
+              <UntrustedText as="span" text={listing.location} preserveLineBreaks={false} />
+            ) : (
+              <Missing>Location not provided</Missing>
+            )}
+          </p>
+        </div>
       </header>
 
       <div className={classes.inline}>

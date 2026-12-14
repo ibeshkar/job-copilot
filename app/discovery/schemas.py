@@ -123,6 +123,8 @@ class ListingOut(BaseModel):
     attribution: AttributionOut
     title: str
     company: str | None
+    # The employer's web domain from the listing's links, for its logo; None: initials.
+    company_domain: str | None = None
     location: str | None
     remote: Literal["remote", "hybrid", "onsite", "unknown"]
     seniority: str | None
