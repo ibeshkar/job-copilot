@@ -152,6 +152,55 @@ export function signalParts(signal: string): { where: string | null; phrase: str
   return { where: match[1].toLowerCase(), phrase: plainText(match[2], 80) };
 }
 
+export interface SignalGroup {
+  /** "In the subject", "In the email". */
+  label: string;
+  /** The rule phrases found there, each once, in the server's order. */
+  phrases: string[];
+}
+
+const SIGNAL_PLACES: readonly { where: string; label: string }[] = [
+  { where: "subject", label: "In the subject" },
+  { where: "body", label: "In the email" },
+];
+
+/**
+ * The matched rule phrases grouped by where they were found: "In the subject: …", "In the
+ * email: …". The server sends the rules' own wording only (free words of the message are cut
+ * to "…", app/gmail/classify.py); a signal without a known place is left out here too.
+ */
+export function groupSignals(signals: readonly string[] | null | undefined): SignalGroup[] {
+  const groups: SignalGroup[] = [];
+  for (const place of SIGNAL_PLACES) {
+    const phrases: string[] = [];
+    for (const signal of signals ?? []) {
+      const { where, phrase } = signalParts(signal);
+      if (where === place.where && phrase && !phrases.includes(phrase)) phrases.push(phrase);
+    }
+    if (phrases.length > 0) groups.push({ label: place.label, phrases });
+  }
+  return groups;
+}
+
+/** The detail's heading line: the company or sender first, the sender's domain second. */
+export function senderLines(update: GmailUpdate): { name: string; domain: string | null } {
+  if (update.alert) {
+    return {
+      name: `${plainText(update.alert.portal_label, 40)} job alerts`,
+      domain: plainText(update.alert.portal_domain, 80) || null,
+    };
+  }
+  const message = update.message;
+  const domain = plainText(message?.sender_domain, 80) || null;
+  const name =
+    plainText(message?.employer, 80) ||
+    plainText(update.job?.company, 80) ||
+    plainText(message?.sender_name, 80) ||
+    domain ||
+    "Unknown sender";
+  return { name, domain: domain && domain !== name ? domain : null };
+}
+
 /**
  * The thread in Gmail for the connected account. Gmail's own address format; `authuser`
  * picks the right account when several are signed in. Null without an account or thread.

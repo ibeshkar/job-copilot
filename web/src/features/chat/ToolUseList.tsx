@@ -1,41 +1,52 @@
-// What: the tools one answer of the copilot used: each tool's name, what it was asked
-//       (arguments) and what came back (result).
-// Why: the user must be able to see what the copilot did to reach its answer. Arguments are
-//      written by the model and results may quote web pages or postings, so both are shown as
-//      plain text through <UntrustedText>: nothing is parsed as HTML or Markdown, and
-//      addresses inside them are not turned into links. A tool that was refused, failed or
-//      was declined says so beside its name, with the reason in view.
+// What: the tools one answer of the copilot used, as one quiet line ("Used: application
+//       tracker, salary estimate") that opens to the details: each tool's name and outcome,
+//       the words it was asked for, and what came back.
+// Why: the user must be able to see what the copilot did to reach its answer, without the
+//      details taking more room than the answer. Arguments are written by the model and
+//      results may quote web pages or postings, so both are plain text through
+//      <UntrustedText>: nothing is parsed as HTML or Markdown, and addresses inside them are
+//      not links. Internal arguments (ids, "refresh: false") are left out. A tool that was
+//      refused, failed or was declined says so on the line, and the details start open so
+//      the reason is in view. Icons are Tabler icons, never the server's emoji.
 // Used by: MessageList.
 
 import { VisuallyHidden } from "@mantine/core";
-import { IconBan, IconCheck, IconClock, IconHandStop, IconLoader2 } from "@tabler/icons-react";
-import type { ReactNode } from "react";
+import {
+  IconBan,
+  IconCheck,
+  IconClock,
+  IconHandStop,
+  IconLoader2,
+  IconTool,
+  type TablerIcon,
+} from "@tabler/icons-react";
 
-import { UntrustedText } from "@/components";
+import { Icon, UntrustedText } from "@/components";
 
 import type { ToolUse } from "./api";
 import classes from "./chat.module.css";
 import {
-  argEntries,
-  argSummary,
   describeToolResult,
+  readableArgEntries,
   type ToolOutcome,
   type ToolResultContext,
+  type ToolResultView,
 } from "./format";
+import { plainToolLabel, toolIcon, toolNouns } from "./toolNames";
 
-const ICONS: Record<ToolOutcome, ReactNode> = {
-  done: <IconCheck size={14} aria-hidden="true" />,
-  not_done: <IconBan size={14} aria-hidden="true" />,
-  declined: <IconHandStop size={14} aria-hidden="true" />,
-  waiting: <IconClock size={14} aria-hidden="true" />,
-  running: <IconLoader2 size={14} aria-hidden="true" />,
-  no_result: <IconClock size={14} aria-hidden="true" />,
+const STATUS_ICONS: Record<ToolOutcome, TablerIcon> = {
+  done: IconCheck,
+  not_done: IconBan,
+  declined: IconHandStop,
+  waiting: IconClock,
+  running: IconLoader2,
+  no_result: IconClock,
 };
 
-function ToolUseItem({ tool, context }: { tool: ToolUse; context: ToolResultContext }) {
-  const view = describeToolResult(tool.result, context);
-  const entries = argEntries(tool.args);
-  const summary = argSummary(tool.args);
+function ToolUseItem({ tool, view }: { tool: ToolUse; view: ToolResultView }) {
+  const args = readableArgEntries(tool.args)
+    .map((entry) => `${entry.name}: ${entry.value}`)
+    .join(" · ");
   return (
     <li
       className={classes.tool}
@@ -44,15 +55,18 @@ function ToolUseItem({ tool, context }: { tool: ToolUse; context: ToolResultCont
       data-outcome={view.outcome}
     >
       <div className={classes.toolHeader}>
-        <span className={classes.toolLabel}>{tool.label}</span>
+        <span className={classes.toolLabel}>
+          <Icon icon={toolIcon(tool.name)} size={16} />
+          {plainToolLabel(tool.label)}
+        </span>
         <span className={classes.toolStatus} data-outcome={view.outcome}>
-          {ICONS[view.outcome]}
+          <Icon icon={STATUS_ICONS[view.outcome]} size={14} />
           {view.status}
         </span>
       </div>
-      {summary ? (
+      {args ? (
         <UntrustedText
-          text={summary}
+          text={args}
           as="p"
           preserveLineBreaks={false}
           lineClamp={2}
@@ -67,33 +81,25 @@ function ToolUseItem({ tool, context }: { tool: ToolUse; context: ToolResultCont
           <UntrustedText text={view.text} as="span" />
         </div>
       ) : null}
-      {view.outcome === "done" || entries.length > 0 ? (
-        <details className={classes.toolDetails}>
-          <summary>
-            Details<VisuallyHidden> of {tool.label}</VisuallyHidden>
-          </summary>
-          {entries.length > 0 ? (
-            <dl className={classes.argList}>
-              {entries.map((entry) => (
-                <div key={entry.name} className={classes.argRow}>
-                  <dt>{entry.name}</dt>
-                  <dd>
-                    <UntrustedText text={entry.value} as="span" />
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          ) : null}
-          {view.outcome === "done" ? (
-            <>
-              <p className={classes.resultLabel}>Result (text from the tool, shown as is)</p>
-              <UntrustedText text={view.text} as="div" className={classes.toolResult} />
-            </>
-          ) : null}
-        </details>
+      {view.outcome === "done" ? (
+        <>
+          <p className={classes.resultLabel}>Result (text from the tool, shown as is)</p>
+          <UntrustedText text={view.text} as="div" className={classes.toolResult} />
+        </>
       ) : null}
     </li>
   );
+}
+
+/** What the line adds after the names when not everything simply worked. */
+function lineNote(views: ToolResultView[]): string {
+  const count = (outcome: ToolOutcome): number =>
+    views.filter((view) => view.outcome === outcome).length;
+  const notes: string[] = [];
+  if (count("not_done") > 0) notes.push(`${count("not_done")} not carried out`);
+  if (count("declined") > 0) notes.push("declined by you");
+  if (count("waiting") > 0) notes.push("waiting for your decision");
+  return notes.join(" · ");
 }
 
 export interface ToolUseListProps {
@@ -104,16 +110,29 @@ export interface ToolUseListProps {
 
 export function ToolUseList({ tools, context = {} }: ToolUseListProps) {
   if (tools.length === 0) return null;
+  const views = tools.map((tool) => describeToolResult(tool.result, context));
+  const running = views.some((view) => view.outcome === "running");
+  const problem = views.some((view) => view.outcome === "not_done" || view.outcome === "declined");
+  const note = lineNote(views);
   return (
-    <div className={classes.tools}>
-      <p className={classes.toolsHeading}>
-        {tools.length === 1 ? "Tool used" : `Tools used (${tools.length})`}
-      </p>
+    <details className={classes.toolUses} data-testid="tool-uses" open={problem || undefined}>
+      <summary className={classes.toolUsesLine}>
+        <Icon icon={IconTool} size={16} />
+        <span>
+          {running ? "Using" : "Used"}: {toolNouns(tools).join(", ")}
+          {note ? <span className={classes.toolUsesNote}> · {note}</span> : null}
+        </span>
+        <VisuallyHidden> (show what the tools did)</VisuallyHidden>
+      </summary>
       <ul className={classes.toolList} aria-label="Tools used for this answer">
         {tools.map((tool, index) => (
-          <ToolUseItem key={`${tool.name}-${index}`} tool={tool} context={context} />
+          <ToolUseItem
+            key={`${tool.name}-${index}`}
+            tool={tool}
+            view={views[index] as ToolResultView}
+          />
         ))}
       </ul>
-    </div>
+    </details>
   );
 }

@@ -5,10 +5,12 @@ import {
   formatInterviewTime,
   gmailSearchUrl,
   gmailThreadUrl,
+  groupSignals,
   matchesSearch,
   parseInboxTab,
   parseUpdateParam,
   rowTime,
+  senderLines,
   signalParts,
   updateLogoDomain,
   updateName,
@@ -93,6 +95,45 @@ describe("the detail", () => {
       where: null,
       phrase: "an unlabelled phrase",
     });
+  });
+
+  it("groups the rule phrases by where they were found, each once", () => {
+    expect(
+      groupSignals([
+        "body: invite you to a … interview",
+        "subject: interview",
+        "body: interview",
+        "subject: interview",
+        "an unlabelled phrase",
+        "header: x",
+      ]),
+    ).toEqual([
+      { label: "In the subject", phrases: ["interview"] },
+      { label: "In the email", phrases: ["invite you to a … interview", "interview"] },
+    ]);
+    expect(groupSignals([])).toEqual([]);
+    expect(groupSignals(null)).toEqual([]);
+  });
+
+  it("names the company or sender first and the domain second", () => {
+    expect(senderLines(makeUpdate())).toEqual({
+      name: "Nordlicht Robotics",
+      domain: "nordlicht-robotics.example",
+    });
+    const fromSender = makeUpdate();
+    if (fromSender.message) {
+      fromSender.message.employer = null;
+      fromSender.message.sender_name = "Talent Team";
+    }
+    fromSender.job = null;
+    expect(senderLines(fromSender)).toEqual({
+      name: "Talent Team",
+      domain: "nordlicht-robotics.example",
+    });
+    // Only a domain: it is the name, and not repeated.
+    if (fromSender.message) fromSender.message.sender_name = "";
+    expect(senderLines(fromSender)).toEqual({ name: "nordlicht-robotics.example", domain: null });
+    expect(senderLines(makeAlertUpdate()).name).toBe("LinkedIn job alerts");
   });
 
   it("states the interview time in the zone the email named", () => {

@@ -4,16 +4,19 @@
 //      punctuation. The answer can quote web pages and postings, so this renderer never
 //      outputs raw HTML: it only builds React elements from the text, React escapes every
 //      string, and "<script>" or "<img onerror>" stay visible text. A link is made only with
-//      <ExternalLink> (http(s) only, new tab, `rel="noopener noreferrer"`); a javascript: or
-//      data: target shows its label as text. Bare addresses are not turned into links. The
-//      text is cleaned of invisible control characters first and the block keeps
-//      `data-untrusted`. No dependency: the subset is small and fixed.
+//      <ExternalLink> (http(s) only, new tab, `rel="noopener noreferrer"`); a javascript:,
+//      vbscript:, data: or protocol-relative "//…" target, in any letter case, shows its
+//      label as text. A bare http(s) address becomes a link labelled with its site name
+//      ("gehalt.example"), so the reader sees where it leads. The text is cleaned of
+//      invisible control characters first and the block keeps `data-untrusted`. No
+//      dependency: the subset is small and fixed.
 // Used by: MessageList (copilot answers).
 
 import { Fragment, type ReactNode } from "react";
 
 import { ExternalLink } from "@/components";
 import { sanitizeUntrustedText } from "@/lib/untrusted";
+import { parseHttpUrl } from "@/lib/url";
 
 import classes from "./chat.module.css";
 
@@ -74,12 +77,34 @@ export function parseBlocks(text: string): Block[] {
   return blocks;
 }
 
-// One inline token at a time, earliest match first: code, link, bold, italic.
+// One inline token at a time, earliest match first: code, link, bold, italic, bare address.
+// A bare address right after `=`, `"` or `'` (an HTML attribute quoted in the text) stays text.
 const INLINE =
-  /`([^`\n]+)`|\[([^\]\n]+)\]\(((?:[^()\s]|\([^()\s]*\))+)\)|\*\*(?=\S)([^\n]+?)\*\*|__(?=\S)([^\n]+?)__|\*(?=[^\s*])([^*\n]+?)\*|(?<![\p{L}\p{N}_])_(?=[^\s_])([^_\n]+?)_(?![\p{L}\p{N}_])/u;
+  /`([^`\n]+)`|\[([^\]\n]+)\]\(((?:[^()\s]|\([^()\s]*\))+)\)|\*\*(?=\S)([^\n]+?)\*\*|__(?=\S)([^\n]+?)__|\*(?=[^\s*])([^*\n]+?)\*|(?<![\p{L}\p{N}_])_(?=[^\s_])([^_\n]+?)_(?![\p{L}\p{N}_])|(?<![\p{L}\p{N}_/@.:="'-])([Hh][Tt][Tt][Pp][Ss]?:\/\/(?:[^\s<>()[\]{}"'`]|\([^()\s]*\))+)/u;
 
-/** Turns inline marks into elements; everything else stays text. Exported for tests. */
-export function renderInline(text: string, keyPrefix = "i"): ReactNode[] {
+// Punctuation that ends a sentence rather than the address ("see https://a.example/x.").
+const TRAILING_PUNCTUATION = /[.,;:!?'"]+$/;
+
+/**
+ * A bare http(s) address as a link labelled with its site ("gehalt.example"), so the reader
+ * sees where it goes. Anything <ExternalLink> refuses (another scheme, a user name in the
+ * address) stays text.
+ */
+function bareLink(url: string, key: string, links: boolean): ReactNode {
+  const safe = links ? parseHttpUrl(url) : null;
+  if (safe === null) return url;
+  return (
+    <ExternalLink key={key} href={safe.href}>
+      {safe.host}
+    </ExternalLink>
+  );
+}
+
+/**
+ * Turns inline marks into elements; everything else stays text. `links` is false inside a
+ * link's own label, so links never nest. Exported for tests.
+ */
+export function renderInline(text: string, keyPrefix = "i", links = true): ReactNode[] {
   const out: ReactNode[] = [];
   let rest = text;
   let index = 0;
@@ -91,7 +116,13 @@ export function renderInline(text: string, keyPrefix = "i"): ReactNode[] {
     }
     if (match.index > 0) out.push(rest.slice(0, match.index));
     const key = `${keyPrefix}-${index++}`;
-    const [, code, label, href, bold, bold2, italic, italic2] = match;
+    const [, code, label, href, bold, bold2, italic, italic2, bare] = match;
+    if (bare !== undefined) {
+      const url = bare.replace(TRAILING_PUNCTUATION, "");
+      out.push(bareLink(url, key, links));
+      rest = rest.slice(match.index + url.length);
+      continue;
+    }
     if (code !== undefined) {
       out.push(
         <code key={key} className={classes.inlineCode}>
@@ -100,14 +131,18 @@ export function renderInline(text: string, keyPrefix = "i"): ReactNode[] {
       );
     } else if (label !== undefined) {
       out.push(
-        <ExternalLink key={key} href={href}>
-          {renderInline(label, key)}
-        </ExternalLink>,
+        links ? (
+          <ExternalLink key={key} href={href}>
+            {renderInline(label, key, false)}
+          </ExternalLink>
+        ) : (
+          <Fragment key={key}>{renderInline(label, key, false)}</Fragment>
+        ),
       );
     } else if (bold !== undefined || bold2 !== undefined) {
-      out.push(<strong key={key}>{renderInline(bold ?? bold2 ?? "", key)}</strong>);
+      out.push(<strong key={key}>{renderInline(bold ?? bold2 ?? "", key, links)}</strong>);
     } else {
-      out.push(<em key={key}>{renderInline(italic ?? italic2 ?? "", key)}</em>);
+      out.push(<em key={key}>{renderInline(italic ?? italic2 ?? "", key, links)}</em>);
     }
     rest = rest.slice(match.index + match[0].length);
   }

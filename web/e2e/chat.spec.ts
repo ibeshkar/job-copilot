@@ -263,7 +263,10 @@ test.describe("copilot chat", () => {
     await expect(tool).toHaveAttribute("data-tool", "search_my_experience");
     await expect(tool).toHaveAttribute("data-outcome", "done");
     await expect(tool).toContainText("Search my experience");
-    await tool.getByText(/^Details/).click();
+    // One quiet line names the tools; it opens to the details.
+    const toolLine = answer.getByTestId("tool-uses").locator("summary");
+    await expect(toolLine).toHaveText(/^Used: your documents/);
+    await toolLine.click();
     await expect(tool).toContainText("Result (text from the tool, shown as is)");
     // Tool results are text, and this answer wrote no Markdown link: nothing is a link.
     await expect(page.getByRole("log", { name: "Conversation" }).locator("a")).toHaveCount(0);

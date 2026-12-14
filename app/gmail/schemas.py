@@ -204,7 +204,9 @@ class GmailEvidenceOut(BaseModel):
     kind: MessageKind
     kind_label: str
     confidence: float
-    signals: list[str]  # the matched words, e.g. "subject: einladung zum vorstellungsgespräch"
+    # The rule phrases that matched, e.g. "subject: einladung zum vorstellungsgespräch" or
+    # "body: invite you to a … interview": the rule's own words, free words cut to "…".
+    signals: list[str]
     req_id: str | None = None
     employer: str | None = None
     # The employer's web domain for its logo: the linked card's, else the sender's when it is

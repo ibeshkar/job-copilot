@@ -59,11 +59,55 @@ describe("<SafeMarkdown>", () => {
     expect(root).toHaveTextContent('<a href="https://evil.example">raw</a>');
   });
 
-  it("does not link bare addresses or italicise snake_case words", () => {
-    const root = renderText("Open https://example.com/apply or read my_cv_file today.");
-    expect(screen.queryAllByRole("link")).toHaveLength(0);
+  it("links a bare http(s) address by its site name, without the sentence's punctuation", () => {
+    const root = renderText(
+      "Open https://www.example.com/apply, or see (https://gehalt.example/senior-android). " +
+        "Also HTTPS://Jobs.Example/x. Read my_cv_file today.",
+    );
+    const links = screen.getAllByRole("link");
+    expect(links.map((link) => link.getAttribute("href"))).toEqual([
+      "https://www.example.com/apply",
+      "https://gehalt.example/senior-android",
+      "https://jobs.example/x",
+    ]);
+    expect(links[0]).toHaveTextContent(/^example\.com/);
+    expect(links[1]).toHaveTextContent(/^gehalt\.example/);
+    expect(links[2]).toHaveTextContent(/^jobs\.example/);
+    for (const link of links) {
+      expect(link).toHaveAttribute("target", "_blank");
+      expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    }
+    // The sentence keeps its own punctuation and brackets; the full address is not shown.
+    expect(root).toHaveTextContent("Open example.com");
+    expect(root).toHaveTextContent(/\(gehalt\.example.*\)\./);
+    expect(root).not.toHaveTextContent("/senior-android");
     expect(root.querySelector("em")).toBeNull();
     expect(root).toHaveTextContent("my_cv_file");
+  });
+
+  it("never nests links and keeps an address with a user name as text", () => {
+    const root = renderText(
+      "[https://a.example/one](https://b.example/two) and https://bank.example@evil.example/login",
+    );
+    const links = screen.getAllByRole("link");
+    expect(links).toHaveLength(1);
+    expect(links[0]).toHaveAttribute("href", "https://b.example/two");
+    expect(root.querySelectorAll("a a")).toHaveLength(0);
+    expect(root).toHaveTextContent("https://bank.example@evil.example/login");
+  });
+
+  it.each([
+    ["mixed-case javascript:", "[click](JaVaScRiPt:alert(1))", "JaVaScRiPt:alert(1)"],
+    ["javascript: with spaces", "[click]( javascript:alert(1))", null],
+    ["data:", "[click](data:text/html;base64,PHNjcmlwdD4=)", "data:text/html;base64,PHNjcmlwdD4="],
+    ["vbscript:", "[click](VBScript:msgbox(1))", "VBScript:msgbox(1)"],
+    ["protocol-relative //", "[click](//evil.example/x)", "//evil.example/x"],
+  ])("a %s link is inert text", (_name, markdown, bare) => {
+    const root = renderText(`${markdown} and ${bare ?? "nothing"} as a bare word`);
+    expect(screen.queryAllByRole("link")).toHaveLength(0);
+    expect(root.querySelector("a, script, iframe, img")).toBeNull();
+    expect(root).toHaveTextContent("click");
+    if (bare) expect(root).toHaveTextContent(bare);
   });
 
   it("keeps a paragraph's own line breaks and joins indented list continuations", () => {

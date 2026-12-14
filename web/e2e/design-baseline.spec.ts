@@ -42,12 +42,18 @@ interface Route {
   name: string; // file name part, e.g. "board-job"
   path: string | ((ids: Ids) => string);
   signedIn: boolean;
+  /** Only at these sizes ("1585x992"); default: every size in DESIGN_SIZES. */
+  sizes?: string[];
+  /** A test id to scroll to the top of its pane before the capture (e.g. an answer card). */
+  scrollTo?: string;
 }
 
 interface Ids {
   jobId: number;
   documentId: number;
   threadId: string;
+  /** The saved chat with the company research card. */
+  companyThreadId: string;
   /** The Inbox update of the interview invitation that moved a card (as in the mockup). */
   updateId: string;
 }
@@ -76,6 +82,21 @@ const ROUTES: Route[] = [
   { name: "chat", path: "/chat", signedIn: true },
   // The same route with a saved chat open (the salary estimate, as in the chat mockup).
   { name: "chat-thread", path: (ids) => `/chat?thread=${ids.threadId}`, signedIn: true },
+  // The same chats scrolled to their answer cards (the salary card, the company card).
+  {
+    name: "chat-thread-card",
+    path: (ids) => `/chat?thread=${ids.threadId}`,
+    signedIn: true,
+    sizes: ["1585x992"],
+    scrollTo: "salary-card",
+  },
+  {
+    name: "chat-thread-card-company",
+    path: (ids) => `/chat?thread=${ids.companyThreadId}`,
+    signedIn: true,
+    sizes: ["1585x992"],
+    scrollTo: "company-card",
+  },
   { name: "memory", path: "/memory", signedIn: true },
   { name: "help", path: "/help", signedIn: true },
   { name: "settings", path: "/settings", signedIn: true },
@@ -110,7 +131,13 @@ async function settle(page: Page): Promise<void> {
   await page.waitForTimeout(300);
 }
 
-async function shoot(page: Page, name: string, scheme: string, size: string): Promise<void> {
+async function shoot(
+  page: Page,
+  name: string,
+  scheme: string,
+  size: string,
+  scrollTo?: string,
+): Promise<void> {
   await settle(page);
   // Logos load lazily: scroll through the page once so the ones below the fold are drawn.
   if (env.DESIGN_LOGOS) {
@@ -128,6 +155,19 @@ async function shoot(page: Page, name: string, scheme: string, size: string): Pr
     (document.activeElement as HTMLElement | null)?.blur();
     window.scrollTo(0, 0);
   });
+  if (scrollTo) {
+    // Inside its own pane (the conversation scrolls, not the page), a little below the top.
+    const target = page.getByTestId(scrollTo).first();
+    await target.waitFor({ timeout: 10_000 });
+    await target.evaluate((element) => {
+      element.scrollIntoView({ block: "start" });
+      let pane = element.parentElement;
+      while (pane && pane.scrollHeight <= pane.clientHeight) pane = pane.parentElement;
+      if (pane && pane !== document.documentElement) pane.scrollTop -= 48;
+      window.scrollTo(0, 0);
+    });
+    await page.waitForTimeout(150);
+  }
   await page.screenshot({
     path: path.join(OUT_DIR, `${name}--${size}--${scheme}.png`),
     fullPage: true,
@@ -254,15 +294,22 @@ async function lookUpIds(page: Page): Promise<Ids> {
     title: string;
   }[];
   const thread = threads.find((t) => t.title.startsWith("What salary")) ?? threads[0];
+  const companyThread = threads.find((t) => t.title.startsWith("Tell me about")) ?? threads[0];
   const document = documents[0];
   const updates = (await (await page.request.get("/api/v1/gmail/updates?limit=100")).json()) as {
     items: { id: string; state: string }[];
   };
   const update = updates.items.find((u) => u.state === "board_updated") ?? updates.items[0];
-  if (!job || !document || !thread || !update) {
+  if (!job || !document || !thread || !companyThread || !update) {
     throw new Error("The mockup fixture is not loaded: run sh scripts/design_baseline.sh");
   }
-  return { jobId: job.id, documentId: document.id, threadId: thread.id, updateId: update.id };
+  return {
+    jobId: job.id,
+    documentId: document.id,
+    threadId: thread.id,
+    companyThreadId: companyThread.id,
+    updateId: update.id,
+  };
 }
 
 test.describe("design baseline @design-baseline", () => {
@@ -288,6 +335,7 @@ test.describe("design baseline @design-baseline", () => {
       const ids = await lookUpIds(page);
       for (const size of SIZES) {
         for (const route of SELECTED) {
+          if (route.sizes && !route.sizes.includes(size.label)) continue;
           const target = route.signedIn ? page : signedOut;
           const label = `${route.name} ${size.label} ${scheme}`;
           await target.setViewportSize(size);
@@ -297,7 +345,7 @@ test.describe("design baseline @design-baseline", () => {
           watch(target, label);
           const url = typeof route.path === "string" ? route.path : route.path(ids);
           await target.goto(url);
-          await shoot(target, route.name, scheme, size.label);
+          await shoot(target, route.name, scheme, size.label, route.scrollTo);
         }
       }
       await page.context().close();

@@ -137,6 +137,22 @@ export function argEntries(args: Record<string, JsonValue> | null | undefined): 
   return entries;
 }
 
+// Names of arguments that are internal references ("job id", "thread ids"), not words.
+const ID_ARG = /(^|[\s_])ids?$/i;
+
+/**
+ * The arguments worth reading in the tool details: words the copilot asked for (a company,
+ * a city, a query, a link). Internal ids, true/false switches ("refresh: false"), numbers
+ * and nested objects are left out; the approval card still shows every argument it needs.
+ */
+export function readableArgEntries(args: Record<string, JsonValue> | null | undefined): ArgEntry[] {
+  const readable: Record<string, JsonValue> = {};
+  for (const [name, value] of Object.entries(args ?? {})) {
+    if (typeof value === "string" && !ID_ARG.test(name)) readable[name] = value;
+  }
+  return argEntries(readable);
+}
+
 /** One line for the tool's header, e.g. `company: Lumen Health · city: Berlin`. */
 export function argSummary(args: Record<string, JsonValue> | null | undefined): string {
   return argEntries(args)

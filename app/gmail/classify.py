@@ -171,7 +171,11 @@ class _Phrase:
 
 
 def _table(strong: list[str], weak: list[str] | None = None) -> tuple[_Phrase, ...]:
-    """Compile phrases. Each is a regex fragment matched on word boundaries, ignoring case."""
+    """Compile phrases. Each is a regex fragment matched on word boundaries, ignoring case.
+
+    A part that matches free words of the message (a role, a company, "video" in "invite you
+    to a video interview") is a capturing group, and only there: the kept signal shows it as
+    "…", so a signal is always the rule's own wording (`_matched_words`)."""
 
     def one(fragment: str, is_strong: bool) -> _Phrase:
         return _Phrase(re.compile(rf"(?<!\w)(?:{fragment})(?!\w)", re.I), is_strong)
@@ -216,7 +220,7 @@ _OFFER = _table(
         r"arbeitsvertrag",
         r"angebot (?:zu )?unterbreiten",
         r"freuen uns,? ihnen (?:ein angebot|die stelle|die position|mitteilen zu können, dass wir)",
-        r"ihnen die (?:stelle|position) (?:als [^.]{1,60} )?anbieten",
+        r"ihnen die (?:stelle|position) (?:als ([^.]{1,60}) )?anbieten",
         r"pleased to offer you",
         r"delighted to offer you",
         r"happy to offer you",
@@ -233,20 +237,20 @@ _OFFER = _table(
 _TALK = r"(?:vorstellungs|bewerbungs|kennenlern|telefon|video)?"
 _INTERVIEW = _table(
     strong=[
-        rf"einladung zu[mr] (?:\w+ )?{_TALK}(?:gespräch|interview|termin|call)",
-        rf"einladung zu einem (?:\w+ )?{_TALK}(?:gespräch|interview|termin|call)",
-        rf"zu einem (?:\w+ )?{_TALK}(?:gespräch|interview|kennenlernen|call|telefonat) "
+        rf"einladung zu[mr] (\w+ )?{_TALK}(?:gespräch|interview|termin|call)",
+        rf"einladung zu einem (\w+ )?{_TALK}(?:gespräch|interview|termin|call)",
+        rf"zu einem (\w+ )?{_TALK}(?:gespräch|interview|kennenlernen|call|telefonat) "
         r"einladen",
-        r"(?:möchten|würden) (?:wir )?sie (?:sehr )?gerne? (?:\w+ )?kennenlernen",
+        r"(?:möchten|würden) (?:wir )?sie (?:sehr )?gerne? (\w+ )?kennenlernen",
         r"laden (?:wir )?sie (?:herzlich )?(?:zu|ein)",
         r"terminvorschl\w+",
         r"telefoninterview",
         r"interview invitation",
-        r"invitation to (?:an? )?(?:\w+ )?interview",
-        r"invite you (?:to|for) (?:an?|the|our) (?:\w+ ){0,3}"
+        r"invitation to (?:an? )?(\w+ )?interview",
+        r"invite you (?:to|for) (?:an?|the|our) ((?:\w+ ){0,3})"
         r"(?:interview|call|conversation|meeting)",
-        r"would like to (?:schedule|arrange|set up) (?:an?|your) (?:\w+ ){0,2}(?:interview|call)",
-        r"schedule (?:an?|your) (?:\w+ ){0,2}interview",
+        r"would like to (?:schedule|arrange|set up) (?:an?|your) ((?:\w+ ){0,2})(?:interview|call)",
+        r"schedule (?:an?|your) ((?:\w+ ){0,2})interview",
         r"technical interview",
         r"phone screen",
         r"interview with (?:our|the) (?:team|hiring manager)",
@@ -269,7 +273,7 @@ _RECEIPT = _table(
         r"thank(?:s| you) for your application",
         r"your application (?:was|has been) (?:sent|received|submitted)",
         r"application (?:confirmation|submitted)",
-        r"(?:ihre|deine) bewerbung wurde (?:an [^.]{1,80} )?(?:gesendet|versendet)",
+        r"(?:ihre|deine) bewerbung wurde (?:an ([^.]{1,80}) )?(?:gesendet|versendet)",
         r"successfully (?:applied|submitted)",
     ],
     weak=[r"review your application", r"prüfen ihre unterlagen", r"wir melden uns"],
@@ -371,9 +375,20 @@ def _normalise(text: str) -> str:
 
 
 def _matched_words(found: re.Match[str]) -> str:
-    """The few words a rule matched, lower-cased and bounded: the evidence shown to the user
-    ("subject: einladung zum vorstellungsgespräch"). This is all of a body that is kept."""
-    return " ".join(found.group(0).lower().split())[:SIGNAL_MAX_CHARS]
+    """The rule's words that matched, lower-cased and bounded: the evidence shown to the user
+    ("subject: einladung zum vorstellungsgespräch"). The free parts of a phrase (its capturing
+    groups) become "…" ("invite you to a … interview"), so no word of the message that is not
+    in the rule itself is kept."""
+    parts: list[str] = []
+    position = found.start()
+    for group in range(1, (found.re.groups or 0) + 1):
+        start, end = found.span(group)
+        if start < 0 or start == end:
+            continue
+        parts += [found.string[position:start], " … "]
+        position = end
+    parts.append(found.string[position : found.end()])
+    return " ".join("".join(parts).lower().split())[:SIGNAL_MAX_CHARS]
 
 
 def _find(
@@ -391,6 +406,40 @@ def _find(
             if found := phrase.pattern.search(sentence):
                 hits.append(_Hit(_matched_words(found), "body", phrase.strong))
     return hits
+
+
+_ALL_PHRASES: tuple[_Phrase, ...] = (
+    _REJECTION + _OFFER + _INTERVIEW + _RECEIPT + _SENT_SUBJECT + _SENT_BODY + _RECRUITER + _ALERT
+)
+SIGNAL_PLACES = ("subject", "body")
+
+
+def rule_phrase(signal: str) -> str | None:
+    """A stored signal as the rule's own wording, or None when it is not one.
+
+    Signals kept before the free parts were cut ("body: invite you to a video interview")
+    still hold a message's words; read back, each is matched again against the phrase
+    tables and comes out as "body: invite you to a … interview". A signal that no phrase
+    matches whole is dropped. Applied to every signal the API returns."""
+    where, separator, words = signal.partition(": ")
+    if not separator or where not in SIGNAL_PLACES:
+        return None
+    # "…" stands for free words already cut: any word fills the gap again.
+    probe = " ".join(words.replace("…", " x ").split())
+    for phrase in _ALL_PHRASES:
+        if found := phrase.pattern.fullmatch(probe):
+            return f"{where}: {_matched_words(found)}"
+    return None
+
+
+def rule_phrases(signals: list[str]) -> list[str]:
+    """`rule_phrase` over a stored list: the rule wordings, each once, in their order."""
+    kept: list[str] = []
+    for signal in signals:
+        phrase = rule_phrase(signal) if isinstance(signal, str) else None
+        if phrase and phrase not in kept:
+            kept.append(phrase)
+    return kept
 
 
 def _strong(hits: list[_Hit]) -> list[_Hit]:

@@ -10,11 +10,12 @@
 import { Switch } from "@mantine/core";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
-import { ErrorAlert } from "@/components";
+import { ErrorAlert, Icon } from "@/components";
 import type { ApiError } from "@/lib/api";
 
 import { chatKeys, saveChatTools, type ChatTool } from "./api";
 import classes from "./chat.module.css";
+import { plainToolLabel, toolIcon } from "./toolNames";
 
 export interface ToolTogglesProps {
   tools: ChatTool[] | undefined;
@@ -76,7 +77,12 @@ export function ToolToggles({
             {tools.map((tool) => (
               <li key={tool.name}>
                 <Switch
-                  label={tool.label}
+                  label={
+                    <span className={classes.toggleLabel}>
+                      <Icon icon={toolIcon(tool.name)} size={16} />
+                      {plainToolLabel(tool.label)}
+                    </span>
+                  }
                   description={
                     <>
                       {tool.description}

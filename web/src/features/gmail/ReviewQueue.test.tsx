@@ -69,7 +69,7 @@ describe("<ReviewQueue>", () => {
     expect(within(item).getByTestId("gmail-review-reason")).toHaveTextContent(
       "2 cards at this employer fit",
     );
-    expect(within(item).getByText("body: zu einem ersten gespräch einladen")).toBeVisible();
+    expect(item).toHaveTextContent("In the email: “zu einem ersten gespräch einladen”");
     expect(within(item).getByText("Would confirm")).toBeVisible();
     expect(within(item).getByText("Interview")).toBeVisible();
     // The candidate cards, any other card, a new card, or dismiss.

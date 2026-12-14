@@ -44,8 +44,53 @@ describe("MessageList", () => {
     expect(paragraph.textContent).toBe("Lumen Health builds AI for clinics.Second line.");
   });
 
+  it("names the tools on one quiet line that opens to the details", () => {
+    renderWithProviders(
+      <MessageList
+        messages={[
+          { id: "msg-8", role: "user", text: "What should I ask for?", tools: [] },
+          {
+            id: "msg-9",
+            role: "assistant",
+            text: "Ask for 70,000.",
+            tools: [
+              {
+                name: "get_applications",
+                label: "🗂️ Read and update my tracker",
+                args: {},
+                result: "3 cards",
+              },
+              {
+                name: "estimate_salary",
+                label: "💰 Estimate salaries",
+                args: { job_id: 6, refresh: false, city: "Berlin" },
+                result: "62,000 – 78,000 EUR",
+              },
+            ],
+          },
+        ]}
+      />,
+    );
+    const uses = screen.getByTestId("tool-uses");
+    expect(uses.tagName).toBe("DETAILS");
+    expect(uses).not.toHaveAttribute("open");
+    const line = uses.querySelector("summary") as HTMLElement;
+    expect(line).toHaveTextContent(/^Used: application tracker, salary estimate/);
+    // Tabler icons, never the server's emoji; no raw ids or switches in the details.
+    expect(uses.querySelectorAll("svg.tabler-icon").length).toBeGreaterThanOrEqual(3);
+    expect(uses.textContent).not.toMatch(/[\u{1F300}-\u{1FAFF}]/u);
+    expect(uses).toHaveTextContent("Estimate salaries");
+    expect(uses).toHaveTextContent("city: Berlin");
+    expect(uses).not.toHaveTextContent("job id");
+    expect(uses).not.toHaveTextContent("refresh");
+    expect(screen.queryByText(/Tools used/)).toBeNull();
+  });
+
   it("lists the tools of an answer with label, arguments and result", () => {
     renderWithProviders(<MessageList messages={MESSAGES} />);
+    expect(screen.getByTestId("tool-uses").querySelector("summary")).toHaveTextContent(
+      /^Used: company research/,
+    );
     const tools = screen.getByRole("list", { name: "Tools used for this answer" });
     const tool = within(tools).getByRole("listitem");
     expect(tool).toHaveAttribute("data-tool", "research_company");
@@ -70,15 +115,17 @@ describe("MessageList", () => {
     const tool = screen.getByTestId("tool-use");
     expect(tool.querySelector("a, strong")).toBeNull();
     expect(tool).toHaveTextContent("**bold** [click](https://evil.example)");
-    // The answer: the Markdown subset only. Its one link is the http(s) one it wrote, in a new
-    // tab without an opener; the bare address stays text.
+    // The answer: the Markdown subset only. Its links are the http(s) one it wrote and the
+    // bare address, labelled with its site name; both in a new tab without an opener.
     const answer = screen.getAllByTestId("turn-assistant")[1] as HTMLElement;
     expect(answer.querySelector("strong")).toHaveTextContent("bold");
     const links = within(answer).getAllByRole("link");
-    expect(links).toHaveLength(1);
+    expect(links).toHaveLength(2);
     expect(links[0]).toHaveAttribute("href", "https://evil.example/");
-    expect(links[0]).toHaveAttribute("rel", "noopener noreferrer");
-    expect(answer).toHaveTextContent("https://evil.example/x");
+    expect(links[1]).toHaveAttribute("href", "https://evil.example/x");
+    expect(links[1]).toHaveTextContent(/^evil\.example/);
+    for (const link of links) expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    expect(answer).not.toHaveTextContent("https://evil.example/x");
     // The hostile text is still there, as text.
     expect(container.textContent).toContain('<img src=x onerror="alert(1)">');
     expect(container.textContent).toContain("[click](https://evil.example)");
@@ -105,6 +152,11 @@ describe("MessageList", () => {
           },
         ]}
       />,
+    );
+    // The details start open, so the reason is in view; the line says it too.
+    expect(screen.getByTestId("tool-uses")).toHaveAttribute("open");
+    expect(screen.getByTestId("tool-uses").querySelector("summary")).toHaveTextContent(
+      "Used: job posting reader · 1 not carried out",
     );
     const tool = screen.getByTestId("tool-use");
     expect(tool).toHaveAttribute("data-outcome", "not_done");

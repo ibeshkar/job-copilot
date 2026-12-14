@@ -117,13 +117,20 @@ describe("<InboxView> — the open update", () => {
         name: "Einladung zum Vorstellungsgespräch – Machine Learning Engineer (NR-2041)",
       }),
     ).toBeVisible();
+    // The company first, the sender's domain as the secondary line.
+    expect(within(event).getByTestId("inbox-sender")).toHaveTextContent(/^Nordlicht Robotics$/);
     expect(event).toHaveTextContent("nordlicht-robotics.example");
     expect(within(event).getByTestId("inbox-open-in-gmail")).toHaveTextContent(
       "Sample message, not in Gmail",
     );
+    // The page header carries the "Fixture data" badge; the update does not repeat it.
+    expect(within(event).queryByText("Fixture data")).toBeNull();
+    expect(event).toHaveTextContent("Interview invitation");
+    // The rule phrases in plain grouped wording, not "subject:" chips.
     const detected = within(event).getByTestId("inbox-detected");
-    expect(detected).toHaveTextContent("Interview invitation");
-    expect(detected).toHaveTextContent("subject: einladung zum vorstellungsgespräch");
+    expect(detected).toHaveTextContent("In the subject: “einladung zum vorstellungsgespräch”");
+    expect(detected).not.toHaveTextContent(/^subject: /);
+    expect(detected).not.toHaveTextContent("body:");
     const application = within(event).getByRole("region", { name: "Application updated" });
     expect(application).toHaveTextContent("Machine Learning Engineer");
     expect(within(application).getByTestId("stage-change")).toHaveAttribute("data-from", "applied");

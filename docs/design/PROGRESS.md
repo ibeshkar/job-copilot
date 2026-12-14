@@ -5,8 +5,9 @@ Read this first in every redesign session, together with `prompts/RULES.md` and
 
 ## Status
 
-- **Current phase:** P5 (Inbox and Copilot Chat) done: P5a Inbox and P5b Copilot Chat (below),
-  waiting for review. P4 **accepted** (14 Dec 2026) with four fixes, done in "P4 follow-up" below.
+- **Current phase:** P6 (Overview, Interview prep, Help and the remaining pages), see below.
+  P5 **accepted** (14 Dec 2026) with five fixes, done in "P5 follow-up" below.
+  P4 **accepted** (14 Dec 2026) with four fixes, done in "P4 follow-up" below.
   P3 gate: `tld` was declared in `pyproject.toml` (commit `chore(deps): declare tld`).
 - **P2 gate: approved** by the user on 13 Dec 2026, with two small fixes (board height and the
   sideways scroll hint, see "P2 follow-up" below). P3–P6 may now run.
@@ -808,6 +809,58 @@ Commit `redesign(p5b): Copilot Chat with answer cards, ratings and follow-ups`. 
 
 **Screenshots** in `docs/design/screenshots/p5/` (`DESIGN_LOGOS=1`): `chat`, `chat-thread` at
 1585×992, 1280×800, 768×1024, 390×844, light and dark. `_problems.txt`: none.
+
+### P5 follow-up after acceptance (14 Dec 2026)
+
+Commit `redesign(p5): inbox and chat polish`.
+
+- **Inbox detail header**: the company (or sender name) first, the sender's domain as the
+  secondary line with the time ("Nordlicht Mobility" / "nordlicht-mobility.example · Dec 14,
+  08:24"; `senderLines` in `inbox.ts`). The "Fixture data" badge is only in the page header now
+  (it was repeated under the subject).
+- **What we detected**: the state chip and the type on one line, then plain grouped wording,
+  "In the subject: “interview invitation”, “interview”" / "In the email: “invite you to a …
+  interview”" (`groupSignals`). The Settings timeline and the review queue use the same wording
+  ("Rule phrases found") instead of "subject:" chips.
+- **Only fixed rule phrases, never message text** (backend, `app/gmail/classify.py`). Some
+  phrases have free parts (a role in "ihnen die Stelle als … anbieten", "video" in "invite you
+  to a video interview"); those parts are now capturing groups and are kept as "…" when a
+  signal is written. On read, `rule_phrases` matches every stored signal again against the
+  phrase tables: old rows come back in the same form, and a signal no phrase matches whole is
+  dropped (`GmailEvidenceOut.signals`, so Inbox, evidence and review answers). Nothing stored
+  was rewritten. Tests: `test_gmail_classify.py` (+11: new signals, read-back table, order and
+  junk) and `test_gmail_updates.py::test_signals_are_served_as_rule_phrases_only` (an old row
+  with message words is served without them). Docs: `docs/GMAIL.md` §8 table.
+- **Chat tool use**: the "Tools used" boxes became one quiet line, "Used: application tracker,
+  salary estimate" (Tabler tool icon, chevron), that opens to the details: each tool with its
+  Tabler icon, its label without the server's emoji, its outcome, the words it was asked for
+  and its result. Ids, true/false switches, numbers and objects are hidden
+  (`readableArgEntries`; the approval card still shows what it needs). A refused or declined
+  tool says so on the line ("· 1 not carried out") and the details start open, so the reason
+  stays in view; a running answer says "Using: …". The tool switches above the composer also
+  use the Tabler icons and drop the emoji (`toolNames.ts`).
+- **Links in answers**: a bare `http(s)` address is a link labelled with its site name
+  ("gehalt.example ↗", `ExternalLink`, new tab, `rel="noopener noreferrer"`); the sentence keeps
+  its punctuation and brackets. An address after `=`, `"` or `'` (quoted HTML) stays text; a
+  link's own label never becomes a second link; an address with a user name stays text.
+  `SafeMarkdown.test.tsx` (+7): site-name links, no nesting, and inert mixed-case
+  `JaVaScRiPt:`, `javascript:` with a space, `data:`, `VBScript:` and protocol-relative `//`
+  links. Docs: `docs/SECURITY.md` (Markdown row).
+- Changed on purpose (no assertion weakened): `MessageList.test.tsx` expected bare addresses
+  to stay text, now expects the site-name link (the user's request); `InboxView.test.tsx`,
+  `ReviewQueue.test.tsx` and `gmail.spec.ts` read the grouped wording instead of the
+  "subject: …" chip; `chat.spec.ts` opens the "Used: …" line instead of a tool's "Details".
+- **Screenshots**: new routes in `e2e/design-baseline.spec.ts`, `chat-thread-card` (the salary
+  chat scrolled to its card) and `chat-thread-card-company` (the company chat scrolled to its
+  card), 1585 × 992 only (`sizes`, `scrollTo` on a route). Retaken in
+  `docs/design/screenshots/p5/` (`DESIGN_LOGOS=1`): `gmail`, `gmail-update`, `gmail-review`,
+  `gmail-settings`, `chat-thread` at 1585×992, 1280×800, 768×1024, 390×844, and both card
+  routes at 1585×992, light and dark. `_problems.txt`: none.
+- **Checks** (14 Dec 2026): `ruff format --check` 361 files formatted; `ruff check` all passed;
+  `pytest` 2,348 passed (+12), 14 deselected, 0 failed (75 s); offline evals identical (19 / 19;
+  1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0); `npm run lint` 0 warnings; `typecheck`
+  passed; Vitest 84 files, 1,190 passed (+13); build passed; e2e `gmail` and `chat`: 11 passed,
+  1 skipped (the budget test, by design). The full e2e suite runs at the end of P6.
 
 ### Baseline notes (what already looks broken or inconsistent)
 

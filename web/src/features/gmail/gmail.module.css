@@ -319,19 +319,11 @@
 
 .signals {
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
+  flex-direction: column;
+  gap: 2px;
   margin: 0;
   padding: 0;
   list-style: none;
-}
-
-.signal {
-  padding: 0 0.4em;
-  border-radius: var(--mantine-radius-sm);
-  background: var(--jc-color-sunken);
-  font-size: var(--mantine-font-size-xs);
-  line-height: 1.6;
   overflow-wrap: anywhere;
 }
 

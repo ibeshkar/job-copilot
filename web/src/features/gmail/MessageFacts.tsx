@@ -1,5 +1,5 @@
 // What: what is known about one email: subject, kind, sender domain, date, and the evidence
-//       found in it (matched words, reference number, employer, role).
+//       found in it (the rule phrases by place, reference number, employer, role).
 // Why: every decision on this page is shown with the evidence behind it. All of it comes
 //      from email, so it is rendered as plain text through <UntrustedText>.
 // Used by: PreviewResults, ReviewQueue, MoveTimeline.
@@ -8,6 +8,7 @@ import { UntrustedText } from "@/components";
 
 import { formatDateTime } from "./format";
 import classes from "./gmail.module.css";
+import { groupSignals } from "./inbox";
 
 export interface MessageLike {
   subject: string;
@@ -58,7 +59,8 @@ export interface EvidenceFactsProps {
 
 /** The matched words and the extracted reference number, employer and role. */
 export function EvidenceFacts({ signals = [], reqId, employer, role }: EvidenceFactsProps) {
-  if (signals.length === 0 && !reqId && !employer && !role) return null;
+  const groups = groupSignals(signals);
+  if (groups.length === 0 && !reqId && !employer && !role) return null;
   return (
     <dl className={classes.detail}>
       {employer ? (
@@ -85,14 +87,19 @@ export function EvidenceFacts({ signals = [], reqId, employer, role }: EvidenceF
           </dd>
         </>
       ) : null}
-      {signals.length > 0 ? (
+      {groups.length > 0 ? (
         <>
-          <dt>Matched words</dt>
+          <dt>Rule phrases found</dt>
           <dd>
             <ul className={classes.signals}>
-              {signals.map((signal, index) => (
-                <li key={`${index}-${signal}`} className={classes.signal}>
-                  <UntrustedText as="span" text={signal} preserveLineBreaks={false} />
+              {groups.map((group) => (
+                <li key={group.label}>
+                  {group.label}:{" "}
+                  <UntrustedText
+                    as="span"
+                    text={group.phrases.map((phrase) => `“${phrase}”`).join(", ")}
+                    preserveLineBreaks={false}
+                  />
                 </li>
               ))}
             </ul>

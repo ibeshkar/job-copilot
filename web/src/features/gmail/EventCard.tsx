@@ -11,7 +11,7 @@
 
 import { Button } from "@mantine/core";
 import { IconCalendarEvent, IconInfoCircle } from "@tabler/icons-react";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 
 import {
   CompanyLogo,
@@ -20,7 +20,6 @@ import {
   ExternalLink,
   Icon,
   LinkButton,
-  StatusBadge,
   UntrustedText,
 } from "@/components";
 
@@ -31,7 +30,8 @@ import {
   formatInterviewTime,
   gmailSearchUrl,
   gmailThreadUrl,
-  signalParts,
+  groupSignals,
+  senderLines,
   updateLogoDomain,
   updateName,
 } from "./inbox";
@@ -73,36 +73,36 @@ function OpenInGmail({ update, account }: { update: GmailUpdate; account: string
 }
 
 function Detected({ update }: { update: GmailUpdate }) {
-  const signals = update.message?.signals ?? [];
+  const groups = groupSignals(update.message?.signals);
   return (
     <section className={classes.section} aria-labelledby={`detected-${update.id}`}>
       <h3 className={classes.sectionTitle} id={`detected-${update.id}`}>
         What we detected
       </h3>
-      <ul className={classes.detected} data-testid="inbox-detected">
-        <li>
-          <StateChip state={update.state} />
-        </li>
-        <li className={classes.phrase} data-kind="type">
+      <div className={classes.detectedHead}>
+        <StateChip state={update.state} />
+        <span className={classes.detectedType}>
           <UntrustedText as="span" text={update.detected_type} preserveLineBreaks={false} />
-        </li>
-        {signals.map((signal, index) => {
-          const { where, phrase } = signalParts(signal);
-          return (
-            <li
-              key={`${index}-${signal}`}
-              className={classes.phrase}
-              title={where ? `Matched in the ${where}` : undefined}
-            >
-              {where ? <span className={classes.phraseWhere}>{where}: </span> : null}
-              <UntrustedText as="span" text={phrase} preserveLineBreaks={false} />
+        </span>
+      </div>
+      {groups.length > 0 ? (
+        <ul className={classes.detected} data-testid="inbox-detected">
+          {groups.map((group) => (
+            <li key={group.label}>
+              <span className={classes.detectedWhere}>{group.label}:</span>{" "}
+              {group.phrases.map((phrase, index) => (
+                <Fragment key={phrase}>
+                  {index > 0 ? ", " : null}“
+                  <UntrustedText as="span" text={phrase} preserveLineBreaks={false} />”
+                </Fragment>
+              ))}
             </li>
-          );
-        })}
-      </ul>
+          ))}
+        </ul>
+      ) : null}
       <p className={classes.note}>
-        Found by fixed rules in the subject and the words of the email; the email itself is not
-        kept.
+        Found by fixed rules. Only the rules&apos; own phrases are kept (“…” marks words they skip),
+        never the email itself.
       </p>
     </section>
   );
@@ -287,9 +287,7 @@ function AlertDetail({ update }: { update: GmailUpdate }) {
 
 export function EventCard({ update, gmailAccount, cards, onOutcome, now }: EventCardProps) {
   const message = update.message;
-  const sender = message
-    ? plainText(message.sender_name, 80) || plainText(message.sender_domain, 80)
-    : `${plainText(update.alert?.portal_label, 40)} job alerts`;
+  const { name, domain } = senderLines(update);
   const subject = message
     ? message.subject
     : `${plainText(update.alert?.portal_label, 40)} job alert`;
@@ -304,38 +302,31 @@ export function EventCard({ update, gmailAccount, cards, onOutcome, now }: Event
       <header className={classes.eventHead}>
         <CompanyLogo name={updateName(update)} domain={updateLogoDomain(update)} size={48} />
         <div className={classes.sender}>
-          <p className={classes.senderName}>
-            <UntrustedText as="span" text={sender} preserveLineBreaks={false} />
+          <p className={classes.senderName} data-testid="inbox-sender">
+            <UntrustedText as="span" text={name} preserveLineBreaks={false} />
           </p>
           <p className={classes.senderMeta}>
-            {message?.direction === "sent" ? "You sent it · " : null}
-            <time dateTime={update.date}>{detailTime(update.date, now)}</time>
-            {message?.sender_domain && message.sender_name ? (
+            {domain ? (
               <>
+                <UntrustedText as="span" text={domain} preserveLineBreaks={false} />
                 {" · "}
-                <UntrustedText as="span" text={message.sender_domain} preserveLineBreaks={false} />
               </>
             ) : null}
+            {message?.direction === "sent" ? "You sent it · " : null}
+            <time dateTime={update.date}>{detailTime(update.date, now)}</time>
           </p>
         </div>
         <OpenInGmail update={update} account={gmailAccount} />
       </header>
 
-      <div className={classes.section}>
-        <h2 className={classes.subject} id={`subject-${update.id}`}>
-          <UntrustedText
-            as="span"
-            text={subject}
-            preserveLineBreaks={false}
-            fallback="(no subject)"
-          />
-        </h2>
-        {update.data_origin === "fixture" ? (
-          <span>
-            <StatusBadge kind="origin" value="fixture" size="sm" />
-          </span>
-        ) : null}
-      </div>
+      <h2 className={classes.subject} id={`subject-${update.id}`}>
+        <UntrustedText
+          as="span"
+          text={subject}
+          preserveLineBreaks={false}
+          fallback="(no subject)"
+        />
+      </h2>
 
       {message ? <Detected update={update} /> : null}
 

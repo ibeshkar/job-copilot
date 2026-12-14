@@ -467,16 +467,51 @@
 
 /* ------------------------------------------------------------ tools of an answer */
 
-.tools {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+.toolUses {
+  max-width: var(--jc-prose-width);
+  font-size: var(--mantine-font-size-sm);
 }
 
-.toolsHeading {
-  margin: 0;
+.toolUsesLine {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  width: fit-content;
+  padding: 2px 4px;
+  margin-inline-start: -4px;
+  border-radius: var(--mantine-radius-sm);
   color: var(--jc-color-text-muted);
   font-size: var(--mantine-font-size-xs);
+  line-height: 18px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.toolUsesLine::-webkit-details-marker {
+  display: none;
+}
+
+.toolUsesLine::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin-inline-start: 2px;
+  border-inline-end: 1.5px solid currentcolor;
+  border-block-end: 1.5px solid currentcolor;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform 120ms ease;
+}
+
+.toolUses[open] > .toolUsesLine::after {
+  transform: translateY(1px) rotate(225deg);
+}
+
+.toolUsesLine:hover {
+  color: var(--jc-color-text-secondary);
+}
+
+.toolUsesNote {
+  color: var(--jc-color-text-secondary);
   font-weight: 600;
 }
 
@@ -484,7 +519,7 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  margin: 0;
+  margin: 6px 0 0;
   padding: 0;
   list-style: none;
 }
@@ -518,7 +553,16 @@
   gap: 4px var(--mantine-spacing-sm);
 }
 
+.toggleLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .toolLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-weight: 600;
 }
 
@@ -553,37 +597,6 @@
 
 .toolRefusalLabel {
   font-weight: 700;
-}
-
-.toolDetails > summary {
-  width: fit-content;
-  padding: 2px 4px;
-  border-radius: var(--mantine-radius-sm);
-  color: var(--jc-color-accent);
-  font-size: var(--mantine-font-size-xs);
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.argList {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin: 6px 0 0;
-}
-
-.argRow {
-  display: grid;
-  grid-template-columns: minmax(5rem, 9rem) minmax(0, 1fr);
-  gap: var(--mantine-spacing-xs);
-}
-
-.argRow dt {
-  color: var(--jc-color-text-muted);
-}
-
-.argRow dd {
-  margin: 0;
 }
 
 .resultLabel {
@@ -924,8 +937,7 @@
     padding-inline: var(--mantine-spacing-md);
   }
 
-  .changeRow,
-  .argRow {
+  .changeRow {
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
   }
