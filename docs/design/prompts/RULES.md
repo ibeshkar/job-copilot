@@ -64,6 +64,12 @@ For each one:
 - When a visible label or heading changes, update the role-name selectors in `web/e2e/` and the
   unit tests **in the same commit**.
 - Prefer role and label selectors in new tests; avoid Mantine class names.
+- **Never make paid calls without asking me first.** Run pytest only with the project's own
+  options: no `-o addopts=…`, no `-m live`, no `-p` overrides that bring back deselected tests.
+  The `live` tests use the real API key in `.env` and cost money. If a check seems to need a live
+  call, stop and ask. (In P3, one run with `-o addopts=""` made real model calls.)
+- Declare every package the code imports directly in `pyproject.toml` (and `package.json`),
+  even when it's already installed as a dependency of something else.
 
 ## Checks at the end of every phase
 
