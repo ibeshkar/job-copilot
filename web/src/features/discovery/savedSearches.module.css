@@ -128,3 +128,40 @@
   color: var(--jc-color-text-muted);
   font-size: var(--mantine-font-size-sm);
 }
+
+/* "Check daily" under a saved search. */
+.daily {
+  display: flex;
+  flex: 1 1 100%;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 8px 4px;
+}
+
+.dailyLine {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-sm);
+  align-items: center;
+}
+
+.time {
+  width: 6.5rem;
+}
+
+.newCount {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  margin-left: 8px;
+  padding-inline: 8px;
+  border-radius: 999px;
+  background: var(--jc-color-active);
+  color: var(--jc-color-accent);
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 700;
+}
+
+.daily .meta {
+  margin: 0;
+}

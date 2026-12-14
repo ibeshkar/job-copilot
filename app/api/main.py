@@ -120,6 +120,23 @@ STARTUP_HOOKS.append(_start_mailbox_sync)
 SHUTDOWN_HOOKS.insert(0, _stop_mailbox_sync)  # stop syncing before storage is closed
 
 
+def _start_daily_searches() -> None:
+    """Start the daily saved-search runs (app/discovery/scheduler.py, docs/DISCOVERY.md)."""
+    from app.discovery import scheduler
+
+    scheduler.start()
+
+
+def _stop_daily_searches() -> None:
+    from app.discovery import scheduler
+
+    scheduler.stop()
+
+
+STARTUP_HOOKS.append(_start_daily_searches)
+SHUTDOWN_HOOKS.insert(0, _stop_daily_searches)
+
+
 def _include_routers(api: APIRouter) -> None:
     for name in ROUTER_MODULES:
         try:

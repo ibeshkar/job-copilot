@@ -251,6 +251,7 @@ class _MockupArbeitnow:
 
     def __init__(self, now: datetime) -> None:
         self.now = now
+        self.backoff: dict[str, datetime] = {}  # the search seeds a stored back-off here
 
     def fetch(self, _deadline, max_pages: int = 1):
         from app.discovery.adapters import arbeitnow
@@ -299,6 +300,41 @@ def _search(report: MockupReport, now: datetime) -> None:
     with _mockup_feed(now):
         page = service.run_search(criteria)
     report.search_results = page.total
+    _daily(page.search_id, now)
+
+
+def _daily(search_id: int, now: datetime) -> None:
+    """P9: the reference search is saved and checked daily at 07:00, last looked at 20 hours
+    ago, and has just run. A job counts as first seen when it was posted (the feed's
+    ads) or when its alert email arrived, so the ads of the last day are New and older ones are
+    not, as after a real week of daily runs."""
+    from app.discovery import daily, service
+    from app.discovery.models import JobListing, SearchRecord
+
+    service.update_search(search_id, pinned=True, name="Android, Berlin or remote")
+    daily.set_daily(search_id, enabled=True, daily_time="07:00")
+    with repo.session_scope() as session:
+        for row in session.exec(
+            select(JobListing).where(JobListing.user_id == current_user_id())
+        ).all():
+            if row.posted_at is not None and row.source_kind == "live_search":
+                row.first_seen_at = min(row.first_seen_at, row.posted_at)
+                session.add(row)
+        record = session.get(SearchRecord, search_id)
+        assert record is not None
+        record.last_viewed_at = now - timedelta(hours=20)
+        session.add(record)
+    with repo.session_scope() as session:
+        record = session.get(SearchRecord, search_id)
+        assert record is not None
+        ran_at = now - timedelta(minutes=1)  # "today", also when seeded just after midnight
+        new = daily.unseen_count(session, record)
+        record.last_run_at = ran_at
+        record.last_new_count = new
+        entry = {"at": ran_at.isoformat(), "trigger": "daily", "new": new,
+                 "total": record.total, "status": "ok"}  # fmt: skip
+        record.run_log_json = json.dumps([entry])
+        session.add(record)
 
 
 # ---------------------------------------------------------------- CV Studio

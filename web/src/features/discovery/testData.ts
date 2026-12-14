@@ -83,6 +83,7 @@ export function makeResult(listing: Partial<Listing> = {}): SearchResult {
     score: 13,
     matched: ["role", "keyword: Kotlin"],
     unknown: [],
+    is_new: false,
   };
 }
 
@@ -135,6 +136,9 @@ export function makeSearchPage(overrides: Partial<SearchPage> = {}): SearchPage 
       },
     ],
     notes: ["LinkedIn, Stepstone and XING are not searched live (no API available to this app)."],
+    new_count: 0,
+    new_only: false,
+    last_viewed_at: null,
     ...overrides,
   };
 }
@@ -170,15 +174,30 @@ export function makeSource(overrides: Partial<Source> = {}): Source {
     alerts_opt_in_at: null,
     alert_listing_count: null,
     alert_help_url: null,
+    alert_settings_url: null,
+    alert_settings_path: null,
+    alert_senders: [],
+    last_alert_at: null,
+    terms_url: null,
+    configured: null,
+    calls_used: null,
+    calls_budget: null,
+    budget_resets_on: null,
+    off_by_default: false,
     ...overrides,
   };
 }
 
 export function makePortal(
-  id: "linkedin" | "stepstone" | "xing",
+  id: "linkedin" | "stepstone" | "xing" | "indeed",
   overrides: Partial<Source> = {},
 ): Source {
-  const names = { linkedin: "LinkedIn", stepstone: "Stepstone", xing: "XING" } as const;
+  const names = {
+    linkedin: "LinkedIn",
+    stepstone: "Stepstone",
+    xing: "XING",
+    indeed: "Indeed",
+  } as const;
   return makeSource({
     id,
     source: id,

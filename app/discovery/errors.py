@@ -74,3 +74,22 @@ class BoardNotFoundError(AppError):
     code = "board_not_found"
     http_status = 422
     retryable = False
+
+
+class NotConfiguredError(AppError):
+    """The source needs a key that the server doesn't have (Adzuna without ADZUNA_APP_ID and
+    ADZUNA_APP_KEY)."""
+
+    user_message = "Not configured: the server has no Adzuna key. See Job sources for setup."
+    code = "source_not_configured"
+    http_status = 409
+    retryable = False
+
+
+class MonthlyLimitReachedError(AppError):
+    """The source's monthly call budget is used up; it is asked again next month."""
+
+    user_message = "Monthly limit reached: Adzuna is asked again from the 1st of next month."
+    code = "monthly_limit_reached"
+    http_status = 429
+    retryable = False

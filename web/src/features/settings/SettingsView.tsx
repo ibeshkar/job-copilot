@@ -12,6 +12,7 @@
 import {
   Button,
   SegmentedControl,
+  Select,
   Skeleton,
   Switch,
   Table,
@@ -47,6 +48,8 @@ import {
 } from "@/hooks";
 import { api, queryKeys, toApiError, unwrap, type ApiError } from "@/lib/api";
 import { LOGIN_PATH } from "@/lib/routes";
+
+import { useSetTimezone, useTimezone } from "../discovery/api";
 
 import {
   fetchModel,
@@ -206,6 +209,54 @@ function StateLabel({ state, children }: { state: IntegrationState; children: Re
   );
 }
 
+/** Every IANA zone the browser knows, with the current one first if it is missing. */
+function timezoneChoices(current: string | undefined): string[] {
+  let zones: string[] = [];
+  try {
+    zones = Intl.supportedValuesOf("timeZone");
+  } catch {
+    zones = [];
+  }
+  if (current && !zones.includes(current)) zones = [current, ...zones];
+  return zones;
+}
+
+/** The timezone daily saved searches run in ("07:00" means 07:00 there). */
+function TimezoneSetting() {
+  const timezone = useTimezone();
+  const save = useSetTimezone();
+  const current = timezone.data?.timezone;
+  return (
+    <div className={classes.timezoneSetting} data-testid="timezone-setting">
+      <Select
+        label="Timezone for daily searches"
+        description={
+          timezone.data?.default
+            ? "Not chosen yet: daily searches run in Europe/Berlin time."
+            : "A saved search checked daily at 07:00 runs at 07:00 in this zone."
+        }
+        data={timezoneChoices(current)}
+        value={current ?? null}
+        onChange={(value) => {
+          if (value && value !== current) save.mutate(value);
+        }}
+        searchable
+        allowDeselect={false}
+        disabled={!timezone.data || save.isPending}
+        maxDropdownHeight={280}
+        comboboxProps={{ withinPortal: true }}
+      />
+      <ErrorAlert
+        error={timezone.error}
+        title="Couldn't load the timezone"
+        onRetry={() => void timezone.refetch()}
+        retrying={timezone.isFetching}
+      />
+      <ErrorAlert error={save.error} title="Couldn't change the timezone" />
+    </div>
+  );
+}
+
 function AccountSection() {
   const user = useUser();
   const signOut = useSignOut({
@@ -213,7 +264,10 @@ function AccountSection() {
     onSignedOut: () => window.location.assign(LOGIN_PATH),
   });
   return (
-    <Section id="account" lead="Who is signed in, and how the app looks in this browser.">
+    <Section
+      id="account"
+      lead="Who is signed in, how the app looks in this browser, and your timezone."
+    >
       <dl className={classes.facts}>
         <dt>Name</dt>
         <dd>{user.display_name || "Not set"}</dd>
@@ -227,6 +281,7 @@ function AccountSection() {
         </Button>
       </div>
       <ThemeSetting />
+      <TimezoneSetting />
     </Section>
   );
 }

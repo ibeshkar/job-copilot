@@ -83,7 +83,15 @@ def test_the_source_setup_says_what_each_source_is_and_what_is_missing(offline) 
     by_id = {s.id: s for s in out.sources}
 
     assert out.offline_mode and out.data_origin == "fixture"
-    assert list(by_id) == ["arbeitnow", "linkedin", "stepstone", "xing"]
+    assert list(by_id) == [
+        "arbeitnow",
+        "adzuna",
+        "arbeitsagentur",
+        "linkedin",
+        "stepstone",
+        "xing",
+        "indeed",
+    ]
     arbeitnow = by_id["arbeitnow"]
     assert (arbeitnow.integration, arbeitnow.access, arbeitnow.enabled) == (
         "live_search",
@@ -101,6 +109,14 @@ def test_the_source_setup_says_what_each_source_is_and_what_is_missing(offline) 
         assert source.verified_on == "2026-12-01"
     # XING's own pages could not be opened when access was checked: said, not glossed over.
     assert [by_id[p].access_verified for p in ("arbeitnow", *PORTALS)] == [True, True, True, False]
+    # P9: Indeed imports alerts like the three above; checked only through its help centre.
+    indeed = by_id["indeed"]
+    assert (indeed.integration, indeed.access_verified, indeed.verified_on) == (
+        "alert_import",
+        False,
+        "2026-12-14",
+    )
+    assert indeed.alerts_opt_in is False and indeed.alert_help_url.startswith("https://")
     assert by_id["xing"].permitted_use.startswith("Not verified")
     assert out.greenhouse.fixture_boards == ["nordlicht"]
 

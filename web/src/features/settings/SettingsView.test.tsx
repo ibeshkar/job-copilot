@@ -73,6 +73,12 @@ function setup(routes: Record<string, FakeHandler> = {}) {
     "GET /api/v1/settings/ai-key": () => ({ ok: false, message: "No key is set." }),
     "GET /api/v1/settings/model": () => MODEL,
     "GET /api/v1/settings/tools": () => TOOLS,
+    // P9: the timezone daily searches run in (Account section).
+    "GET /api/v1/discovery/timezone": () => ({ timezone: "Europe/Berlin", default: true }),
+    "PUT /api/v1/discovery/timezone": ({ body }) => ({
+      timezone: (body as { timezone: string }).timezone,
+      default: false,
+    }),
     "PUT /api/v1/settings/tools": ({ body }) => {
       const enabled = (body as { enabled: string[] | null }).enabled;
       return TOOLS.map((tool) => ({
@@ -93,6 +99,31 @@ describe("SettingsView", () => {
     expect(account).toHaveTextContent("Ada Example");
     expect(account).toHaveTextContent("ada@example.com");
     expect(within(account).getByRole("button", { name: "Sign out" })).toBeInTheDocument();
+  });
+
+  it("shows the timezone of daily searches and stores a new one", async () => {
+    const calls = setup();
+    const setting = await screen.findByTestId("timezone-setting");
+    await waitFor(() =>
+      expect(setting).toHaveTextContent(
+        "Not chosen yet: daily searches run in Europe/Berlin time.",
+      ),
+    );
+    const select = within(setting).getByRole("combobox", { name: "Timezone for daily searches" });
+    await waitFor(() => expect(select).toHaveValue("Europe/Berlin"));
+    await userEvent.clear(select);
+    await userEvent.type(select, "Pacific/Auck");
+    await userEvent.click(await screen.findByRole("option", { name: "Pacific/Auckland" }));
+    await waitFor(() =>
+      expect(callsTo(calls, "PUT", "/api/v1/discovery/timezone")).toHaveLength(1),
+    );
+    expect(callsTo(calls, "PUT", "/api/v1/discovery/timezone")[0]?.body).toEqual({
+      timezone: "Pacific/Auckland",
+      only_if_unset: false,
+    });
+    await waitFor(() =>
+      expect(setting).toHaveTextContent("A saved search checked daily at 07:00 runs at 07:00"),
+    );
   });
 
   it("offline mode: says so and labels AI and search as stand-ins; the rest is not configured", async () => {
@@ -144,7 +175,14 @@ describe("SettingsView", () => {
     expect(within(table).getByRole("rowheader", { name: "openai/gpt-4o-mini (in use)" }));
     expect(table).toHaveTextContent("$0.15");
     expect(table).toHaveTextContent("–");
-    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+    // No model picker anywhere outside the Account section's timezone choice (P9).
+    const pickers = screen
+      .queryAllByRole("combobox")
+      .filter((element) => !screen.getByTestId("timezone-setting").contains(element));
+    expect(pickers).toEqual([]);
+    expect(
+      within(screen.getByTestId("settings-model")).queryByRole("combobox"),
+    ).not.toBeInTheDocument();
   });
 
   it("tool switches: emoji-free labels, unavailable tools disabled, a toggle saves the new set", async () => {

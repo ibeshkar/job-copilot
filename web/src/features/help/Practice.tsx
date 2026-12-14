@@ -1,6 +1,8 @@
 // What: the practice card of each guided tutorial: the app's real components (the search bar,
 //       a board card with its "…" menu, a suggested fix side by side, a stage change, the chat
 //       composer, the company and salary cards) fed with sample data held in this component.
+//       "Get new jobs every day" uses plain buttons and a switch: the real daily controls talk
+//       to the server, which practice must never do.
 // Why: trying the real control teaches more than a picture of it, and nothing here can change
 //      the user's data: every component used here only reports clicks to its parent, and the
 //      parent changes local state. No API call is made (e2e/help.spec.ts checks that no write
@@ -10,8 +12,15 @@
 
 "use client";
 
-import { Button, Select } from "@mantine/core";
-import { IconBookmark, IconBookmarkFilled, IconDownload, IconMapPin } from "@tabler/icons-react";
+import { Button, Select, Switch } from "@mantine/core";
+import {
+  IconBookmark,
+  IconBookmarkFilled,
+  IconDeviceFloppy,
+  IconDownload,
+  IconMapPin,
+  IconSparkles,
+} from "@tabler/icons-react";
 import { useState, type ReactNode } from "react";
 
 import { CompanyLogo, Icon, SideBySideDiff, StageDot, type DiffDecision } from "@/components";
@@ -516,12 +525,96 @@ function ResearchPractice({ step, onDone }: PracticeProps) {
   );
 }
 
+// ---------------------------------------------------------------- Get new jobs every day
+
+const DAILY_JOBS = [
+  { title: "Senior Android Engineer", company: "Nordlicht Robotics", isNew: true },
+  { title: "Android Developer (Kotlin)", company: "Hafenblick Mobility", isNew: true },
+  { title: "Mobile Engineer", company: "Spreewerk Labs", isNew: false },
+] as const;
+
+function DailyJobsPractice({ step, onDone }: PracticeProps) {
+  const [saved, setSaved] = useState(false);
+  const [daily, setDaily] = useState(false);
+  const [newOnly, setNewOnly] = useState(false);
+
+  if (step === 0) {
+    return (
+      <div className={classes.practiceStack}>
+        <p className={classes.practiceMeta}>Android Engineer · Berlin · Kotlin</p>
+        <Target active={!saved}>
+          <Button
+            variant="default"
+            leftSection={<Icon icon={IconDeviceFloppy} size={20} />}
+            onClick={() => {
+              setSaved(true);
+              onDone(0);
+            }}
+          >
+            {saved ? "Saved" : "Save search"}
+          </Button>
+        </Target>
+      </div>
+    );
+  }
+  if (step === 1) {
+    return (
+      <div className={classes.practiceStack}>
+        <p className={classes.practiceListingTitle}>Android Engineer · Berlin</p>
+        <Target active={!daily}>
+          <Switch
+            label="Check daily"
+            description="At 07:00, Europe/Berlin time"
+            checked={daily}
+            onChange={(event) => {
+              setDaily(event.currentTarget.checked);
+              if (event.currentTarget.checked) onDone(1);
+            }}
+          />
+        </Target>
+      </div>
+    );
+  }
+  const shown = DAILY_JOBS.filter((job) => !newOnly || job.isNew);
+  return (
+    <div className={classes.practiceStack}>
+      <Target active={!newOnly}>
+        <Button
+          variant="default"
+          aria-pressed={newOnly}
+          leftSection={<Icon icon={IconSparkles} size={20} />}
+          onClick={() => {
+            if (newOnly) return;
+            setNewOnly(true);
+            onDone(2);
+          }}
+        >
+          New 2
+        </Button>
+      </Target>
+      <ul className={classes.practiceList} aria-label="Sample results">
+        {shown.map((job) => (
+          <li key={job.title} className={classes.practiceListing}>
+            <CompanyLogo name={job.company} domain={null} size={40} />
+            <div className={classes.practiceListingText}>
+              <h4 className={classes.practiceListingTitle}>{job.title}</h4>
+              <p className={classes.practiceMeta}>{job.company} · Berlin</p>
+            </div>
+            {job.isNew ? <span className={classes.practiceNew}>New</span> : <span />}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 const SCENES: Record<TutorialId, (props: PracticeProps) => ReactNode> = {
   "save-job": SaveJobPractice,
   "review-cv": ReviewCvPractice,
   "track-application": TrackPractice,
   "connect-gmail": GmailPractice,
   "research-company": ResearchPractice,
+  "daily-jobs": DailyJobsPractice,
 };
 
 export function Practice({ tutorial, ...props }: PracticeProps & { tutorial: TutorialId }) {

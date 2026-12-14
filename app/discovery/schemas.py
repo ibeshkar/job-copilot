@@ -14,7 +14,7 @@ from app.discovery.matching import SearchCriteria
 
 SourceKindName = Literal["live_search", "imported_alert", "manual_entry"]
 DataOriginName = Literal["live", "fixture"]
-PortalName = Literal["linkedin", "stepstone", "xing"]
+PortalName = Literal["linkedin", "stepstone", "xing", "indeed"]
 # ok: a verified https link is stored. missing: the source gave none. rejected: not https or
 # not on the portal's own domain. unresolved: a tracking link that only a request could resolve.
 LinkStatusName = Literal["ok", "missing", "rejected", "unresolved"]
@@ -42,7 +42,12 @@ class SourceOut(BaseModel):
     # live_search: an adapter fetches listings. alert_import: the user's alert emails only.
     integration: Literal["live_search", "alert_import"]
     access: Literal[
-        "open_api", "public_company_feed", "partner_credentials_required", "no_public_api"
+        "open_api",
+        "free_key_api",
+        "unofficial_api",
+        "public_company_feed",
+        "partner_credentials_required",
+        "no_public_api",
     ]
     coverage: str
     attribution: AttributionOut
@@ -68,6 +73,18 @@ class SourceOut(BaseModel):
     alerts_opt_in_at: datetime | None = None
     alert_listing_count: int | None = None
     alert_help_url: str | None = None
+    alert_settings_url: str | None = None
+    alert_settings_path: str | None = None
+    alert_senders: list[str] = Field(default_factory=list)
+    last_alert_at: datetime | None = None  # when the newest imported alert email arrived
+    terms_url: str | None = None
+    # Sources with a server key and a monthly budget (Adzuna).
+    configured: bool | None = None
+    calls_used: int | None = None
+    calls_budget: int | None = None
+    budget_resets_on: str | None = None  # "2027-01-01"
+    # Off by default until the user switches it on (Bundesagentur).
+    off_by_default: bool = False
 
 
 class GreenhouseSetupOut(BaseModel):
@@ -111,6 +128,16 @@ class GroupMemberOut(BaseModel):
     last_seen_at: datetime
 
 
+class SalaryOut(BaseModel):
+    """A salary the source stated in the listing."""
+
+    min: float | None
+    max: float | None
+    currency: str | None
+    period: str | None  # "year"
+    source: str  # "Adzuna": who stated it
+
+
 class ListingOut(BaseModel):
     """One role from one source, as a card."""
 
@@ -147,6 +174,8 @@ class ListingOut(BaseModel):
     group_size: int
     other_sources: list[GroupMemberOut]
     actions: ListingActionsOut
+    # Only when the source states it (never a prediction); `salary.source` names that source.
+    salary: SalaryOut | None = None
 
 
 class ListingDetailOut(ListingOut):
@@ -212,6 +241,9 @@ class SearchResultOut(BaseModel):
     score: int
     matched: list[str]
     unknown: list[str]  # filtered fields this listing does not state
+    # A job the user hadn't seen before and hasn't opened this saved search since (the "New"
+    # badge). Counted per cross-posting group.
+    is_new: bool = False
 
 
 class SearchPageOut(BaseModel):
@@ -233,6 +265,61 @@ class SearchPageOut(BaseModel):
     pages: int
     portal_links: list[PortalLinkOut]
     notes: list[str]
+    new_count: int = 0  # results with `is_new`, across all pages
+    new_only: bool = False  # this page lists only the new results
+    last_viewed_at: datetime | None = None
+
+
+class SearchRunOut(BaseModel):
+    """One run of a saved search (scheduled or "Run now")."""
+
+    at: datetime
+    trigger: Literal["daily", "run_now"]
+    new: int  # jobs the user hadn't seen before this run, one per cross-posting group
+    total: int
+    status: Literal["ok", "partial", "failed"]
+
+
+class RunSourceOut(BaseModel):
+    """How one source did in the latest run."""
+
+    source_id: str
+    name: str
+    status: str
+    message: str = ""
+
+
+class DailyRequest(BaseModel):
+    """Switch "Check daily" on or off, and optionally the local time of day."""
+
+    enabled: bool
+    daily_time: str | None = Field(default=None, pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+
+
+class TimezoneRequest(BaseModel):
+    timezone: str = Field(min_length=1, max_length=64)
+    # Sent by the browser at sign-in: only stored when the user has no timezone yet.
+    only_if_unset: bool = False
+
+
+class TimezoneOut(BaseModel):
+    timezone: str
+    default: str
+
+
+class RunNowOut(BaseModel):
+    """What a "Run now" did."""
+
+    search_id: int
+    ran: bool  # False: the search was already running (in another worker)
+    new_count: int = 0
+    total: int = 0
+    status: Literal["ok", "partial", "failed", "busy"] = "ok"
+
+
+class ViewedOut(BaseModel):
+    search_id: int
+    viewed_at: datetime
 
 
 class SearchSummaryOut(BaseModel):
@@ -248,6 +335,17 @@ class SearchSummaryOut(BaseModel):
     run_count: int
     created_at: datetime
     last_run_at: datetime
+    # Daily runs (saved searches only).
+    daily_enabled: bool = False
+    daily_time: str = "07:00"  # local time of day in `timezone`
+    timezone: str = "Europe/Berlin"
+    next_run_at: datetime | None = None
+    last_new_count: int = 0  # new jobs in the latest run
+    unseen_count: int = 0  # "New" badges: new since the user last opened this search
+    last_viewed_at: datetime | None = None
+    runs: list[SearchRunOut] = Field(default_factory=list)  # newest first
+    run_sources: list[RunSourceOut] = Field(default_factory=list)  # the latest run, per source
+    daily_limit: int = 5
 
 
 class SkillEvidenceOut(BaseModel):

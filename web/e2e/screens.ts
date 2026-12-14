@@ -14,8 +14,9 @@ export interface Route {
   sizes?: string[];
   /** A test id to scroll to the top of its pane before the capture (e.g. an answer card). */
   scrollTo?: string;
-  /** Opens a header overlay before the capture (P7: the search palette, the bell). */
-  overlay?: "search" | "notifications";
+  /** Opens an overlay before the capture (P7: the search palette, the bell; P9: the Saved
+   *  searches panel of Find jobs). */
+  overlay?: "search" | "notifications" | "saved-searches";
 }
 
 export interface Ids {
@@ -41,6 +42,9 @@ export const ROUTES: Route[] = [
   { name: "board-job-interview", path: (ids) => `/board/${ids.jobId}/interview`, signedIn: true },
   { name: "interview", path: "/interview", signedIn: true },
   { name: "jobs", path: "/jobs", signedIn: true },
+  // P9: the daily saved search filtered to its New jobs, and the Saved searches panel open.
+  { name: "jobs-new", path: "/jobs?new=1", signedIn: true },
+  { name: "jobs-saved-searches", path: "/jobs", signedIn: true, overlay: "saved-searches" },
   { name: "jobs-sources", path: "/jobs/sources", signedIn: true },
   { name: "cv", path: "/cv", signedIn: true },
   { name: "cv-document", path: (ids) => `/cv/${ids.documentId}`, signedIn: true },

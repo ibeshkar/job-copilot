@@ -84,6 +84,8 @@ chmod 600 .env
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` | Gmail tracking | `docs/GMAIL_SETUP.md` |
 | `ALLOW_REGISTRATION` | open sign-up | default `false`: only the first account can register itself |
 | `LANGSMITH_*` | tracing | off by default; read `docs/SECURITY.md` §2 before switching it on |
+| `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` | Adzuna as a job source | optional; free key from developer.adzuna.com. `ADZUNA_MONTHLY_CALLS` (default 900) is the budget for the whole server, `ADZUNA_COUNTRY` (default `de`) |
+| `DISCOVERY_SCHEDULER_ENABLED`, `DISCOVERY_MAX_DAILY_SEARCHES` | daily saved searches | default `true` and 5 per user; the schedule runs inside the `api` container (`docs/DISCOVERY.md` §13) |
 
 Settings for Compose itself (put them in `.env` too, or export them):
 
@@ -216,7 +218,8 @@ Logs go to the container output (`docker compose logs`, rotated at 5 × 10 MB) a
 
 A restart is safe at any time: `docker compose restart api`. Runs that were in progress are
 marked "interrupted" and can be retried from the page that started them; saved drafts and
-workflow state are read back from the volume.
+workflow state are read back from the volume. Daily saved searches keep their schedule in the
+database: one that was due while the API was down runs once after the restart.
 
 ## 10. What was tested, and what was not
 

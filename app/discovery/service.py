@@ -17,7 +17,7 @@ import json
 from collections.abc import Callable
 from datetime import UTC, datetime
 
-from sqlalchemy import func, or_, update
+from sqlalchemy import case, func, or_, update
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, col, select
 
@@ -25,8 +25,8 @@ from app.companies.service import refresh_listing_domain
 from app.config import get_settings
 from app.db import repo
 from app.db.models import Document, Job, JobStatus, utc_now
-from app.discovery import dedupe, derive, links, matching, portals, skills
-from app.discovery.adapters import arbeitnow, greenhouse
+from app.discovery import clock, dedupe, derive, links, matching, portals, skills
+from app.discovery.adapters import adzuna, arbeitnow, arbeitsagentur, greenhouse
 from app.discovery.adapters.base import FIXTURE_DIR, FetchResult, RawListing
 from app.discovery.errors import (
     BoardNotFoundError,
@@ -57,9 +57,12 @@ from app.discovery.schemas import (
     ListingPageOut,
     ManualEntryOut,
     PortalLinkOut,
+    RunSourceOut,
+    SalaryOut,
     SaveOut,
     SearchPageOut,
     SearchResultOut,
+    SearchRunOut,
     SearchSummaryOut,
     SkillCheckItemOut,
     SkillEvidenceOut,
@@ -72,7 +75,7 @@ from app.discovery.schemas import (
 from app.identity import current_namespace, current_user_id
 from app.services import board
 from app.utils.deadline import Deadline
-from app.utils.errors import DeadlineExceededError, InvalidInputError, NotFoundError
+from app.utils.errors import AppError, DeadlineExceededError, InvalidInputError, NotFoundError
 from app.utils.logging import get_logger
 from app.validation.validators import clean_line, clean_multiline
 
@@ -115,6 +118,29 @@ def _greenhouse() -> greenhouse.GreenhouseAdapter:
     )
 
 
+def _adzuna() -> adzuna.AdzunaAdapter:
+    settings = get_settings()
+    key = settings.adzuna_app_key
+    return adzuna.AdzunaAdapter(
+        app_id=settings.adzuna_app_id,
+        app_key=key.get_secret_value() if key else None,
+        country=settings.adzuna_country,
+        pages=settings.adzuna_pages,
+        offline=settings.offline_mode,
+        cache_seconds=settings.discovery_cache_seconds,
+    )
+
+
+def _arbeitsagentur() -> arbeitsagentur.ArbeitsagenturAdapter:
+    settings = get_settings()
+    return arbeitsagentur.ArbeitsagenturAdapter(
+        pages=settings.arbeitsagentur_pages,
+        min_interval=settings.arbeitsagentur_min_interval_seconds,
+        offline=settings.offline_mode,
+        cache_seconds=settings.discovery_cache_seconds,
+    )
+
+
 def _origin() -> str:
     return "fixture" if get_settings().offline_mode else "live"
 
@@ -146,6 +172,94 @@ def _state(session: Session, source: str, scope: str = "", *, create: bool = Tru
     return row
 
 
+# ---------------------------------------------------------------- Adzuna's monthly budget
+
+SERVER_USER = 0  # the user id of server-wide rows (Adzuna's call budget)
+BUDGET_SCOPE = "budget"
+
+
+def _month(now: datetime) -> str:
+    return now.strftime("%Y-%m")
+
+
+def _next_month(now: datetime) -> str:
+    year, month = (now.year + 1, 1) if now.month == 12 else (now.year, now.month + 1)
+    return f"{year:04d}-{month:02d}-01"
+
+
+def _budget_row(session: Session) -> SourceState:
+    row = session.exec(
+        select(SourceState).where(
+            SourceState.user_id == SERVER_USER,
+            SourceState.source == adzuna.SOURCE,
+            SourceState.scope == BUDGET_SCOPE,
+        )
+    ).first()
+    if row is None:
+        row = SourceState(user_id=SERVER_USER, source=adzuna.SOURCE, scope=BUDGET_SCOPE)
+        try:
+            with session.begin_nested():
+                session.add(row)
+        except IntegrityError:  # another worker created it a moment ago
+            return _budget_row(session)
+    return row
+
+
+def adzuna_calls_used(now: datetime | None = None) -> int:
+    """Adzuna calls the server made this month (UTC)."""
+    month = _month(now or clock.now())
+    with repo.session_scope() as session:
+        row = _budget_row(session)
+        return row.calls_used if row.calls_month == month else 0
+
+
+def take_adzuna_call() -> bool:
+    """Count one Adzuna call against this month's budget, before it is made.
+
+    One atomic UPDATE, so workers and parallel searches can never spend more than the
+    budget together. A new month starts again at zero. False: the budget is used up.
+    """
+    now = clock.now()
+    month, budget = _month(now), get_settings().adzuna_monthly_calls
+    with repo.session_scope() as session:
+        row_id = _budget_row(session).id
+        session.flush()
+        same_month = SourceState.calls_month == month
+        result = session.execute(
+            update(SourceState)
+            .where(
+                SourceState.id == row_id,
+                or_(
+                    col(SourceState.calls_month).is_(None),
+                    SourceState.calls_month != month,
+                    SourceState.calls_used < budget,
+                ),
+            )
+            .values(
+                calls_used=case((same_month, SourceState.calls_used + 1), else_=1),
+                calls_month=month,
+            )
+        )
+        return result.rowcount == 1
+
+
+def _stored_backoff(session: Session, source: str) -> datetime | None:
+    """The latest back-off any user's row of a source still has (they share the provider),
+    so a restart does not forget that the provider asked to wait."""
+    latest = session.exec(
+        select(func.max(SourceState.backoff_until)).where(SourceState.source == source)
+    ).one()
+    return _aware(latest)
+
+
+def _honour_backoff(session: Session, source: str, backoff: dict[str, datetime]) -> None:
+    stored = _stored_backoff(session, source)
+    if stored is not None and stored > clock.now():
+        current = backoff.get(source)
+        if current is None or current < stored:
+            backoff[source] = stored
+
+
 def _boards(session: Session) -> list[SourceState]:
     query = (
         select(SourceState)
@@ -174,13 +288,22 @@ def _source_out(session: Session, source: str, row: SourceState | None) -> Sourc
         attribution=_attribution(source),
         permitted_use=info.permitted_use,
         docs_url=info.docs_url,
-        verified_on=portals.VERIFIED_ON,
+        verified_on=info.verified_on,
         access_verified=info.access_verified,
         missing_credentials=info.missing_credentials,
         data_origin=_origin(),
+        terms_url=info.terms_url,
+        off_by_default=source == arbeitsagentur.SOURCE,
     )
     if info.integration == "live_search":
-        out.enabled = True if row is None else row.enabled
+        default = source != arbeitsagentur.SOURCE  # the Bundesagentur is off until switched on
+        out.enabled = default if row is None else row.enabled
+        if source == adzuna.SOURCE:
+            settings, now = get_settings(), clock.now()
+            out.configured = settings.has_adzuna_key
+            out.calls_used = adzuna_calls_used(now)
+            out.calls_budget = settings.adzuna_monthly_calls
+            out.budget_resets_on = _next_month(now)
         if row is not None:
             out.last_success_at = _aware(row.last_success_at)
             out.last_result_count = row.last_count
@@ -197,6 +320,16 @@ def _source_out(session: Session, source: str, row: SourceState | None) -> Sourc
         out.alerts_opt_in = bool(row and row.alerts_enabled)
         out.alerts_opt_in_at = _aware(row.alerts_enabled_at) if row else None
         out.alert_help_url = info.alert_help_url
+        out.alert_settings_url = info.alert_settings_url
+        out.alert_settings_path = info.alert_settings_path
+        out.alert_senders = list(info.alert_senders)
+        out.last_alert_at = _aware(
+            session.exec(
+                select(func.max(AlertImport.received_at)).where(
+                    AlertImport.user_id == current_user_id(), AlertImport.portal == source
+                )
+            ).one()
+        )
         out.alert_listing_count = session.exec(
             select(func.count())
             .select_from(JobListing)
@@ -212,7 +345,10 @@ def _source_out(session: Session, source: str, row: SourceState | None) -> Sourc
 def list_sources() -> SourcesOut:
     """Every source with its access status, coverage, attribution, last fetch and opt-ins."""
     with repo.session_scope() as session:
-        sources = [_source_out(session, "arbeitnow", _state(session, "arbeitnow", create=False))]
+        sources = [
+            _source_out(session, source, _state(session, source, create=False))
+            for source in ("arbeitnow", adzuna.SOURCE, arbeitsagentur.SOURCE)
+        ]
         sources += [_source_out(session, "greenhouse", row) for row in _boards(session)]
         sources += [
             _source_out(session, portal, _state(session, portal, create=False))
@@ -238,18 +374,22 @@ def list_sources() -> SourcesOut:
 
 
 def set_source_enabled(source: str, enabled: bool) -> SourceOut:
-    """Switch a live source without a scope (Arbeitnow) on or off for searches.
+    """Switch a live source without a scope (Arbeitnow, Adzuna, Bundesagentur) on or off for
+    the current user's searches. The Bundesagentur starts off.
 
     Raises:
         NotFoundError: not a source that can be switched this way.
     """
-    if source != "arbeitnow":
+    if source not in SWITCHABLE_SOURCES:
         raise NotFoundError(f"Source {source!r} cannot be switched here")
     with repo.session_scope() as session:
         row = _state(session, source)
         row.enabled = enabled
         session.add(row)
         return _source_out(session, source, row)
+
+
+SWITCHABLE_SOURCES = ("arbeitnow", adzuna.SOURCE, arbeitsagentur.SOURCE)
 
 
 def add_greenhouse_board(board_token: str) -> SourceOut:
@@ -308,7 +448,7 @@ def set_alert_opt_in(portal: str, enabled: bool) -> SourceOut:
     """Switch the import of one portal's job-alert emails on or off (independent per portal).
 
     Raises:
-        NotFoundError: not LinkedIn, Stepstone or XING.
+        NotFoundError: not LinkedIn, Stepstone, XING or Indeed.
     """
     if portal not in portals.PORTALS:
         raise NotFoundError(f"Portal {portal!r} not found")
@@ -447,6 +587,10 @@ def upsert_listing(
             first_seen_at=now,
             last_seen_at=now,
             fetched_at=fetched_at,
+            salary_min=raw.salary_min,
+            salary_max=raw.salary_max,
+            salary_currency=raw.salary_currency,
+            salary_period=raw.salary_period,
         )
         refresh_listing_domain(row)
         session.add(row)
@@ -471,6 +615,9 @@ def upsert_listing(
     if raw.canonical_url:
         row.canonical_url, row.link_status = raw.canonical_url, raw.link_status
     row.apply_url = raw.apply_url or row.apply_url
+    if raw.salary_min is not None or raw.salary_max is not None:
+        row.salary_min, row.salary_max = raw.salary_min, raw.salary_max
+        row.salary_currency, row.salary_period = raw.salary_currency, raw.salary_period
     row.data_origin = raw.data_origin
     row.norm_company = dedupe.normalise_company(row.company)
     row.norm_title = dedupe.normalise_title(row.title)
@@ -593,6 +740,7 @@ def _listing_fields(session: Session, row: JobListing, members: list[JobListing]
             for m in members
             if m.id != row.id
         ],
+        "salary": _salary(row, members),
         "actions": ListingActionsOut(
             opened_at=_aware(row.opened_at),
             apply_link_opened_at=_aware(row.apply_link_opened_at),
@@ -602,6 +750,21 @@ def _listing_fields(session: Session, row: JobListing, members: list[JobListing]
             board_status=status,
         ),
     }
+
+
+def _salary(row: JobListing, members: list[JobListing]) -> SalaryOut | None:
+    """The salary a source stated: this listing's own, else one from another source of the
+    same role (named in `source`, so the card says where it comes from)."""
+    for listing in (row, *members):
+        if listing.salary_min is not None or listing.salary_max is not None:
+            return SalaryOut(
+                min=listing.salary_min,
+                max=listing.salary_max,
+                currency=listing.salary_currency,
+                period=listing.salary_period,
+                source=_provider_name(listing),
+            )
+    return None
 
 
 def _listing_out(session: Session, row: JobListing, members=None) -> ListingOut:
@@ -682,8 +845,45 @@ def list_listings(
     return ListingPageOut(items=items, total=total, page=page, page_size=size, pages=pages)
 
 
+DETAILS_SECONDS = 8.0
+
+
+def _fetch_details(listing_id: int) -> None:
+    """A Bundesagentur listing's posting text, fetched once, when the user opens or saves it.
+
+    The search only lists titles; the text of one posting is asked for only for a listing the
+    user chose, so the app never collects postings in bulk. A failure leaves the listing as it
+    was (the next open tries again); it never blocks opening or saving.
+    """
+    with repo.session_scope() as session:
+        row = _own_listing(session, listing_id)
+        if row.provider != arbeitsagentur.SOURCE or row.detail_fetched_at is not None:
+            return
+        refnr = row.provider_job_id
+    adapter = _arbeitsagentur()
+    with repo.session_scope() as session:
+        _honour_backoff(session, arbeitsagentur.SOURCE, adapter.backoff)
+    try:
+        text = adapter.details(refnr, Deadline(DETAILS_SECONDS))
+    except AppError as exc:
+        logger.info("Jobsuche details not loaded: %s", type(exc).__name__)
+        return
+    with repo.session_scope() as session:
+        row = _own_listing(session, listing_id)
+        if text:
+            row.description = text
+            if not row.language:
+                row.language = "de"
+        row.detail_fetched_at = utc_now()
+        session.add(row)
+
+
 def get_listing(listing_id: int) -> ListingDetailOut:
-    """One listing with its full description and the other sources of the same role."""
+    """One listing with its full description and the other sources of the same role.
+
+    Opening a Bundesagentur listing loads its posting text the first time (`_fetch_details`).
+    """
+    _fetch_details(listing_id)
     with repo.session_scope() as session:
         row = _own_listing(session, listing_id)
         members = _members(session, {row.group_id or row.id}).get(row.group_id or row.id, [])
@@ -769,6 +969,7 @@ def _match_raw(criteria: SearchCriteria, read, raw: RawListing, now: datetime) -
         tags=raw.tags,
         now=now,
         interpreted=read,
+        near=raw.near,
     )
 
 
@@ -828,22 +1029,30 @@ def run_search(
     on_progress: ProgressFn | None = None,
     *,
     page_size: int = 20,
+    search_id: int | None = None,
 ) -> SearchPageOut:
     """Search the enabled sources, store the matches and return the first page.
 
     Two searches of one user can find the same new listing at the same moment; the second
     one to store it then runs once more (the provider pages are cached, so nothing is
     downloaded again) and updates the row the first one created.
+
+    `search_id`: store the result in this saved search (a daily run, "Run now") instead of
+    the search found by the criteria.
     """
     try:
-        return _run_search(criteria, on_progress, page_size=page_size)
+        return _run_search(criteria, on_progress, page_size=page_size, search_id=search_id)
     except IntegrityError:
         logger.info("Search stored a listing at the same time as another one; running again")
-        return _run_search(criteria, on_progress, page_size=page_size)
+        return _run_search(criteria, on_progress, page_size=page_size, search_id=search_id)
 
 
 def _run_search(
-    criteria: SearchCriteria, on_progress: ProgressFn | None, *, page_size: int
+    criteria: SearchCriteria,
+    on_progress: ProgressFn | None,
+    *,
+    page_size: int,
+    search_id: int | None = None,
 ) -> SearchPageOut:
     """One pass of `run_search`.
 
@@ -855,20 +1064,41 @@ def _run_search(
     """
     progress = on_progress or (lambda _message: None)
     settings = get_settings()
-    now = utc_now()
+    now = clock.now()
     read = matching.interpret(criteria)
     deadline = Deadline(settings.discovery_search_deadline_seconds)
 
+    feed, search_api, jobsuche = _arbeitnow(), _adzuna(), _arbeitsagentur()
     with repo.session_scope() as session:
         use_arbeitnow = _state(session, "arbeitnow").enabled
+        adzuna_row = _state(session, adzuna.SOURCE, create=False)
+        # Without the server's key Adzuna is "Not configured" and not asked, also offline
+        # (offline, a configured Adzuna answers from its fixture and counts no call).
+        use_adzuna = (adzuna_row is None or adzuna_row.enabled) and search_api.configured
+        jobsuche_row = _state(session, arbeitsagentur.SOURCE, create=False)
+        use_jobsuche = jobsuche_row is not None and jobsuche_row.enabled
         boards = [(b.scope, b.label) for b in _boards(session) if b.enabled]
+        # A provider's "wait until" survives a restart: the adapters start from it.
+        _honour_backoff(session, arbeitnow.SOURCE, feed.backoff)
+        _honour_backoff(session, adzuna.SOURCE, search_api.backoff)
+        _honour_backoff(session, arbeitsagentur.SOURCE, jobsuche.backoff)
+
+    def share() -> Deadline:
+        return Deadline(min(deadline.remaining, PER_SOURCE_SECONDS))
 
     fetched: list[tuple[str, str, FetchResult]] = []  # (source id, scope, result)
     if use_arbeitnow:
         progress("Asking Arbeitnow for its newest ads…")
-        budget = Deadline(min(deadline.remaining, PER_SOURCE_SECONDS))
-        result = _arbeitnow().fetch(budget, max_pages=settings.discovery_arbeitnow_pages)
+        result = feed.fetch(share(), max_pages=settings.discovery_arbeitnow_pages)
         fetched.append(("arbeitnow", "", result))
+    if use_adzuna:
+        progress("Searching Adzuna…")
+        result = search_api.fetch(criteria, share(), take_call=take_adzuna_call)
+        fetched.append((adzuna.SOURCE, "", result))
+    if use_jobsuche:
+        progress("Searching the Jobsuche of the Bundesagentur für Arbeit…")
+        result = jobsuche.fetch(criteria, share())
+        fetched.append((arbeitsagentur.SOURCE, "", result))
     for token, label in boards:
         progress(f"Reading the Greenhouse board of {label or token}…")
         if deadline.expired:
@@ -895,7 +1125,8 @@ def _run_search(
             name = f"{label or scope} (Greenhouse board)"
             coverage = greenhouse.coverage(label, scope)
         else:
-            name, coverage = arbeitnow.NAME, arbeitnow.COVERAGE
+            info = portals.CATALOGUE[result.source]
+            name, coverage = info.name, info.coverage
         statuses.append(_status_out(result, source_id, name, coverage, criteria, len(matches)))
 
     candidates.sort(key=lambda c: _sort_key(c[:3]))
@@ -979,6 +1210,7 @@ def _run_search(
             },
             data_origin="mixed" if len(origins) > 1 else next(iter(origins), "none"),
             now=now,
+            search_id=search_id,
         )
         session.flush()
         return _search_page(session, record, 1, page_size)
@@ -1005,15 +1237,24 @@ def _notes(criteria: SearchCriteria, live: list[SourceStatusOut]) -> list[str]:
 
 
 def _save_search(
-    session: Session, criteria: SearchCriteria, result: dict, *, data_origin: str, now: datetime
+    session: Session,
+    criteria: SearchCriteria,
+    result: dict,
+    *,
+    data_origin: str,
+    now: datetime,
+    search_id: int | None = None,
 ) -> SearchRecord:
     user_id = current_user_id()
     key = matching.criteria_hash(criteria)
-    record = session.exec(
-        select(SearchRecord).where(
-            SearchRecord.user_id == user_id, SearchRecord.criteria_hash == key
-        )
-    ).first()
+    if search_id is not None:
+        record = _own_search(session, search_id)
+    else:
+        record = session.exec(
+            select(SearchRecord).where(
+                SearchRecord.user_id == user_id, SearchRecord.criteria_hash == key
+            )
+        ).first()
     if record is None:
         record = SearchRecord(user_id=user_id, criteria_hash=key, criteria_json="", run_count=0)
     record.criteria_json = criteria.model_dump_json()
@@ -1044,11 +1285,17 @@ def _own_search(session: Session, search_id: int) -> SearchRecord:
 
 
 def _search_page(
-    session: Session, record: SearchRecord, page: int, page_size: int
+    session: Session, record: SearchRecord, page: int, page_size: int, *, new_only: bool = False
 ) -> SearchPageOut:
+    from app.discovery import daily
+
     criteria = SearchCriteria.model_validate_json(record.criteria_json)
     stored = json.loads(record.result_json or "{}")
     items = stored.get("items", [])
+    # "New": jobs the user hadn't seen before and hasn't looked at in this saved search yet.
+    fresh = set(daily.new_since(session, record, record.last_viewed_at)) if record.pinned else set()
+    if new_only:
+        items = [item for item in items if item["id"] in fresh]
     page, size, pages = _page_numbers(len(items), page, page_size)
     window = items[(page - 1) * size : page * size]
     rows = {
@@ -1067,6 +1314,7 @@ def _search_page(
             score=i["score"],
             matched=i["matched"],
             unknown=i["unknown"],
+            is_new=i["id"] in fresh,
         )
         for i in window
         if i["id"] in rows  # a listing the user deleted since the search ran
@@ -1089,21 +1337,31 @@ def _search_page(
         pages=pages,
         portal_links=portal_links(criteria),
         notes=stored.get("notes", []),
+        new_count=len(fresh),
+        new_only=new_only,
+        last_viewed_at=_aware(record.last_viewed_at),
     )
 
 
-def search_page(search_id: int, page: int = 1, page_size: int = 20) -> SearchPageOut:
-    """A page of a stored search's results (no provider request).
+def search_page(
+    search_id: int, page: int = 1, page_size: int = 20, *, new_only: bool = False
+) -> SearchPageOut:
+    """A page of a stored search's results (no provider request). `new_only`: only the
+    results marked "New".
 
     Raises:
         NotFoundError: no such search for this user.
     """
     with repo.session_scope() as session:
-        return _search_page(session, _own_search(session, search_id), page, page_size)
+        record = _own_search(session, search_id)
+        return _search_page(session, record, page, page_size, new_only=new_only)
 
 
-def _summary(record: SearchRecord) -> SearchSummaryOut:
+def _summary(session: Session, record: SearchRecord) -> SearchSummaryOut:
+    from app.discovery import daily
+
     criteria = SearchCriteria.model_validate_json(record.criteria_json)
+    stored = json.loads(record.result_json or "{}")
     return SearchSummaryOut(
         id=record.id,
         criteria=criteria,
@@ -1115,6 +1373,25 @@ def _summary(record: SearchRecord) -> SearchSummaryOut:
         run_count=record.run_count,
         created_at=_aware(record.created_at),
         last_run_at=_aware(record.last_run_at),
+        daily_enabled=record.daily_enabled,
+        daily_time=record.daily_time,
+        timezone=daily.user_timezone(session, record.user_id),
+        next_run_at=_aware(record.next_run_at),
+        last_new_count=record.last_new_count,
+        unseen_count=daily.unseen_count(session, record) if record.pinned else 0,
+        last_viewed_at=_aware(record.last_viewed_at),
+        runs=[SearchRunOut(**vars(entry)) for entry in daily.run_log(record)],
+        run_sources=[
+            RunSourceOut(
+                source_id=str(source.get("source_id", "")),
+                name=str(source.get("name", "")),
+                status=str(source.get("status", "")),
+                message=str(source.get("message") or ""),
+            )
+            for source in stored.get("sources", [])
+            if isinstance(source, dict)
+        ],
+        daily_limit=get_settings().discovery_max_daily_searches,
     )
 
 
@@ -1131,7 +1408,7 @@ def list_searches() -> list[SearchSummaryOut]:
                 col(SearchRecord.id).desc(),
             )
         ).all()
-        return [_summary(record) for record in records]
+        return [_summary(session, record) for record in records]
 
 
 _UNSET = object()
@@ -1175,9 +1452,23 @@ def update_search(
                         }
                     )
             record.pinned = bool(pinned)
+            if not record.pinned:
+                from app.discovery import daily
+
+                daily.stop_daily(session, record)  # only a saved search runs daily
         session.add(record)
         session.flush()
-        return _summary(record)
+        return _summary(session, record)
+
+
+def search_summary(search_id: int) -> SearchSummaryOut:
+    """One of the user's searches with its daily-run status.
+
+    Raises:
+        NotFoundError: no such search for this user.
+    """
+    with repo.session_scope() as session:
+        return _summary(session, _own_search(session, search_id))
 
 
 def delete_search(search_id: int) -> None:
@@ -1486,6 +1777,7 @@ def save_to_board(listing_id: int) -> SaveOut:
     Raises:
         NotFoundError: no such listing for this user.
     """
+    _fetch_details(listing_id)
     with repo.session_scope() as session:
         row = _own_listing(session, listing_id)
         job, created = _save(session, row)

@@ -123,9 +123,12 @@ def test_acceptance_search_import_merge_save_open_then_confirm(client) -> None:
     access = {s["id"]: s["access"] for s in setup["sources"]}
     assert access == {
         "arbeitnow": "open_api",
+        "adzuna": "free_key_api",  # P9: official API, the server's own free key
+        "arbeitsagentur": "unofficial_api",  # P9: no official API, off by default
         "linkedin": "partner_credentials_required",
         "stepstone": "no_public_api",
         "xing": "no_public_api",
+        "indeed": "no_public_api",  # P9: alert import only
     }
     company = _ok(
         client.post(f"{API}/sources/greenhouse/boards", json={"board_token": "nordlicht"}), 201
@@ -177,7 +180,10 @@ def test_acceptance_search_import_merge_save_open_then_confirm(client) -> None:
 
     again = _ok(client.post(f"{API}/alerts/import-fixtures", json={}))
     assert again["created"] == 0 and again["updated"] == 0
-    assert {r["status"] for r in again["results"]} == {"already_imported", "not_an_alert"}
+    # P9's Indeed alerts have their own opt-in, which this test leaves off.
+    statuses = {r["status"] for r in again["results"] if r["portal"] != "indeed"}
+    assert statuses == {"already_imported", "not_an_alert"}
+    assert {r["status"] for r in again["results"] if r["portal"] == "indeed"} == {"opt_in_required"}
     alerts = _ok(client.get(f"{API}/listings", params={"source_kind": "imported_alert"}))
     assert alerts["total"] == 12
     assert {item["data_origin"] for item in alerts["items"]} == {"fixture"}
@@ -522,7 +528,10 @@ def test_the_openapi_schema_is_typed_for_the_generated_web_client(client) -> Non
         for method, operation in methods.items()
     }
 
-    assert len(operations) == 25  # P4: PATCH /searches/{id}, GET /listings/{id}/skills-check
+    # P4: PATCH /searches/{id}, GET /listings/{id}/skills-check. P9: PATCH /sources/adzuna,
+    # PATCH /sources/arbeitsagentur, GET /searches/{id}/summary, PUT /searches/{id}/daily,
+    # POST /searches/{id}/run-now, POST /searches/{id}/viewed, GET and PUT /timezone.
+    assert len(operations) == 33
     for (method, path), operation in operations.items():
         assert operation["tags"] == ["discovery"]
         success = next(code for code in operation["responses"] if code.startswith("2"))
@@ -550,6 +559,8 @@ def test_the_openapi_schema_is_typed_for_the_generated_web_client(client) -> Non
     assert "error" in models["SourceStatusOut"]["properties"]
     assert set(models["SourceOut"]["properties"]["access"]["enum"]) == {
         "open_api",
+        "free_key_api",
+        "unofficial_api",
         "public_company_feed",
         "partner_credentials_required",
         "no_public_api",

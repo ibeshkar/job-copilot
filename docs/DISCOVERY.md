@@ -4,10 +4,13 @@ How the app finds open roles, where they come from, what each provider allows, h
 matched and de-duplicated, and how a discovered role becomes a board card.
 
 **One sentence:** two live sources that need no key (Arbeitnow, and company boards on
-Greenhouse) are read through fixed endpoints and filtered on this machine; LinkedIn, Stepstone
-and XING are covered by importing the job-alert emails the user already receives, plus a link
-to continue the search on the portal; every result says where it came from, and a card becomes
-"Applied" only when the user confirms it or the mailbox sync finds evidence.
+Greenhouse) are read through fixed endpoints and filtered on this machine, Adzuna is searched
+with the server operator's free key, and the Bundesagentur's Jobsuche only for users who switch
+it on; LinkedIn, Stepstone, XING and Indeed are covered by importing the job-alert emails the
+user already receives, plus a link to continue the search on the portal; saved searches can be
+checked daily and mark what is new; every result says where it came from, and a card becomes
+"Applied" only when the user confirms it or the mailbox sync finds evidence. (Adzuna, the
+Bundesagentur, Indeed and the daily runs came with P9: section 13.)
 
 **Analogy:** a newsstand and a mailbox. The app walks to two newsstands that hand out their
 papers for free (the adapters) and reads them at home. For three clubs that only post
@@ -396,3 +399,152 @@ the user's indexed documents, word for word. **No model is called**, not even fo
   unknown.
 - Deleting a board card and then reopening a listing shows it as not saved; the listing
   itself is kept.
+
+---
+
+## 13. Daily new jobs (P9)
+
+Added on 2026-12-14. Code: `app/discovery/daily.py` (schedule, runs, "new"),
+`app/discovery/scheduler.py` (the background thread), `adapters/adzuna.py`,
+`adapters/arbeitsagentur.py`, the Indeed parts of `alerts.py`, `alert_parsers.py` and
+`links.py`. Tests: `tests/test_discovery_daily.py`, `tests/test_discovery_new_sources.py`,
+the Indeed tests in `tests/test_discovery_alerts.py`, `web/e2e/daily-searches.spec.ts`.
+
+### 13.1 Sources added
+
+| Source | Integration | Access | What is sent | Status in this repository |
+|---|---|---|---|---|
+| **Adzuna** | Live search with the server's key (`ADZUNA_APP_ID`, `ADZUNA_APP_KEY`); "Not configured" without them | Official API, free key | The search's role and keywords (`what`, `what_or`), one place per request (`where`, `distance`, at most 3 places), `max_days_old`; the key pair. Never the user's name, email, CV or documents | **Fixture-tested only.** No key was configured on this machine, so no live call was made. |
+| **Bundesagentur für Arbeit (Jobsuche)** | Live search, **off by default for every user**, switch on the sources page | **No official API** (see 13.2) | `was` (role and keywords), `wo` (the first place), `umkreis`, `veroeffentlichtseit`, `page`, `size`, and the public header `X-API-Key: jobboerse-jobsuche` the agency's own site uses. A posting's text is fetched only when the user opens or saves that listing | **Fixture-tested only.** The endpoints were requested read-only during research on 2026-12-14 (search v6 answered, details v4 answered, v4 search answered 403); the adapter itself never ran against the live service. |
+| **Indeed** | Job-alert email import (own opt-in, like LinkedIn, Stepstone, XING) | No public search API | Nothing: alert emails are read from the user's mailbox | **Synthetic fixtures only** (`data/fixtures/discovery/alerts/indeed_alert_{de,en}`). |
+
+**Adzuna** (checked 2026-12-14: <https://developer.adzuna.com/>, `/overview`, `/docs/search`,
+the swagger spec, <https://developer.adzuna.com/docs/terms_of_service>):
+
+- Endpoint `GET https://api.adzuna.com/v1/api/jobs/{country}/search/{page}`, a constant in the
+  adapter; `country` from `ADZUNA_COUNTRY` (default `de`), `results_per_page=50`,
+  `sort_by=date`, `content-type=application/json`.
+- The terms permit "personal job search"; each listing is credited "Adzuna" with a link, and
+  the user is sent to a job through Adzuna's own `redirect_url` (kept as the listing's link).
+  The free plan is "for evaluating" with limits shown in the account.
+- A salary is shown only when Adzuna states it (`salary_is_predicted` is `"0"`); predicted
+  salaries are dropped. Every salary on a card names its source.
+- **Budget.** Every request counts against one server-wide monthly budget
+  (`ADZUNA_MONTHLY_CALLS`, default 900), counted atomically in the database before the call;
+  retries are off (one attempt per counted call). At the limit the source reports "Monthly
+  limit reached" (`monthly_limit_reached`) until the 1st of next month (UTC). A 429 sets a
+  back-off that survives a restart (stored with the source state).
+- Errors documented: 400, 404, 410 ("Authorisation failed"), 500. A quota answer and
+  `Retry-After` are **not documented**; the adapter treats 429 like the other sources.
+
+### 13.2 The Bundesagentur's terms: why it is off by default
+
+The Jobsuche has no official public API. The community project bundesAPI
+(<https://github.com/bundesAPI/jobsuche-api>) documents the service the agency's website
+calls; its README says the agency offers no official API to this day. The agency's terms of
+use (<https://www.arbeitsagentur.de/nutzungsbedingungen>, "Stand 10.11.2026", read on
+2026-12-14), **§2a(3)**, do not allow "Robots, Webspider oder ähnliche Technologien
+einzusetzen" or "unautorisiert Kommunikations- bzw. Programmierschnittstellen einzurichten oder
+zu nutzen und so Inhalte … zum Zweck der Datensammlung und -auswertung auszulesen"; §4 allows
+blocking. The official route, HR-BA-XML (§6b), is for employers publishing jobs, not for
+searching.
+
+**Decision, for the owner to confirm:** the adapter exists and is tested, but every user has
+it off until they switch it on, after the sources page shows the terms quoted above. It asks
+at most once per second, one page of 50 by default, sends only the search's criteria, and
+fetches a posting's text only when the user opens or saves it. If the owner reads §2a(3) as
+forbidding this use outright, remove the source from `SWITCHABLE_SOURCES` and the catalogue;
+nothing else depends on it.
+
+### 13.3 Indeed alert emails
+
+Checked 2026-12-14: Indeed's help on job alerts
+(<https://www.indeed.com/help/job-seekers/articles/204488890-starting-stopping-and-managing-job-alerts>,
+German version on `de.indeed.com`), the alert settings page
+<https://secure.indeed.com/settings/notifications>, and the sender domains from
+<https://www.indeed.com/help/job-seekers/articles/211829163-how-to-verify-emails-from-indeed>:
+`indeed.com`, `indeedemail.com`, `indeedmail.com`. An email is treated as an Indeed alert only
+from these domains and only when the user switched on Indeed's import. As with the other
+portals, only title, company, place and the job link are kept; the email is never stored.
+
+**Not verified:** the format of Indeed's job links. Indeed does not document it. The parser
+accepts links on `indeed.com` and its country hosts (`de.indeed.com`) with a 16-hex `jk` or
+`vjk` key on `/viewjob`, `/rc/clk`, `/pagead/clk` or `/jobs`, and stores
+`https://{host}/viewjob?jk={key}`. If real alert emails differ, the parser reports nothing
+found rather than guessing.
+
+The portal guides on the sources page link to each portal's own help and, where one exists,
+its alert settings. Checked 2026-12-14: LinkedIn
+(<https://www.linkedin.com/help/linkedin/answer/a511279>, managing alerts
+<https://www.linkedin.com/help/linkedin/answer/a1420165>; menu path "Jobs › Preferences › Job
+alerts", no settings URL is documented); Stepstone (help page
+`stepstone.de/faq/hilfe/jobagent.html` refused automated access; menu path "My StepStone ›
+JobAgent" **not verified**); XING (nothing could be opened; menu path "Jobs › Suchaufträge"
+**not verified**).
+
+### 13.4 The schedule
+
+- **Only saved searches** can be checked daily, **at most 5 per user**
+  (`DISCOVERY_MAX_DAILY_SEARCHES`). Unsaving a search stops its daily check.
+- **Local time.** Each search has a time of day ("07:00"); it runs at that time in the user's
+  timezone (`User.timezone`, IANA name). The browser's zone is offered after sign-in and kept
+  only if the account has none; Settings › Account changes it; without one, Europe/Berlin.
+  Daylight-saving changes follow the zone.
+- **Jitter.** Each search's run moves by up to `DISCOVERY_DAILY_JITTER_MINUTES` (default 10),
+  the same for one search on one day (a hash of its id and the date), so many searches at
+  07:00 don't hit the providers at once.
+- **At most once a day.** A daily run records the local date it ran for; the next run is the
+  next day. A run that failed still moves the schedule.
+- **Restarts and several workers.** The schedule is in the database (`next_run_at`); a thread
+  (`daily-searches`, every 30 s, `DISCOVERY_SCHEDULER_ENABLED`) runs what is due. A run takes
+  the search's lease with one atomic UPDATE, so two workers never run one search twice; a
+  lease ends by itself after 10 minutes. Runs missed while the server was down happen once,
+  at the next tick, not once per missed day.
+- **Run now** runs a saved search immediately with its stored criteria, as a background run
+  (`POST /discovery/searches/{id}/run-now`, an `Idempotency-Key`); it doesn't move the
+  schedule and sends no notification.
+- **No model calls.** A daily run only asks the sources and matches locally
+  (`test_daily_runs_and_their_pages_call_no_model`).
+
+### 13.5 What "new" means
+
+A result is **New** when its job — its cross-posting group, so the same job from Adzuna, the
+Bundesagentur and an alert counts once — was first seen by this user after the user last
+opened that saved search, and isn't on the board. Opening a saved search
+(`POST /discovery/searches/{id}/viewed`) resets it; the cards on screen keep their badges for
+that visit. For an imported alert "first seen" is when the email arrived, so an old alert
+email imported later doesn't count as new.
+
+- Find jobs: a **New** chip (only for saved searches; `?new=1` lists only new results), a
+  "New" badge per card, and a banner "12 new jobs since yesterday · Show them".
+- Notifications: **one per daily run that found something new** (id
+  `search-{id}-{run time}`, stable across restarts); none for zero, none for Run now.
+- Overview: "New jobs today" sums the unseen results of saved searches that ran today (local
+  date) and links to the search with the most, filtered to New.
+
+### 13.6 API
+
+| Method and path | What |
+|---|---|
+| `GET /discovery/searches/{id}?new=true` | Only the new results; every result has `is_new`; the page has `new_count`, `last_viewed_at` |
+| `GET /discovery/searches/{id}/summary` | One saved search with its daily fields and last 14 runs |
+| `PUT /discovery/searches/{id}/daily` | `{enabled, daily_time}`; 422 when not saved or a sixth |
+| `POST /discovery/searches/{id}/run-now` | Background run; result `{search_id, ran, new_count, total, status}` |
+| `POST /discovery/searches/{id}/viewed` | The user looked at the search now |
+| `GET` / `PUT /discovery/timezone` | `{timezone, only_if_unset}`; invalid zones are refused |
+| `PATCH /discovery/sources/adzuna`, `PATCH /discovery/sources/arbeitsagentur` | Per-user switches |
+
+`GET /discovery/sources` now also reports, per source: `configured`, `calls_used`,
+`calls_budget`, `budget_resets_on` (Adzuna), `off_by_default`, `terms_url`, and for alert
+portals `alert_settings_url`, `alert_settings_path`, `alert_senders` and `last_alert_at`.
+
+### 13.7 Limits
+
+- Adzuna and the Bundesagentur were not called live by the app (no key here; the Bundesagentur
+  only read-only during research). The first real run should be watched on the sources page
+  (last fetch, last problem).
+- Adzuna's budget is per server, not per user: one heavy user can use it up for everyone. The
+  sources page shows how much is left.
+- The daily thread runs inside the API process. With several API processes each runs the
+  thread; the lease keeps runs single, but each process polls.
+

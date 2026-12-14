@@ -21,6 +21,7 @@ import {
   expect,
   test,
   type Browser,
+  type BrowserContext,
   type BrowserContextOptions,
   type Page,
 } from "@playwright/test";
@@ -114,9 +115,24 @@ async function capture(page: Page, name: string, overlay?: string): Promise<void
     await page.getByRole("combobox").fill("nord");
     await page.getByRole("option").nth(1).waitFor({ timeout: 10_000 });
     await settle(page);
+  } else if (overlay === "saved-searches") {
+    await page.getByRole("button", { name: /^Saved searches/ }).click();
+    await page.getByRole("dialog", { name: "Saved searches" }).waitFor({ timeout: 10_000 });
+    await settle(page);
   }
   await page.waitForTimeout(200);
   await expect(page).toHaveScreenshot(`${name}.png`, { fullPage: true });
+}
+
+/**
+ * P9: opening a saved search marks its jobs as seen on the server, so the first capture of
+ * Find jobs would empty the "New" state for every later one. Captures answer that call here,
+ * so each one shows the seeded state (some jobs New).
+ */
+async function keepNewJobsNew(context: BrowserContext): Promise<void> {
+  await context.route("**/api/v1/discovery/searches/*/viewed", (route) =>
+    route.fulfill({ status: 200, json: { search_id: 0, last_viewed_at: null } }),
+  );
 }
 
 async function newPage(
@@ -136,6 +152,7 @@ async function newPage(
     locale: "en-GB",
     timezoneId: "Europe/Berlin",
   });
+  await keepNewJobsNew(context);
   return context.newPage();
 }
 

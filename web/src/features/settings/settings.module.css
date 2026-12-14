@@ -247,3 +247,8 @@
     display: none;
   }
 }
+
+.timezoneSetting {
+  max-width: var(--jc-prose-width);
+  margin-top: var(--mantine-spacing-md);
+}

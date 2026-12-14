@@ -85,17 +85,17 @@ def alert_sender_domains(portals: tuple[str, ...]) -> tuple[str, ...]:
     """The sender domains of the given job portals, from discovery's own list.
 
     Discovery decides what a portal's alert address is (`app.discovery.alerts.detect_portal`
-    reads the same `PORTAL_DOMAINS`), so the search asks for exactly the domains discovery
+    reads the same `ALERT_SENDER_DOMAINS`), so the search asks for exactly the domains discovery
     will accept, including a portal's country domains (stepstone.at, .be, .nl, …). There is
     no second list here. Without the discovery package nothing is searched for.
     """
     try:
-        from app.discovery.links import PORTAL_DOMAINS
+        from app.discovery.links import ALERT_SENDER_DOMAINS
     except ImportError:
         return ()
     found: list[str] = []
     for portal in sorted(portals):
-        for domain in PORTAL_DOMAINS.get(portal, ()):
+        for domain in ALERT_SENDER_DOMAINS.get(portal, ()):
             if _DOMAIN.match(domain) and domain not in found:
                 found.append(domain)
     return tuple(found)

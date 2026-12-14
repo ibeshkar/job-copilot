@@ -8,7 +8,7 @@ import { fakeNavigation } from "@/test/navigation";
 import { renderWithProviders } from "@/test/render";
 
 import { SEARCH_RUN_SUBJECT } from "./api";
-import { SearchView, sortResults, sourceChoices } from "./SearchView";
+import { sameCriteria, SearchView, sortResults, sourceChoices } from "./SearchView";
 import { callsTo, serveApi, type FakeCall } from "./testApi";
 import { makeResult, makeSearchPage } from "./testData";
 import type { SearchPage, SearchSummary } from "./types";
@@ -29,6 +29,16 @@ function summaryOf(page: SearchPage): SearchSummary {
     run_count: 1,
     created_at: page.ran_at,
     last_run_at: page.ran_at,
+    daily_enabled: false,
+    daily_time: "07:00",
+    timezone: "Europe/Berlin",
+    next_run_at: null,
+    last_new_count: 0,
+    unseen_count: 0,
+    last_viewed_at: null,
+    runs: [],
+    run_sources: [],
+    daily_limit: 5,
   };
 }
 
@@ -386,5 +396,16 @@ describe("result order and sources", () => {
       { value: "arbeitnow", label: "Arbeitnow", count: 2 },
       { value: "xing", label: "XING", count: 1 },
     ]);
+  });
+});
+
+describe("sameCriteria", () => {
+  it("ignores empty fields the form doesn't have, and the order of keys", () => {
+    const criteria = makeSearchPage().criteria;
+    expect(sameCriteria(criteria, { ...criteria, radius_km: null })).toBe(true);
+    const reordered = Object.fromEntries(Object.entries(criteria).reverse()) as typeof criteria;
+    expect(sameCriteria(criteria, reordered)).toBe(true);
+    expect(sameCriteria(criteria, { ...criteria, radius_km: 25 })).toBe(false);
+    expect(sameCriteria(criteria, { ...criteria, role: "Kotlin Engineer" })).toBe(false);
   });
 });

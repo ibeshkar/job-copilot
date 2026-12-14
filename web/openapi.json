@@ -315,7 +315,8 @@
             "enum": [
               "linkedin",
               "stepstone",
-              "xing"
+              "xing",
+              "indeed"
             ],
             "title": "Portal",
             "type": "string"
@@ -4151,6 +4152,32 @@
         "title": "CvWordingRequest",
         "type": "object"
       },
+      "DailyRequest": {
+        "description": "Switch \"Check daily\" on or off, and optionally the local time of day.",
+        "properties": {
+          "daily_time": {
+            "anyOf": [
+              {
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Daily Time"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "title": "DailyRequest",
+        "type": "object"
+      },
       "DeleteAllOut": {
         "properties": {
           "deleted": {
@@ -5210,7 +5237,8 @@
                   "enum": [
                     "linkedin",
                     "stepstone",
-                    "xing"
+                    "xing",
+                    "indeed"
                   ],
                   "type": "string"
                 },
@@ -9225,6 +9253,16 @@
             "title": "Remote",
             "type": "string"
           },
+          "salary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SalaryOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "seniority": {
             "anyOf": [
               {
@@ -9507,6 +9545,16 @@
             ],
             "title": "Remote",
             "type": "string"
+          },
+          "salary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SalaryOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "seniority": {
             "anyOf": [
@@ -10386,6 +10434,22 @@
             "title": "Interviews Next 7 Days",
             "type": "integer"
           },
+          "new_jobs_search_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "New Jobs Search Id"
+          },
+          "new_jobs_today": {
+            "default": 0,
+            "title": "New Jobs Today",
+            "type": "integer"
+          },
           "next_actions_due": {
             "title": "Next Actions Due",
             "type": "integer"
@@ -10568,7 +10632,8 @@
             "enum": [
               "linkedin",
               "stepstone",
-              "xing"
+              "xing",
+              "indeed"
             ],
             "title": "Portal",
             "type": "string"
@@ -11289,6 +11354,35 @@
         "title": "RunOut",
         "type": "object"
       },
+      "RunSourceOut": {
+        "description": "How one source did in the latest run.",
+        "properties": {
+          "message": {
+            "default": "",
+            "title": "Message",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "source_id": {
+            "title": "Source Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_id",
+          "name",
+          "status"
+        ],
+        "title": "RunSourceOut",
+        "type": "object"
+      },
       "SalaryBadge": {
         "description": "The cached salary estimate in the size of a card badge.",
         "properties": {
@@ -11747,6 +11841,68 @@
         "title": "SalaryExplanation",
         "type": "object"
       },
+      "SalaryOut": {
+        "description": "A salary the source stated in the listing.",
+        "properties": {
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max"
+          },
+          "min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min"
+          },
+          "period": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "min",
+          "max",
+          "currency",
+          "period",
+          "source"
+        ],
+        "title": "SalaryOut",
+        "type": "object"
+      },
       "SalaryState": {
         "description": "The saved salary estimate (null if none yet), its sources split into the ones the\nrange is built from and the ones that were dropped (with the reason), and whether an\nestimate can run.",
         "properties": {
@@ -12054,6 +12210,19 @@
             ],
             "title": "Posted Within Days"
           },
+          "radius_km": {
+            "anyOf": [
+              {
+                "maximum": 200.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Radius Km"
+          },
           "remote_in": {
             "items": {
               "type": "string"
@@ -12128,6 +12297,28 @@
           },
           "interpreted": {
             "$ref": "#/components/schemas/InterpretedOut"
+          },
+          "last_viewed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Viewed At"
+          },
+          "new_count": {
+            "default": 0,
+            "title": "New Count",
+            "type": "integer"
+          },
+          "new_only": {
+            "default": false,
+            "title": "New Only",
+            "type": "boolean"
           },
           "notes": {
             "items": {
@@ -12233,6 +12424,11 @@
       },
       "SearchResultOut": {
         "properties": {
+          "is_new": {
+            "default": false,
+            "title": "Is New",
+            "type": "boolean"
+          },
           "listing": {
             "$ref": "#/components/schemas/ListingOut"
           },
@@ -12264,6 +12460,50 @@
         "title": "SearchResultOut",
         "type": "object"
       },
+      "SearchRunOut": {
+        "description": "One run of a saved search (scheduled or \"Run now\").",
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "new": {
+            "title": "New",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "partial",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "trigger": {
+            "enum": [
+              "daily",
+              "run_now"
+            ],
+            "title": "Trigger",
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "trigger",
+          "new",
+          "total",
+          "status"
+        ],
+        "title": "SearchRunOut",
+        "type": "object"
+      },
       "SearchSummaryOut": {
         "properties": {
           "created_at": {
@@ -12273,6 +12513,21 @@
           },
           "criteria": {
             "$ref": "#/components/schemas/SearchCriteria"
+          },
+          "daily_enabled": {
+            "default": false,
+            "title": "Daily Enabled",
+            "type": "boolean"
+          },
+          "daily_limit": {
+            "default": 5,
+            "title": "Daily Limit",
+            "type": "integer"
+          },
+          "daily_time": {
+            "default": "07:00",
+            "title": "Daily Time",
+            "type": "string"
           },
           "data_origin": {
             "enum": [
@@ -12288,10 +12543,27 @@
             "title": "Id",
             "type": "integer"
           },
+          "last_new_count": {
+            "default": 0,
+            "title": "Last New Count",
+            "type": "integer"
+          },
           "last_run_at": {
             "format": "date-time",
             "title": "Last Run At",
             "type": "string"
+          },
+          "last_viewed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Viewed At"
           },
           "name": {
             "anyOf": [
@@ -12303,6 +12575,18 @@
               }
             ],
             "title": "Name"
+          },
+          "next_run_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Run At"
           },
           "pinned": {
             "default": false,
@@ -12317,8 +12601,32 @@
             "title": "Run Count",
             "type": "integer"
           },
+          "run_sources": {
+            "items": {
+              "$ref": "#/components/schemas/RunSourceOut"
+            },
+            "title": "Run Sources",
+            "type": "array"
+          },
+          "runs": {
+            "items": {
+              "$ref": "#/components/schemas/SearchRunOut"
+            },
+            "title": "Runs",
+            "type": "array"
+          },
+          "timezone": {
+            "default": "Europe/Berlin",
+            "title": "Timezone",
+            "type": "string"
+          },
           "total": {
             "title": "Total",
+            "type": "integer"
+          },
+          "unseen_count": {
+            "default": 0,
+            "title": "Unseen Count",
             "type": "integer"
           }
         },
@@ -12592,6 +12900,8 @@
           "access": {
             "enum": [
               "open_api",
+              "free_key_api",
+              "unofficial_api",
               "public_company_feed",
               "partner_credentials_required",
               "no_public_api"
@@ -12625,6 +12935,35 @@
               }
             ],
             "title": "Alert Listing Count"
+          },
+          "alert_senders": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Alert Senders",
+            "type": "array"
+          },
+          "alert_settings_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alert Settings Path"
+          },
+          "alert_settings_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alert Settings Url"
           },
           "alerts_opt_in": {
             "anyOf": [
@@ -12675,6 +13014,39 @@
             ],
             "title": "Board Token"
           },
+          "budget_resets_on": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget Resets On"
+          },
+          "calls_budget": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calls Budget"
+          },
+          "calls_used": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calls Used"
+          },
           "company": {
             "anyOf": [
               {
@@ -12685,6 +13057,17 @@
               }
             ],
             "title": "Company"
+          },
+          "configured": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Configured"
           },
           "coverage": {
             "title": "Coverage",
@@ -12724,6 +13107,18 @@
             ],
             "title": "Integration",
             "type": "string"
+          },
+          "last_alert_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Alert At"
           },
           "last_error": {
             "anyOf": [
@@ -12786,6 +13181,11 @@
             "title": "Name",
             "type": "string"
           },
+          "off_by_default": {
+            "default": false,
+            "title": "Off By Default",
+            "type": "boolean"
+          },
           "permitted_use": {
             "title": "Permitted Use",
             "type": "string"
@@ -12793,6 +13193,17 @@
           "source": {
             "title": "Source",
             "type": "string"
+          },
+          "terms_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Terms Url"
           },
           "verified_on": {
             "title": "Verified On",
@@ -13180,6 +13591,44 @@
         "title": "ThreadSummary",
         "type": "object"
       },
+      "TimezoneOut": {
+        "properties": {
+          "default": {
+            "title": "Default",
+            "type": "string"
+          },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "timezone",
+          "default"
+        ],
+        "title": "TimezoneOut",
+        "type": "object"
+      },
+      "TimezoneRequest": {
+        "properties": {
+          "only_if_unset": {
+            "default": false,
+            "title": "Only If Unset",
+            "type": "boolean"
+          },
+          "timezone": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Timezone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "timezone"
+        ],
+        "title": "TimezoneRequest",
+        "type": "object"
+      },
       "ToneIn": {
         "properties": {
           "tone": {
@@ -13544,6 +13993,25 @@
           "display_name"
         ],
         "title": "UserOut",
+        "type": "object"
+      },
+      "ViewedOut": {
+        "properties": {
+          "search_id": {
+            "title": "Search Id",
+            "type": "integer"
+          },
+          "viewed_at": {
+            "format": "date-time",
+            "title": "Viewed At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "search_id",
+          "viewed_at"
+        ],
+        "title": "ViewedOut",
         "type": "object"
       },
       "WebResultOut": {
@@ -17523,7 +17991,7 @@
         ]
       },
       "get": {
-        "description": "A page of a finished search: results, query, per-source status, data origin.",
+        "description": "A page of a finished search: results, query, per-source status, data origin.\n`new=true`: only the results marked \"New\" (a saved search's jobs you haven't seen).",
         "operationId": "get_search_page_api_v1_discovery_searches__search_id__get",
         "parameters": [
           {
@@ -17557,6 +18025,16 @@
               "minimum": 1,
               "title": "Page Size",
               "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "new",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "New",
+              "type": "boolean"
             }
           }
         ],
@@ -17679,6 +18157,284 @@
         ]
       }
     },
+    "/api/v1/discovery/searches/{search_id}/daily": {
+      "put": {
+        "description": "Switch \"Check daily\" on or off for a saved search, or change its local time of day.\nAt most `daily_limit` searches per user run daily.",
+        "operationId": "set_daily_api_v1_discovery_searches__search_id__daily_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "search_id",
+            "required": true,
+            "schema": {
+              "title": "Search Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DailyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchSummaryOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Set Daily",
+        "tags": [
+          "discovery"
+        ]
+      }
+    },
+    "/api/v1/discovery/searches/{search_id}/run-now": {
+      "post": {
+        "description": "Run a saved search now with its stored criteria, as a background run (result:\n`RunNowOut`). It doesn't move the daily schedule.",
+        "operationId": "run_now_api_v1_discovery_searches__search_id__run_now_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "search_id",
+            "required": true,
+            "schema": {
+              "title": "Search Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Run Now",
+        "tags": [
+          "discovery"
+        ]
+      }
+    },
+    "/api/v1/discovery/searches/{search_id}/summary": {
+      "get": {
+        "description": "One search with its daily-run status (next run, recent runs, new count).",
+        "operationId": "get_search_summary_api_v1_discovery_searches__search_id__summary_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "search_id",
+            "required": true,
+            "schema": {
+              "title": "Search Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchSummaryOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Get Search Summary",
+        "tags": [
+          "discovery"
+        ]
+      }
+    },
+    "/api/v1/discovery/searches/{search_id}/viewed": {
+      "post": {
+        "description": "The user opened the saved search: its results are no longer \"New\".",
+        "operationId": "mark_viewed_api_v1_discovery_searches__search_id__viewed_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "search_id",
+            "required": true,
+            "schema": {
+              "title": "Search Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ViewedOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Mark Viewed",
+        "tags": [
+          "discovery"
+        ]
+      }
+    },
     "/api/v1/discovery/sources": {
       "get": {
         "description": "Every source: access status, coverage, attribution, last fetch, alert opt-ins.",
@@ -17726,6 +18482,68 @@
           }
         },
         "summary": "List Sources",
+        "tags": [
+          "discovery"
+        ]
+      }
+    },
+    "/api/v1/discovery/sources/adzuna": {
+      "patch": {
+        "description": "Use Adzuna in your searches (when the server has a key). On by default.",
+        "operationId": "set_adzuna_enabled_api_v1_discovery_sources_adzuna_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnabledRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Set Adzuna Enabled",
         "tags": [
           "discovery"
         ]
@@ -17787,6 +18605,68 @@
           }
         },
         "summary": "Set Arbeitnow Enabled",
+        "tags": [
+          "discovery"
+        ]
+      }
+    },
+    "/api/v1/discovery/sources/arbeitsagentur": {
+      "patch": {
+        "description": "Use the Bundesagentur's Jobsuche in your searches. Off until you switch it on; read its\nstatus on the sources page first (no official API).",
+        "operationId": "set_arbeitsagentur_enabled_api_v1_discovery_sources_arbeitsagentur_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnabledRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Set Arbeitsagentur Enabled",
         "tags": [
           "discovery"
         ]
@@ -17992,7 +18872,8 @@
               "enum": [
                 "linkedin",
                 "stepstone",
-                "xing"
+                "xing",
+                "indeed"
               ],
               "title": "Portal",
               "type": "string"
@@ -18052,6 +18933,118 @@
           }
         },
         "summary": "Set Alert Opt In",
+        "tags": [
+          "discovery"
+        ]
+      }
+    },
+    "/api/v1/discovery/timezone": {
+      "get": {
+        "description": "The timezone daily searches run in (Europe/Berlin until one is set).",
+        "operationId": "get_timezone_api_v1_discovery_timezone_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimezoneOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Get Timezone",
+        "tags": [
+          "discovery"
+        ]
+      },
+      "put": {
+        "description": "Set the timezone for daily searches (an IANA name such as Europe/Berlin). The browser\nsends its own with `only_if_unset` after sign-in; a zone the user chose is kept.",
+        "operationId": "set_timezone_api_v1_discovery_timezone_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TimezoneRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimezoneOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Set Timezone",
         "tags": [
           "discovery"
         ]

@@ -18,6 +18,7 @@ import {
   IconDeviceLaptop,
   IconMapPin,
   IconSearch,
+  IconSparkles,
   IconStack2,
 } from "@tabler/icons-react";
 import { useId, type FormEvent, type Ref } from "react";
@@ -56,6 +57,13 @@ export interface SearchBarProps {
   /** Providers hidden from the results ("All sources" when empty). */
   hiddenSources: readonly string[];
   onHiddenSourcesChange: (hidden: string[]) => void;
+  /**
+   * A saved search is on screen: how many of its results are New. The "New" chip shows only
+   * then; pressing it lists the new results only.
+   */
+  newCount?: number | null;
+  newOnly?: boolean;
+  onNewOnlyChange?: (newOnly: boolean) => void;
 }
 
 function postedLabel(days: number): string {
@@ -77,6 +85,9 @@ export function SearchBar({
   sources,
   hiddenSources,
   onHiddenSourcesChange,
+  newCount = null,
+  newOnly = false,
+  onNewOnlyChange,
 }: SearchBarProps) {
   const formId = useId();
   const set = <K extends keyof SearchFormValues>(key: K, value: SearchFormValues[K]): void =>
@@ -178,6 +189,22 @@ export function SearchBar({
       </VisuallyHidden>
 
       <div className={classes.filterChips} role="group" aria-label="Search filters">
+        {newCount !== null ? (
+          <Button
+            variant="default"
+            className={classes.newChip}
+            data-active={newOnly || undefined}
+            aria-pressed={newOnly}
+            leftSection={<Icon icon={IconSparkles} size={20} />}
+            onClick={() => onNewOnlyChange?.(!newOnly)}
+            data-testid="new-chip"
+          >
+            New{" "}
+            <span className={classes.newChipCount} data-numeric>
+              {newCount}
+            </span>
+          </Button>
+        ) : null}
         <FilterMenu
           label="Remote & hybrid"
           title="Work mode"

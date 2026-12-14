@@ -9,7 +9,7 @@ from datetime import UTC, datetime, timedelta
 
 import httpx
 
-from app.discovery.adapters import arbeitnow, greenhouse
+from app.discovery.adapters import adzuna, arbeitnow, arbeitsagentur, greenhouse
 from app.utils.deadline import Deadline
 
 START = datetime(2026, 12, 1, 12, 0, tzinfo=UTC)
@@ -143,3 +143,71 @@ def board(posts: list[dict]) -> httpx.Response:
 def rate_limited(retry_after: str | None = None) -> httpx.Response:
     headers = {"Retry-After": retry_after} if retry_after is not None else {}
     return httpx.Response(429, headers=headers)
+
+
+def adzuna_adapter(provider: FakeProvider, clock: FakeClock, **options):
+    """An Adzuna adapter with a (fake) key, its own cache and back-off."""
+    options.setdefault("app_id", "fixture-id")
+    options.setdefault("app_key", "fixture-key-not-real")
+    return adzuna.AdzunaAdapter(
+        client_factory=provider.client,
+        cache={},
+        backoff={},
+        clock=clock.monotonic,
+        now=clock.now,
+        sleep=clock.sleep,
+        **options,
+    )
+
+
+def arbeitsagentur_adapter(provider: FakeProvider, clock: FakeClock, **options):
+    options.setdefault("min_interval", 1.0)
+    return arbeitsagentur.ArbeitsagenturAdapter(
+        client_factory=provider.client,
+        cache={},
+        backoff={},
+        last_request=[float("-inf")],
+        clock=clock.monotonic,
+        now=clock.now,
+        sleep=clock.sleep,
+        **options,
+    )
+
+
+def adzuna_job(number: int, title: str, company: str = "Acme GmbH", location: str = "Berlin",
+               **fields) -> dict:  # fmt: skip
+    """One result in the shape of Adzuna's search answer."""
+    return {
+        "id": str(4800000000 + number),
+        "title": title,
+        "description": "We build apps in Kotlin.",
+        "created": "2026-11-26T09:00:00Z",
+        "redirect_url": f"https://www.adzuna.de/land/ad/{4800000000 + number}?se=x",
+        "company": {"display_name": company},
+        "location": {"display_name": location, "area": ["Deutschland", location]},
+        **fields,
+    }
+
+
+def adzuna_page(jobs: list[dict]) -> httpx.Response:
+    return httpx.Response(200, json={"count": len(jobs), "results": jobs})
+
+
+def jobsuche_job(refnr: str, title: str, company: str = "Acme GmbH", city: str = "Berlin",
+                 **fields) -> dict:  # fmt: skip
+    """One result in the shape of the Jobsuche v6 search answer."""
+    return {
+        "referenznummer": refnr,
+        "stellenangebotsTitel": title,
+        "firma": company,
+        "stellenlokationen": [{"adresse": {"ort": city, "plz": "10115", "land": "Deutschland"}}],
+        "datumErsteVeroeffentlichung": "2026-11-26",
+        **fields,
+    }
+
+
+def jobsuche_page(jobs: list[dict], total: int | None = None) -> httpx.Response:
+    return httpx.Response(
+        200,
+        json={"ergebnisliste": jobs, "maxErgebnisse": total if total is not None else len(jobs)},
+    )

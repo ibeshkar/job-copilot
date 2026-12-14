@@ -58,6 +58,9 @@ class User(SQLModel, table=True):
     # The header bell: notifications newer than this are unread (app/services/notifications.py).
     # None = the bell was never opened, so every notification is unread.
     notifications_seen_at: datetime | None = None
+    # IANA name ("Europe/Berlin"): the local time of daily saved-search runs. Set from the
+    # browser on the first sign-in after it was added; the user can change it in Settings.
+    timezone: str | None = None
 
 
 class AuthSession(SQLModel, table=True):

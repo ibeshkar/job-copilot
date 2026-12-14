@@ -320,6 +320,41 @@ def _m70_notifications_seen_at(conn: Connection) -> None:
     add_column(conn, "user", "notifications_seen_at", "DATETIME")
 
 
+def _m52_daily_searches(conn: Connection) -> None:
+    """Daily saved-search runs (P9): the schedule, lease and run log on searches, a monthly
+    call counter on sources (Adzuna), stated salary and detail time on listings. Existing
+    searches don't run daily; existing listings have no salary; nothing is fetched again."""
+    if has_table(conn, "discovery_search"):
+        for column, ddl in (
+            ("daily_enabled", "BOOLEAN NOT NULL DEFAULT 0"),
+            ("daily_time", "VARCHAR NOT NULL DEFAULT '07:00'"),
+            ("next_run_at", "DATETIME"),
+            ("last_scheduled_on", "VARCHAR"),
+            ("last_new_count", "INTEGER NOT NULL DEFAULT 0"),
+            ("run_log_json", "VARCHAR NOT NULL DEFAULT '[]'"),
+            ("last_viewed_at", "DATETIME"),
+            ("lease_owner", "VARCHAR"),
+            ("lease_until", "DATETIME"),
+        ):
+            add_column(conn, "discovery_search", column, ddl)
+    add_column(conn, "discovery_source", "calls_month", "VARCHAR")
+    add_column(conn, "discovery_source", "calls_used", "INTEGER NOT NULL DEFAULT 0")
+    for column, ddl in (
+        ("salary_min", "FLOAT"),
+        ("salary_max", "FLOAT"),
+        ("salary_currency", "VARCHAR"),
+        ("salary_period", "VARCHAR"),
+        ("detail_fetched_at", "DATETIME"),
+    ):
+        add_column(conn, "discovery_listing", column, ddl)
+
+
+def _m71_user_timezone(conn: Connection) -> None:
+    """`timezone` on accounts (daily saved-search runs use the user's local time). Existing
+    accounts get NULL: the browser's zone is stored on the next sign-in, else Europe/Berlin."""
+    add_column(conn, "user", "timezone", "VARCHAR")
+
+
 @dataclass(frozen=True)
 class Migration:
     version: int
@@ -341,6 +376,8 @@ MIGRATIONS: list[Migration] = [
     Migration(51, "alert_import_listings", _m51_alert_import_listings),
     Migration(60, "gmail_interview_proposal", _m60_gmail_interview_proposal),
     Migration(70, "notifications_seen_at", _m70_notifications_seen_at),
+    Migration(52, "daily_searches", _m52_daily_searches),
+    Migration(71, "user_timezone", _m71_user_timezone),
 ]
 
 

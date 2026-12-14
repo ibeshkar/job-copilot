@@ -84,6 +84,8 @@ export function makeOverview(overrides: Partial<Overview> = {}): Overview {
     next_actions_due: 1,
     failed_runs: 0,
     saved_searches: [],
+    new_jobs_today: 0,
+    new_jobs_search_id: null,
     ...overrides,
   };
 }

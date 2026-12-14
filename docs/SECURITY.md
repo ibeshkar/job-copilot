@@ -54,6 +54,20 @@ signature (the approval card).
   the keywords are matched on the computer and never sent. If
   LangSmith tracing is on, traces go to **LangSmith**; `LANGSMITH_HIDE_INPUTS=true` keeps the
   structure, timing and token counts but not the texts.
+- **Job sources with search words (P9).** These receive the words of a search, never the
+  user's name, email, CV, documents or anything from the mailbox
+  (`test_providers_receive_only_the_saved_search_criteria` and the parameter tests in
+  `tests/test_discovery_new_sources.py`):
+  - **Adzuna** (only with `ADZUNA_APP_ID`/`ADZUNA_APP_KEY` set): the role and keywords, one
+    place and radius per request, the maximum age, and the server's key pair. The key is read
+    by the API only, never sent to the browser or logged.
+  - **Bundesagentur für Arbeit** (only for users who switch it on; off by default): the role
+    and keywords, the first place and radius, the maximum age, and the public client header of
+    the agency's own website. A posting's full text is requested, by its reference number,
+    only when the user opens or saves that listing.
+  - Daily saved searches send the same criteria on a schedule, at most once a day per search.
+    Imported Indeed alerts, like the other portals, keep only title, company, place and link;
+    the email body is neither stored, logged, embedded nor sent to a model.
 - **Company logos (Logo.dev, optional):** with `NEXT_PUBLIC_LOGO_DEV_KEY` set, the
   **browser** (not the server) loads each employer's logo from `https://img.logo.dev/{domain}`
   with the publishable key. Logo.dev learns the user's IP address, the employer's web domain

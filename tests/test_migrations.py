@@ -389,3 +389,94 @@ def test_notifications_marker_is_added_to_existing_accounts(tmp_path) -> None:
         (3, "u3@example.com", "u3", "hash-3", None),
     ]
     assert migrations.migrate(engine) == []
+
+
+def test_daily_search_upgrade_keeps_searches_sources_listings_and_accounts(tmp_path) -> None:
+    """A populated database from before P9 gets the daily-run columns on searches, the call
+    counter on sources, stated salary on listings and a timezone on accounts. Nothing runs
+    daily, nothing has a salary, no account has a timezone, and every row keeps its data."""
+    from datetime import UTC, datetime
+
+    from app.discovery.models import JobListing, SearchRecord, SourceState
+
+    db = tmp_path / "app.db"
+    engine = create_engine(f"sqlite:///{db}")
+    migrations.migrate(engine)
+    when = datetime(2026, 12, 1, 9, 0, tzinfo=UTC)
+    with Session(engine) as session:
+        session.add(User(id=2, email="u2@example.com", namespace="u2", display_name="Uli"))
+        session.add(
+            SearchRecord(
+                user_id=2,
+                criteria_hash="a",
+                criteria_json='{"role": "Android"}',
+                result_json='{"items": [{"id": 1}]}',
+                total=1,
+                run_count=4,
+                name="Android",
+                pinned=True,
+                last_run_at=when,
+            )
+        )
+        session.add(SourceState(user_id=2, source="arbeitnow", enabled=False, last_count=7))
+        session.add(
+            JobListing(
+                user_id=2,
+                provider="arbeitnow",
+                provider_job_id="j1",
+                source_kind="live_search",
+                title="Android Engineer",
+                description="Kotlin.",
+                first_seen_at=when,
+            )
+        )
+        session.commit()
+    added = {
+        "discovery_search": (
+            "daily_enabled", "daily_time", "next_run_at", "last_scheduled_on", "last_new_count",
+            "run_log_json", "last_viewed_at", "lease_owner", "lease_until",
+        ),
+        "discovery_source": ("calls_month", "calls_used"),
+        "discovery_listing": (
+            "salary_min", "salary_max", "salary_currency", "salary_period", "detail_fetched_at",
+        ),
+        "user": ("timezone",),
+    }  # fmt: skip
+    # Back to the schema before P9: none of these columns, migrations 52 and 71 not applied.
+    with sqlite3.connect(db) as conn:
+        for table, columns in added.items():
+            for column in columns:
+                conn.execute(f'ALTER TABLE "{table}" DROP COLUMN {column}')
+        conn.execute("DELETE FROM schema_migrations WHERE version IN (52, 71)")
+
+    assert migrations.migrate(engine) == [52, 71]
+
+    with Session(engine) as session:
+        search = session.exec(select(SearchRecord)).one()
+        source = session.exec(select(SourceState)).one()
+        listing = session.exec(select(JobListing)).one()
+        user = session.get(User, 2)
+    assert (search.criteria_json, search.total, search.run_count, search.name, search.pinned) == (
+        '{"role": "Android"}',
+        1,
+        4,
+        "Android",
+        True,
+    )
+    assert (search.daily_enabled, search.daily_time, search.next_run_at) == (False, "07:00", None)
+    assert (search.last_new_count, search.run_log_json, search.lease_owner) == (0, "[]", None)
+    assert (source.enabled, source.last_count, source.calls_used, source.calls_month) == (
+        False,
+        7,
+        0,
+        None,
+    )
+    assert (listing.title, listing.description, listing.salary_min, listing.salary_max) == (
+        "Android Engineer",
+        "Kotlin.",
+        None,
+        None,
+    )
+    assert listing.detail_fetched_at is None
+    assert (user.email, user.display_name, user.timezone) == ("u2@example.com", "Uli", None)
+    assert migrations.migrate(engine) == []

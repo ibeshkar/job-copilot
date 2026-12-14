@@ -516,3 +516,66 @@
     line-height: 32px;
   }
 }
+
+/* "New" beside a result's title: a job the user hadn't seen in this saved search. */
+.newBadge {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  margin-left: 8px;
+  padding-inline: 8px;
+  border-radius: 999px;
+  background: var(--jc-color-active);
+  color: var(--jc-color-accent);
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 700;
+  vertical-align: 2px;
+}
+
+/* "12 new jobs since yesterday · Show them" above the results. */
+.newBanner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  align-items: center;
+  padding: 8px 12px;
+  border: 1px solid var(--jc-color-divider);
+  border-radius: 10px;
+  background: var(--jc-color-lane);
+  color: var(--jc-color-text);
+}
+
+.newBannerText {
+  flex: 1 1 auto;
+  margin: 0;
+  font-weight: 600;
+}
+
+/* The "New" chip of Find jobs (a toggle, styled like the filter chips). */
+.newChip {
+  height: 44px;
+  padding-inline: 14px;
+  font-size: var(--mantine-font-size-md);
+  font-weight: 600;
+}
+
+.newChip[data-active] {
+  border-color: var(--jc-color-accent);
+  background: var(--jc-color-active);
+  color: var(--jc-color-accent);
+}
+
+.newChipCount {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  margin-left: 6px;
+  padding-inline: 6px;
+  border-radius: 999px;
+  background: var(--jc-color-active);
+  color: var(--jc-color-accent);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 700;
+}

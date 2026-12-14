@@ -1,6 +1,6 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { renderWithProviders } from "@/test/render";
 
@@ -122,6 +122,12 @@ describe("SearchSummary", () => {
   });
 
   it("rate limit: says when the source can be retried and holds the retry until then", () => {
+    // Midday on a fixed day: "in ten minutes" must not cross midnight, where the label adds
+    // the date (the test failed when run between 23:50 and 00:00).
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 11, 14, 12, 0) });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
     const inTenMinutes = new Date(Date.now() + 10 * 60_000).toISOString();
     const page = makeSearchPage({
       partial: true,

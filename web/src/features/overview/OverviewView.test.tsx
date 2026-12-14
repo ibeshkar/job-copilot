@@ -72,6 +72,20 @@ describe("<OverviewView>", () => {
     expect(tiles[4]).toHaveTextContent("Closed 1");
   });
 
+  it("has a New jobs today tile that opens the search with the most new jobs, filtered", async () => {
+    setUp(makeOverview({ new_jobs_today: 12, new_jobs_search_id: 4 }), FEED);
+    const tile = await screen.findByTestId("overview-new-jobs");
+    expect(tile).toHaveTextContent("New jobs today 12");
+    expect(tile).toHaveAttribute("href", "/jobs?search=4&new=1");
+  });
+
+  it("the New jobs today tile opens Find jobs when no daily search found anything", async () => {
+    setUp(makeOverview(), FEED);
+    const tile = await screen.findByTestId("overview-new-jobs");
+    expect(tile).toHaveTextContent("New jobs today 0");
+    expect(tile).toHaveAttribute("href", "/jobs");
+  });
+
   it("sorts the feed into its sections", async () => {
     setUp(makeOverview(), FEED);
     const attention = await screen.findByTestId("overview-attention");
@@ -168,6 +182,35 @@ describe("<OverviewView>", () => {
     );
     expect(screen.queryByTestId("overview-stage")).not.toBeInTheDocument();
     expect(screen.queryByTestId("overview-attention")).not.toBeInTheDocument();
+  });
+
+  it("a new account sees the New jobs today tile alone once a daily search found jobs", async () => {
+    setUp(
+      makeOverview({
+        total: 0,
+        stages: makeOverview().stages.map((stage) => ({ ...stage, count: 0 })),
+        new_jobs_today: 3,
+        new_jobs_search_id: 9,
+      }),
+      [],
+      { documents: false, gmail: false },
+    );
+    const tile = await screen.findByTestId("overview-new-jobs");
+    expect(tile).toHaveAttribute("href", "/jobs?search=9&new=1");
+    expect(screen.queryByTestId("overview-stage")).not.toBeInTheDocument();
+  });
+
+  it("a new account without new jobs shows no tile at all", async () => {
+    setUp(
+      makeOverview({
+        total: 0,
+        stages: makeOverview().stages.map((stage) => ({ ...stage, count: 0 })),
+      }),
+      [],
+      { documents: false, gmail: false },
+    );
+    await screen.findByTestId("overview-first-steps");
+    expect(screen.queryByTestId("overview-new-jobs")).not.toBeInTheDocument();
   });
 
   it("keeps a short reminder while setup is unfinished, and hides it when done", async () => {

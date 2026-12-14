@@ -129,6 +129,19 @@ def test_the_reference_search_finds_about_24_jobs_from_four_sources(seeded) -> N
     assert {row.provider for row in listings} == {"arbeitnow", "linkedin", "stepstone", "xing"}
 
 
+def test_the_reference_search_is_checked_daily_with_some_jobs_new(seeded) -> None:
+    """P9: the screenshots show a saved daily search whose newest jobs are New."""
+    from app.discovery import daily
+    from app.discovery.models import SearchRecord
+
+    with use_user(_user()), repo.session_scope() as session:
+        record = session.exec(select(SearchRecord).where(SearchRecord.pinned)).one()
+        unseen = daily.unseen_count(session, record)
+        assert record.daily_enabled and record.daily_time == "07:00"
+        assert 0 < unseen < record.total
+        assert [entry.new for entry in daily.run_log(record)] == [unseen]
+
+
 def test_the_cv_has_its_contact_details_only_in_the_page_header(seeded) -> None:
     with use_user(_user()):
         review = get_review(seeded[0].cv_document_id)
