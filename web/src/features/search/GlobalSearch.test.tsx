@@ -75,7 +75,7 @@ function field() {
 describe("<GlobalSearch>", () => {
   it("opens from the header button with the quick actions and closes with Escape", async () => {
     const { user, api } = setUp();
-    const button = screen.getByRole("button", { name: "Open search" });
+    const button = screen.getByRole("button", { name: /^Open search/ });
     expect(button).toHaveAttribute("aria-keyshortcuts", "Meta+K Control+K");
 
     await user.click(button);
@@ -109,7 +109,7 @@ describe("<GlobalSearch>", () => {
 
   it("searches as you type, grouped, and the keyboard opens a result", async () => {
     const { user, api } = setUp();
-    await user.click(screen.getByRole("button", { name: "Open search" }));
+    await user.click(screen.getByRole("button", { name: /^Open search/ }));
     await user.type(field(), "data");
 
     const list = screen.getByRole("listbox", { name: "Search results and actions" });
@@ -132,7 +132,7 @@ describe("<GlobalSearch>", () => {
 
   it("says when nothing matches and still offers matching actions", async () => {
     const { user } = setUp((q) => ({ query: q, groups: [] }));
-    await user.click(screen.getByRole("button", { name: "Open search" }));
+    await user.click(screen.getByRole("button", { name: /^Open search/ }));
     await user.type(field(), "mail");
 
     expect(await screen.findByTestId("global-search-empty")).toHaveTextContent(
@@ -146,7 +146,7 @@ describe("<GlobalSearch>", () => {
 
   it("asks for two characters before searching", async () => {
     const { user, api } = setUp();
-    await user.click(screen.getByRole("button", { name: "Open search" }));
+    await user.click(screen.getByRole("button", { name: /^Open search/ }));
     await user.type(field(), "d");
     expect(screen.getByText("Type at least 2 characters to search your data.")).toBeVisible();
     await new Promise((resolve) => setTimeout(resolve, 300));

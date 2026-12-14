@@ -84,7 +84,7 @@ describe("<MoveTimeline>", () => {
 
     await user.click(
       within(entry).getByRole("button", {
-        name: "Undo the move of Machine Learning Engineer — Nordlicht Robotics to Interview",
+        name: "Undo this move: Machine Learning Engineer — Nordlicht Robotics to Interview",
       }),
     );
     const dialog = await screen.findByRole("dialog", { name: "Undo this move?" });
@@ -103,7 +103,7 @@ describe("<MoveTimeline>", () => {
     expect(screen.getByTestId("gmail-move-undone")).toHaveTextContent(
       "Undone. The card went back to Applied",
     );
-    expect(screen.queryByRole("button", { name: /Undo the move of/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Undo this move:/ })).not.toBeInTheDocument();
     expect(screen.getByTestId("gmail-undo-outcome")).toHaveTextContent(
       "Undone: the card is back in applied.",
     );
@@ -114,7 +114,7 @@ describe("<MoveTimeline>", () => {
     const api = mockApi(timelineRoutes([makeEvidence()]));
     renderWithProviders(<MoveTimeline />);
     const entry = await screen.findByTestId("gmail-timeline-entry");
-    await user.click(within(entry).getByRole("button", { name: /Undo the move of/ }));
+    await user.click(within(entry).getByRole("button", { name: /Undo this move:/ }));
     const dialog = await screen.findByRole("dialog", { name: "Undo this move?" });
     await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
@@ -148,7 +148,7 @@ describe("<MoveTimeline>", () => {
     mockApi(routes);
     renderWithProviders(<MoveTimeline />);
     const entry = await screen.findByTestId("gmail-timeline-entry");
-    await user.click(within(entry).getByRole("button", { name: /Undo the move of/ }));
+    await user.click(within(entry).getByRole("button", { name: /Undo this move:/ }));
     const dialog = await screen.findByRole("dialog", { name: "Undo this move?" });
     await user.click(within(dialog).getByRole("button", { name: "Undo the move" }));
     expect(await within(dialog).findByRole("alert")).toHaveTextContent(

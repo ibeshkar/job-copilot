@@ -32,6 +32,7 @@ export const FALLBACK_ICON = IconBell;
 
 /** "Notifications, 3 unread"; "Notifications" when nothing is unread. */
 export function bellLabel(unread: number): string {
+  if (unread > 9) return "Notifications, more than 9 unread"; // the badge shows "9+"
   return unread > 0 ? `Notifications, ${unread} unread` : "Notifications";
 }
 

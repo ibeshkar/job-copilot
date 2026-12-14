@@ -68,8 +68,8 @@ describe("<OverviewView>", () => {
       "/board?stage=offer",
       "/board?stage=rejected",
     ]);
-    expect(tiles[1]).toHaveTextContent("Applied3");
-    expect(tiles[4]).toHaveTextContent("Closed1");
+    expect(tiles[1]).toHaveTextContent("Applied 3");
+    expect(tiles[4]).toHaveTextContent("Closed 1");
   });
 
   it("sorts the feed into its sections", async () => {

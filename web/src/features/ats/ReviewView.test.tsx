@@ -114,12 +114,12 @@ describe("ReviewScreen", () => {
       within(screen.getByRole("tablist", { name: "CV Studio" }))
         .getAllByRole("tab")
         .map((tab) => tab.textContent),
-    ).toEqual(["ATS review", "Tailor to job", "Versions2"]);
+    ).toEqual(["ATS review", "Tailor to job", "Versions 2"]);
     expect(screen.getByRole("tab", { name: "ATS review" })).toHaveAttribute(
       "aria-selected",
       "true",
     );
-    await userEvent.click(screen.getByRole("tab", { name: "Versions (2 to decide)" }));
+    await userEvent.click(screen.getByRole("tab", { name: "Versions 2: to decide" }));
     expect(onNavigate).toHaveBeenLastCalledWith({ tab: "versions" });
   });
 

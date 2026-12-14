@@ -116,13 +116,13 @@ function StageTiles({ overview }: { overview: Overview }) {
           className={classes.tile}
           data-testid="overview-stage"
           data-stage={stage.status}
-          aria-label={`${stage.count} ${boardStageStyles[stage.status].label}: show them on the board`}
+          aria-label={`${stage.status === "rejected" ? "Closed" : boardStageStyles[stage.status].label} ${stage.count}: show them on the board`}
         >
           <StageDot
             stage={stage.status}
             size="sm"
             label={stage.status === "rejected" ? "Closed" : undefined}
-          />
+          />{" "}
           <span className={classes.tileNumber} data-numeric>
             {stage.count}
           </span>

@@ -242,9 +242,10 @@ export function ReviewScreen({
             <Tabs.Tab value="tailor">Tailor to job</Tabs.Tab>
             <Tabs.Tab
               value="versions"
-              aria-label={pending > 0 ? `Versions (${pending} to decide)` : undefined}
+              aria-label={pending > 0 ? `Versions ${pending}: to decide` : undefined}
             >
               Versions
+              {pending > 0 ? " " : null}
               {pending > 0 ? (
                 <span className={classes.tabCount} aria-hidden="true">
                   {pending}

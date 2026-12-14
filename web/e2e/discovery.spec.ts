@@ -255,7 +255,7 @@ test.describe("job discovery (offline fixture data)", () => {
     await expectFillsWindow(page, "Find jobs, search results");
 
     // All sources: narrowing to sources does not search again.
-    const sourcesMenu = await openMenu(page, /^Sources: all/);
+    const sourcesMenu = await openMenu(page, /^All sources/);
     await expect(sourcesMenu.getByRole("checkbox", { name: "Arbeitnow (7)" })).toBeChecked();
     await page.keyboard.press("Escape");
 

@@ -307,7 +307,7 @@ describe("SearchView", () => {
     await userEvent.click(await screen.findByRole("radio", { name: "Newest" }));
     expect(titles()).toEqual(["Newest", "Middle", "Best"]);
 
-    const sources = await openMenu("Sources: all");
+    const sources = await openMenu("All sources");
     expect(within(sources).getByRole("checkbox", { name: "Arbeitnow (2)" })).toBeChecked();
     await userEvent.click(within(sources).getByRole("checkbox", { name: "LinkedIn (1)" }));
     await closeMenu();

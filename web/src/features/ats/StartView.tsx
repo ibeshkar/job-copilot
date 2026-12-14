@@ -91,7 +91,7 @@ function ReviewRow({ document, query }: { document: CvDocument; query: string })
           href={reviewPath(document.id, query)}
           variant="default"
           size="xs"
-          aria-label={`Open the review of ${document.filename}`}
+          aria-label={`Open review: ${document.filename}`}
         >
           Open review
         </LinkButton>
@@ -139,7 +139,7 @@ function SampleCvs({ onReviewed }: { onReviewed: (review: CvReview) => void }) {
                 onClick={() => start.mutate(fixture.name, { onSuccess: onReviewed })}
                 loading={start.isPending && start.variables === fixture.name}
                 disabled={start.isPending}
-                aria-label={`Review the sample: ${fixture.title}`}
+                aria-label={`Review this sample: ${fixture.title}`}
               >
                 Review this sample
               </Button>

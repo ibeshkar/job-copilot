@@ -265,8 +265,8 @@ export function SearchBar({
           label={allSources ? "All sources" : `${shownSources.length} sources`}
           ariaLabel={
             allSources
-              ? "Sources: all"
-              : `Sources: ${shownSources.map((source) => source.label).join(", ") || "none"}`
+              ? "All sources"
+              : `${shownSources.length} sources: ${shownSources.map((source) => source.label).join(", ") || "none"}`
           }
           title="Show results from"
           icon={IconStack2}
