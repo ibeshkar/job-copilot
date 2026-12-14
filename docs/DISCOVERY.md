@@ -194,7 +194,12 @@ matches per search are stored (`DISCOVERY_MAX_RESULTS`).
 Posting text, email content and imported links are untrusted.
 
 - Text is stored and returned as **plain text**: tags are removed, scripts and styles with
-  their content. The client renders text, never HTML. An instruction inside a posting is just
+  their content. Inline tags (bold, links, spans) leave no space behind, so no space comes
+  before punctuation ("<strong>Kotlin</strong>, Java" → "Kotlin, Java"); a posting's opening
+  "About the role" heading (or "About this job", "Über die Rolle", …) is dropped, because
+  Find jobs shows the description under its own "About the role" heading
+  (`app/discovery/derive.py`, `description_text`). Listings already stored keep their old
+  text until their source delivers them again. The client renders text, never HTML. An instruction inside a posting is just
   text; when a discovered role is analysed, it goes through the same trust boundary as any
   posting (docs/SECURITY.md).
 - A link is stored only if it is `https`, has a public host name (no IP address, no

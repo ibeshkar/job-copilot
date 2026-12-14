@@ -211,10 +211,13 @@ export function ReviewScreen({
   const document = review.document;
 
   return (
+    // A workspace page: it fills the window and its panes scroll on their own
+    // (data-fill-viewport / data-fill, see shell.module.css).
     <Tabs
       value={location.tab}
       onChange={(value) => onNavigate({ tab: parseTab(value) })}
       keepMounted={false}
+      data-fill-viewport
     >
       <PageHeader
         title="CV Studio"
@@ -252,7 +255,7 @@ export function ReviewScreen({
         }
       />
 
-      <Tabs.Panel value="ats">
+      <Tabs.Panel value="ats" data-fill>
         <div className={classes.studio}>
           <DocumentPreview review={review} selected={selected} />
           <ReadabilityPanel
@@ -282,7 +285,7 @@ export function ReviewScreen({
           />
         </Drawer>
       </Tabs.Panel>
-      <Tabs.Panel value="tailor">
+      <Tabs.Panel value="tailor" data-fill>
         <div className={classes.tabBody}>
           <TailoringPanel
             review={review}
@@ -293,8 +296,8 @@ export function ReviewScreen({
           />
         </div>
       </Tabs.Panel>
-      <Tabs.Panel value="versions">
-        <div className={classes.versions}>
+      <Tabs.Panel value="versions" data-fill>
+        <div className={classes.versions} data-fill>
           <ReviewStatus review={review} revisions={revisions} />
           <div className={classes.versionsGrid}>
             <div className={classes.versionsMain}>

@@ -5,8 +5,9 @@ Read this first in every redesign session, together with `prompts/RULES.md` and
 
 ## Status
 
-- **Current phase:** P4 (Find jobs + CV Studio) **done**: Part A (Find jobs) and Part B (CV
-  Studio) committed on `redesign/ui`, not pushed. Waiting for the P4 review; P5 not started.
+- **Current phase:** P4 **accepted** (14 Dec 2026) with four fixes, done in "P4 follow-up"
+  below (commit `redesign(p4): fill window, description text, fix wording`). P5 (Inbox and
+  Copilot Chat) runs next in the same session.
   P3 gate: `tld` was declared in `pyproject.toml` (commit `chore(deps): declare tld`).
 - **P2 gate: approved** by the user on 13 Dec 2026, with two small fixes (board height and the
   sideways scroll hint, see "P2 follow-up" below). P3–P6 may now run.
@@ -587,6 +588,70 @@ only where their exact text was found. No model call anywhere in it.
 - PDF boxes exist only for reviews made after this phase; reopening an older review shows the
   page with the note instead of a highlight.
 - Highlights are rectangles per line; an excerpt cut with "…" marks only the found prefix.
+
+### P4 follow-up after acceptance (14 Dec 2026)
+
+Commit `redesign(p4): fill window, description text, fix wording`.
+
+- **Workspace pages fill the window** (new rule in RULES.md). The shell's content area is
+  exactly the window's height under the header from 960 px when the page root has
+  `data-fill-viewport`; every wrapper between the root and its scrolling panes has `data-fill`
+  and becomes a flex column that takes the height left (`shell.module.css`). Below 960 px pages
+  flow and scroll as before.
+  - `SplitView`: no more sticky panes with a `100dvh` guess; the grid takes the height left
+    (one row `minmax(0, 1fr)`), list and detail scroll on their own (`position: relative`
+    keeps visually hidden texts inside them, else they lengthened the page by ~800 px).
+    Minimum 12 rem, so a very short window scrolls the page instead of squashing the panes.
+  - Find jobs: tabs root, the open tab panel, the Search view and the Saved view are the chain.
+    Open "Search details" scroll in a box of at most 30 % of the window that gives way first.
+    The search bar's own bottom margin went (the stack's gap was doubled). Saved and imported:
+    the five filters fit one row from about 1000 px ("Board: Any" instead of "On the board or
+    not").
+  - CV Studio: tabs root and the open tab's panel; the preview and the review take the height
+    left; Versions' edits and Approve/Export scroll side by side (stacked and scrolling together
+    below 1200 px); Tailor scrolls inside its panel. 960–1023 px: the stacked studio scrolls
+    inside the space left.
+  - Board: columns no longer grow the page: each column's cards scroll inside it (heading and
+    "+ Add" stay in view; a 4/6 px inset keeps focus rings inside), the List scrolls inside its
+    frame under a sticky header row. The row of columns keeps at least one column's height
+    (16 rem + 8 px), so a new user's setup notice makes the page scroll instead of cutting the
+    columns. Measured with the mockup fixture: board, list, Find jobs (both views), CV Studio
+    (three tabs) are exactly the window's height at 1585 × 992, 1280 × 800 and 768 × 1024
+    (board) / 1024 × 768 (CV Studio).
+  - e2e: `expectFillsWindow` in `e2e/helpers.ts` checks
+    `scrollHeight - innerHeight <= 0` at 1585 × 992 and 1280 × 800. Used in `discovery.spec.ts`
+    (results; saved and imported), `ats.spec.ts` (ATS review, Versions, Tailor to job) and
+    `core.spec.ts` (board), plus a new core test: eight saved roles in one column at 1280 × 800
+    → the column's cards scroll, "+ Add" and the window stay put, the last card scrolls into
+    view inside the column, the List with nine rows fits too.
+- **Job description text** (`app/discovery/derive.py`): inline tags (`b`, `strong`, `a`,
+  `span`, …) are removed without a space, so "<strong>Kotlin</strong>, Java" is "Kotlin, Java";
+  spaces left before closing punctuation (and after an opening bracket) are removed when the
+  mark ends a word (".NET" keeps its dot). New `description_text` (used by the Arbeitnow and
+  Greenhouse adapters) drops a posting's opening "About the role" heading (also "About this
+  job", "Über die Rolle", …, alone on the first line). Tests: `tests/test_discovery_derive.py`
+  (new, 14). Changed on purpose: `test_discovery_adapters.py` expected "Kotlin ." (the bug)
+  twice, `test_discovery_service.py` expected the excerpt and the board card's text to start
+  with "About the role". Stored listings keep their old text until their source delivers them
+  again (the upsert rewrites the description). Docs: `docs/DISCOVERY.md` §6.
+- **CV Studio issue card wording.** Suggested fix is one sentence that says the change
+  ("Move the contact details into the body, under your name."); the old "Accept '…'.
+  (Fixed by accepting an edit.)" pair is gone. The `fix` texts of the seven edit-backed checks
+  in `app/ats/checks.py` were rewritten that way (`test_ats_api.py` checked the old prefix; now
+  the new one). Other fix kinds name who fixes it in the label ("Suggested fix · Fixed by the
+  single-column export"). Under the buttons: "Apply fix saves the change as a new revision and
+  keeps your original file." Reviews stored before this keep their old fix text.
+- **Phones: Find jobs' filter chips** are one row that scrolls sideways (`role="group"`
+  "Search filters"; the row runs into the page padding so a cut-off chip shows there is more;
+  no scroll bar). Measured at 390 px: row 390 px wide, 1,019 px of chips, page not wider.
+- **Checks** (14 Dec 2026): `ruff format --check` 354 files formatted; `ruff check` all
+  passed; `pytest` 2,297 passed (+14), 14 deselected, 0 failed (65 s); offline evals identical
+  (19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0); `npm run lint` 0 warnings,
+  Prettier clean; `typecheck` passed; Vitest 79 files, 1,134 passed; build passed; e2e
+  `core`, `discovery`, `ats`: 15 passed (the full e2e suite runs at the end of P5).
+- **Screenshots** retaken in `docs/design/screenshots/p4/` (`DESIGN_LOGOS=1`): `board`,
+  `board-list`, `jobs`, `cv-document`, `cv-tailor`, `cv-versions` at 1585×992, 1280×800,
+  768×1024, 390×844, light and dark. `_problems.txt`: none.
 
 ### Baseline notes (what already looks broken or inconsistent)
 

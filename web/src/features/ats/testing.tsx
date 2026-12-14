@@ -188,7 +188,7 @@ export function makeFinding(overrides: Partial<CvFinding> = {}): CvFinding {
     measured: { column_switches: 11, column_line_pairs: 40, expected_column_switches: 1 },
     impact:
       "A parser that follows the stored order reads the sidebar and the main column as one mixed list.",
-    fix: "Accept 'Read the columns one after the other'.",
+    fix: "Read the columns one after the other, so the export holds every line once.",
     fix_kind: "suggestion",
     confidence: "medium",
     uncertainty: "Columns are detected from empty vertical strips on the page, a heuristic.",

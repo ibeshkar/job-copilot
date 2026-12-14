@@ -130,7 +130,7 @@ function SearchDetails({
   const [opened, setOpened] = useState(page.partial);
   const live = page.sources.filter((source) => source.source !== "saved");
   return (
-    <div className={classes.stack}>
+    <div className={`${classes.stack} ${results.details}`}>
       <div className={classes.inline} data-testid="search-status">
         <span data-testid="result-origin-short" data-origin={page.data_origin}>
           <ResultOriginBadge origin={page.data_origin} />
@@ -150,7 +150,12 @@ function SearchDetails({
           {opened ? "Hide search details" : "Search details"}
         </Button>
       </div>
-      {opened ? <SearchSummary page={page} onRetry={onRetry} retrying={retrying} /> : null}
+      {opened ? (
+        // On a wide screen the details scroll in a bounded box, so the results keep their room.
+        <div className={results.detailsBody}>
+          <SearchSummary page={page} onRetry={onRetry} retrying={retrying} />
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -319,7 +324,7 @@ export function SearchView() {
     }));
 
   return (
-    <div className={classes.stack} data-current-search={searchId ?? undefined}>
+    <div className={classes.stack} data-current-search={searchId ?? undefined} data-fill>
       <SearchBar
         values={values}
         errors={errors}

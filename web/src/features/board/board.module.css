@@ -70,16 +70,19 @@
   min-width: 0;
 }
 
-/* The board fills the window (see BoardView): the page root, the tabs and the Board panel are
-   flex columns that take the height left, so the columns end at the window's bottom edge and
-   grow only when their cards need more. */
+/* The board fills the window (see BoardView and shell.module.css): the page root, the tabs and
+   the Board and List panels are flex columns that take the height left, so the columns end at
+   the window's bottom edge. From 960 px the page never grows: a column with more cards than
+   fit scrolls its cards on its own, and the List scrolls inside its frame. */
 .page,
 .tabs,
-.boardPanel {
+.boardPanel,
+.listPanel {
   display: flex;
-  flex: 1 0 auto;
+  flex: 1 1 auto;
   flex-direction: column;
   min-width: 0;
+  min-height: 0;
 }
 
 /* ---- Columns --------------------------------------------------------------------------- */
@@ -95,9 +98,10 @@
 .columnsFrame {
   position: relative;
   display: flex;
-  flex: 1 0 auto;
+  flex: 1 1 auto;
   flex-direction: column;
   min-width: 0;
+  min-height: 0;
 }
 
 /* Only this row scrolls sideways; the page itself never does. `position: relative` keeps the
@@ -106,10 +110,14 @@
 .columns {
   position: relative;
   display: flex;
-  flex: 1 0 auto;
+  flex: 1 1 auto;
   align-items: stretch;
   gap: 16px;
   min-width: 0;
+  /* Never shorter than a column (16 rem + the 8 px under it): when the window has less room
+     (a setup notice above the board, a very short window) the page scrolls instead of the
+     row cutting its columns off. */
+  min-height: calc(16rem + 8px);
   padding-bottom: 8px;
   overflow-x: auto;
   overscroll-behavior-x: contain;
@@ -254,6 +262,7 @@
 
 .columnHeader {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 10px;
   min-height: 36px;
@@ -283,12 +292,22 @@
   color: var(--jc-color-heading);
 }
 
+/* The cards scroll inside their column when the window is shorter than they are (the column
+   heading and "+ Add" stay in view). The small inset keeps a card's focus ring and selected
+   outline inside the scroll box. `position: relative` keeps visually hidden texts inside it. */
 .columnBody {
+  position: relative;
   flex: 1 1 auto;
+  min-height: 0;
+  margin: -4px -6px;
+  padding: 4px 6px;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
 }
 
 /* Quieter than a link: secondary text, like the mockup (two classes beat Button's own). */
 .column .addInColumn {
+  flex: none;
   align-self: flex-start;
   margin-top: 8px;
   padding-inline: 8px;
@@ -546,7 +565,9 @@
 
 .tableWrap {
   position: relative;
-  overflow-x: auto;
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: auto;
   border: 1px solid var(--jc-color-border);
   border-radius: var(--mantine-radius-lg);
   background: var(--jc-color-surface);
@@ -555,6 +576,12 @@
 
 .table {
   min-width: 56rem;
+}
+
+/* The header row stays in view while the List scrolls inside its frame (stickyHeader). */
+.table thead {
+  background: var(--jc-color-surface);
+  box-shadow: inset 0 -1px 0 var(--jc-color-border);
 }
 
 .th {

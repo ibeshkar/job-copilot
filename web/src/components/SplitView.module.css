@@ -1,19 +1,25 @@
 /* List about 39% / detail about 61% from 960 px; one pane at a time below. On wide screens
-   both panes fit the window under the header and scroll on their own, so the list never
-   makes the page long and the open role stays in view. */
+   the split takes the height its page leaves (the page root has data-fill-viewport and every
+   wrapper on the way data-fill, see shell.module.css) and both panes scroll on their own, so
+   the list never makes the page long and the open role stays in view. */
 
 .split {
   display: grid;
+  flex: 1 1 auto;
   grid-template-columns: minmax(0, 39fr) minmax(0, 61fr);
+  grid-template-rows: minmax(0, 1fr);
   gap: var(--mantine-spacing-md);
-  align-items: start;
+  align-items: stretch;
+  /* Very short windows: the panes keep a usable height and the page scrolls instead. */
+  min-height: 12rem;
 }
 
+/* `position: relative` keeps visually hidden texts (absolutely positioned) inside the
+   scrolling pane; otherwise they escape it and lengthen the page. */
 .list,
 .detail {
-  position: sticky;
-  top: calc(var(--jc-shell-header-height) + var(--mantine-spacing-md));
-  max-height: calc(100dvh - var(--jc-shell-header-height) - 2 * var(--mantine-spacing-md));
+  position: relative;
+  min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -55,12 +61,13 @@
 @media (max-width: 59.99em) {
   .split {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    align-items: start;
+    min-height: 0;
   }
 
   .list,
   .detail {
-    position: static;
-    max-height: none;
     overflow: visible;
   }
 

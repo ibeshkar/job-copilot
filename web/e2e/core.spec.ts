@@ -21,7 +21,7 @@ import path from "node:path";
 
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import { E2E_PASSWORD, SCREENSHOT_DIR, authStatus, watchPage } from "./helpers";
+import { E2E_PASSWORD, SCREENSHOT_DIR, authStatus, expectFillsWindow, watchPage } from "./helpers";
 
 const REPO_ROOT = process.env.E2E_REPO_ROOT ?? path.resolve(process.cwd(), "..");
 const CV_PATH = path.join(REPO_ROOT, "data/samples/persona/alex_novak_cv.md");
@@ -294,6 +294,7 @@ test.describe("first run, board, memory, settings and help (offline)", () => {
       expect(layout.pageHeight).toBe(layout.windowHeight);
       expect(new Set(layout.bottoms).size).toBe(1);
       expect(layout.windowHeight - layout.bottoms[0]!).toBe(40);
+      await expectFillsWindow(page, "Applications board");
       // At 1280 px the Closed column is out of view: a fade and "Scroll columns right".
       const row = page.getByTestId("board-columns");
       const scrollRight = page.getByRole("button", { name: "Scroll columns right" });
@@ -372,6 +373,73 @@ test.describe("first run, board, memory, settings and help (offline)", () => {
       await expect(page.getByTestId("help-pending")).toHaveCount(0, { timeout: 30_000 });
       await expect(exchange.locator("script, iframe")).toHaveCount(0);
 
+      problems.assertNone();
+    });
+
+    test("a column with more cards than fit scrolls on its own; the page never does", async ({
+      page,
+      baseURL,
+    }) => {
+      test.setTimeout(90_000);
+      const problems = watchPage(page, baseURL!);
+      await registerNewUser(page, { name: "Tall Column", email: `core-tall-${RUN}@example.com` });
+      // A set-up account (sample profile and documents), as a returning user has: no setup
+      // callout above the board.
+      const csrf = { "X-Requested-With": "jobcopilot" };
+      const demo = await page.request.get("/api/v1/profile/demo");
+      expect(demo.ok(), "GET demo profile").toBe(true);
+      const { profile } = (await demo.json()) as { profile: unknown };
+      expect(
+        (await page.request.put("/api/v1/profile", { headers: csrf, data: profile })).ok(),
+      ).toBe(true);
+      const started = await page.request.post("/api/v1/documents/demo", { headers: csrf });
+      expect(started.ok(), "POST demo documents").toBe(true);
+      const { id: runId } = (await started.json()) as { id: string };
+      await expect
+        .poll(
+          async () =>
+            ((await (await page.request.get(`/api/v1/runs/${runId}`)).json()) as { status: string })
+              .status,
+          { timeout: 30_000 },
+        )
+        .toBe("succeeded");
+      const postingText = readFileSync(POSTING_PATH, "utf8");
+      // Eight saved roles: far more than one column shows at 1280 × 800 (offline, no model).
+      for (let index = 1; index <= 8; index += 1) {
+        const created = await page.request.post("/api/v1/jobs", {
+          headers: csrf,
+          data: {
+            text: `${postingText}\n\nReference number: TALL-${index}`,
+            title: `Tall column role ${index}`,
+            company: "Lumen Health",
+          },
+        });
+        expect(created.ok(), `POST /jobs #${index}`).toBe(true);
+      }
+      await page.goto("/board");
+      await expect(page.getByTestId("setup-callout")).toHaveCount(0);
+      const saved = page.getByTestId("column-saved");
+      await expect(saved.getByRole("listitem")).toHaveCount(8);
+      await expectFillsWindow(page, "Applications board with a tall column");
+      // The cards scroll inside their column; the heading and "+ Add" stay in view.
+      const body = page.locator("#column-saved-cards");
+      const sizes = await body.evaluate((el) => ({
+        scroll: el.scrollHeight,
+        client: el.clientHeight,
+      }));
+      expect(sizes.scroll).toBeGreaterThan(sizes.client);
+      const add = saved.getByRole("button", { name: "Add an application to Saved" });
+      await expect(add).toBeInViewport();
+      const lastCard = saved.getByRole("listitem").last();
+      await expect(lastCard).not.toBeInViewport();
+      await lastCard.scrollIntoViewIfNeeded();
+      await expect(lastCard).toBeInViewport();
+      await expect(add).toBeInViewport();
+      expect(await page.evaluate(() => window.scrollY)).toBe(0);
+      // The List scrolls inside its frame too, under a header row that stays in view.
+      await page.getByRole("tab", { name: "List" }).click();
+      await expect(page.getByTestId("board-table").getByRole("row")).toHaveCount(9);
+      await expectFillsWindow(page, "Applications list with eight rows");
       problems.assertNone();
     });
 

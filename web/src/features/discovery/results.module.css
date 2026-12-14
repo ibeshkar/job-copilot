@@ -2,11 +2,11 @@
 
 /* ---------------------------------------------------------------- search bar */
 
+/* No margin of its own: the page's stack puts the gap under it. */
 .searchBar {
   display: flex;
   flex-direction: column;
   gap: var(--mantine-spacing-md);
-  margin-bottom: var(--mantine-spacing-lg);
 }
 
 .searchRow {
@@ -74,6 +74,19 @@
   align-items: center;
 }
 
+/* The filter chips under the bar. On phones they stay in one row that scrolls sideways (the
+   row runs into the page padding, so a cut-off chip shows there is more). */
+.filterChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  align-items: center;
+}
+
+.filterChips > * {
+  flex: none;
+}
+
 .filterHint {
   margin: 0;
   color: var(--jc-color-text-muted);
@@ -111,6 +124,40 @@
 
   .searchButton {
     width: 100%;
+  }
+
+  .filterChips {
+    flex-wrap: nowrap;
+    gap: var(--mantine-spacing-sm);
+    margin-inline: calc(-1 * var(--jc-page-padding));
+    padding: 4px var(--jc-page-padding);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-padding-inline: var(--jc-page-padding);
+    scrollbar-width: none;
+  }
+
+  .filterChips::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* ---------------------------------------------------------------- search details */
+
+/* From 960 px Find jobs fills the window: the open search details share its height with the
+   results. They take at most 30 % of the window and give way first when room is short. */
+@media (min-width: 60em) {
+  .details {
+    flex: 0 1 auto;
+    min-height: 0;
+  }
+
+  .detailsBody {
+    position: relative;
+    min-height: 4rem;
+    max-height: 30dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
 }
 

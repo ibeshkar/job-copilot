@@ -56,7 +56,9 @@ export function JobsView({ initialView = "search", initialFilters }: JobsViewPro
   };
 
   return (
-    <Tabs value={view} onChange={change} keepMounted={false}>
+    // A workspace page: it fills the window and its result list and open role scroll on
+    // their own (data-fill-viewport / data-fill, see shell.module.css).
+    <Tabs value={view} onChange={change} keepMounted={false} data-fill-viewport>
       <PageHeader
         title="Find jobs"
         meta={<SavedSearchesMenu currentSearchId={currentSearchId} onOpen={openSearch} />}
@@ -76,10 +78,10 @@ export function JobsView({ initialView = "search", initialFilters }: JobsViewPro
           </Tabs.List>
         }
       />
-      <Tabs.Panel value="search">
+      <Tabs.Panel value="search" data-fill>
         <SearchView key={opened} />
       </Tabs.Panel>
-      <Tabs.Panel value="saved">
+      <Tabs.Panel value="saved" data-fill>
         <SavedListingsView initialFilters={initialFilters} />
       </Tabs.Panel>
     </Tabs>

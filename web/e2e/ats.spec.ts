@@ -13,7 +13,7 @@ import path from "node:path";
 
 import { expect, test, type Download, type Locator, type Page } from "@playwright/test";
 
-import { SCREENSHOT_DIR, ensureSignedIn, watchPage } from "./helpers";
+import { SCREENSHOT_DIR, ensureSignedIn, expectFillsWindow, watchPage } from "./helpers";
 
 const FIXTURES =
   process.env.ATS_FIXTURE_DIR ?? path.resolve(process.cwd(), "..", "data", "fixtures", "ats");
@@ -187,6 +187,8 @@ test.describe("ATS CV review (offline, synthetic CVs)", () => {
     await expect(page).toHaveURL(/issue=header_footer_contact/);
     await expect(page.getByTestId("cv-highlight")).toHaveCount(2);
     await page.screenshot({ path: `${SCREENSHOT_DIR}/ats-preview-highlight.png` });
+    // A workspace page: the page preview and the review scroll on their own, the page does not.
+    await expectFillsWindow(page, "CV Studio, ATS review");
     // An issue about the whole page has no exact place: nothing is marked.
     await issues
       .locator('article[data-finding="columns:page1"]')
@@ -248,6 +250,7 @@ test.describe("ATS CV review (offline, synthetic CVs)", () => {
     await expect(columns).toHaveAttribute("data-status", "accepted");
     await expect(columns.getByText("Current text", { exact: true })).toBeVisible();
     await expect(columns.getByText("Proposed text", { exact: true })).toBeVisible();
+    await expectFillsWindow(page, "CV Studio, Versions");
     const heading = suggestion(page, EDITS.heading);
     await expect(heading).toHaveAttribute("data-status", "rejected");
     await expect(heading).toContainText("Rejected: not in your CV");
@@ -395,6 +398,7 @@ test.describe("ATS CV review (offline, synthetic CVs)", () => {
     const documentId = await upload(page, WORD);
     await expect(page).toHaveURL(new RegExp(`/cv/${documentId}\\?tab=tailor&listing=999999`));
     await expect(tab(page, /^Tailor to job/)).toHaveAttribute("aria-selected", "true");
+    await expectFillsWindow(page, "CV Studio, Tailor to job");
 
     // A Word file has no fixed pages: its text in parser order, styled as a page.
     await tab(page, /^ATS review/).click();

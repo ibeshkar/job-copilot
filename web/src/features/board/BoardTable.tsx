@@ -81,7 +81,7 @@ export function BoardTable({
 
   return (
     <div className={classes.tableWrap}>
-      <Table className={classes.table} highlightOnHover data-testid="board-table">
+      <Table className={classes.table} highlightOnHover stickyHeader data-testid="board-table">
         <caption>
           <VisuallyHidden>
             Applications

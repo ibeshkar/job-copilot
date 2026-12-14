@@ -306,8 +306,8 @@ def _reading_order(
         },
         impact="A parser that follows the stored order reads the sidebar and the main "
         "column as one mixed list, so entries are filed under the wrong heading.",
-        fix="Accept 'Read the columns one after the other'. The export then holds every "
-        "line once, in a single column.",
+        fix="Read the columns one after the other, so the export holds every line once, "
+        "in a single column.",
         confidence="high" if by_structure else "medium",
         uncertainty=(
             "A layout table is read row by row by readers that follow the document order."
@@ -434,7 +434,7 @@ def _tables(extraction: Extraction) -> list[CvFinding]:
                 measured={"rows": table.rows, "cols": table.cols, "lines": len(inside)},
                 impact="Values that belong together (skill and level, date and job) are "
                 "split across lines, and some readers skip table text.",
-                fix="Accept 'Write the table as lines' to turn each row into one line of text.",
+                fix="Write each row of the table as one line of text.",
                 confidence="high" if extraction.file_type == "docx" else "medium",
                 uncertainty=""
                 if extraction.file_type == "docx"
@@ -500,7 +500,7 @@ def _header_footer(extraction: Extraction, intended: CvSectionReport) -> list[Cv
             },
             impact="If a parser skips headers and footers, the candidate record is created "
             "without these details and a recruiter cannot reach you.",
-            fix="Accept 'Move contact details into the body' to put them under your name.",
+            fix="Move the contact details into the body, under your name.",
             confidence="high" if is_docx else "low",
             uncertainty=""
             if is_docx
@@ -572,7 +572,7 @@ def _section_headings(
                 measured={"section": span.kind, "lines": len(span.line_indexes) - 1},
                 impact="A parser that does not know this wording cannot tell what the lines "
                 "below it are.",
-                fix=f"Accept the edit to rename it to '{proposal}'.",
+                fix=f"Rename the heading to '{proposal}'.",
                 confidence="medium",
                 uncertainty="This review recognised the wording from its own list; whether "
                 "a given parser does is not documented.",
@@ -720,7 +720,7 @@ def _fonts(extraction: Extraction) -> list[CvFinding]:
                 measured={"ligatures": fonts.ligatures},
                 impact="A word containing a ligature does not match the same word typed "
                 "normally ('proﬁcient' vs 'proficient').",
-                fix="Accept 'Replace ligature characters' to write them as normal letters.",
+                fix="Write the ligature characters as normal letters.",
                 confidence="high",
             )
         )
@@ -737,7 +737,7 @@ def _fonts(extraction: Extraction) -> list[CvFinding]:
                 evidence=f"{_plural(len(spaced), 'line')} have a space between every letter.",
                 measured={"letter_spaced_lines": len(spaced)},
                 impact="'S K I L L S' is read as six one-letter words, not as 'Skills'.",
-                fix="Accept the edits that write these lines without the extra spaces.",
+                fix="Write these lines without the spaces between the letters.",
                 confidence="high",
             )
         )
@@ -810,7 +810,7 @@ def _job_titles(extraction: Extraction, parser: CvSectionReport) -> list[CvFindi
                     f"({', '.join(found)}).",
                     measured={"abbreviations": found},
                     impact="An abbreviated title may not be recognised as a job title.",
-                    fix=f"Accept the edit to write '{expanded.strip()}'.",
+                    fix=f"Write the title out in full as '{expanded.strip()}'.",
                     confidence="medium",
                     uncertainty="If the abbreviation is part of your official title, keep it.",
                 )
