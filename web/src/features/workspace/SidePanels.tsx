@@ -21,6 +21,7 @@ import {
   ErrorAlert,
   ExternalLink,
   RunProgress,
+  StageTimeline,
   StatusBadge,
   UntrustedText,
 } from "@/components";
@@ -728,18 +729,6 @@ export function DetailsPanel({ jobId, job }: { jobId: number; job: JobDetail | u
 
 // ---------------------------------------------------------------- history
 
-const SOURCE_LABELS: Record<string, string> = {
-  manual: "You",
-  copilot: "Copilot Chat",
-  workflow: "Application workflow",
-  gmail: "Gmail tracking",
-  discovery: "Job search",
-};
-
-function stageLabel(status: string): string {
-  return isBoardStage(status) ? boardStageStyles[status].label : status;
-}
-
 export function HistoryPanel({ jobId }: { jobId: number }) {
   const queryClient = useQueryClient();
   const history = useHistoryQuery(jobId);
@@ -757,7 +746,7 @@ export function HistoryPanel({ jobId }: { jobId: number }) {
     <Section
       id="history-heading"
       title="History"
-      intro="Every move of this card between board columns, newest first."
+      intro="Every move of this card between board columns, newest first. The latest move can be undone."
     >
       {history.isPending ? <Loading what="the history" /> : null}
       <ErrorAlert
@@ -775,39 +764,11 @@ export function HistoryPanel({ jobId }: { jobId: number }) {
         />
       ) : null}
       {history.data && history.data.length > 0 ? (
-        <ol className={classes.plainList} aria-label="Card moves, newest first">
-          {history.data.map((event) => (
-            <li
-              key={event.id}
-              className={`${classes.card} ${classes.cardStack}`}
-              data-undone={event.undone ? "true" : undefined}
-            >
-              <p className={classes.text}>
-                <strong>
-                  {stageLabel(event.from_status)} → {stageLabel(event.to_status)}
-                </strong>
-                {event.undone ? " (undone)" : ""}
-              </p>
-              <p className={classes.muted}>
-                {SOURCE_LABELS[event.source] ?? event.source} · {formatDateTime(event.created_at)}
-                {event.reason ? ` · ${event.reason}` : ""}
-              </p>
-              {event.can_undo ? (
-                <div className={classes.actions}>
-                  <Button
-                    variant="default"
-                    size="xs"
-                    onClick={() => undo.mutate(event)}
-                    loading={undo.isPending}
-                    aria-label={`Undo the move to ${stageLabel(event.to_status)}`}
-                  >
-                    Undo this move
-                  </Button>
-                </div>
-              ) : null}
-            </li>
-          ))}
-        </ol>
+        <StageTimeline
+          moves={history.data}
+          onUndo={(move) => undo.mutate(move as BoardEvent)}
+          undoingId={undo.isPending ? (undo.variables?.id ?? null) : null}
+        />
       ) : null}
     </Section>
   );

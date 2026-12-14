@@ -5,7 +5,7 @@
 export const SESSION_COOKIE = "jc_session";
 export const LOGIN_PATH = "/login";
 export const REGISTER_PATH = "/register";
-export const HOME_PATH = "/board";
+export const HOME_PATH = "/overview";
 
 const PUBLIC_PATHS = [LOGIN_PATH, REGISTER_PATH] as const;
 
@@ -71,8 +71,8 @@ export interface NavItem {
   temporary?: boolean;
 }
 
-/** The board filtered to one stage (BoardView reads `?stage=`). */
-export const INTERVIEW_PREP_PATH = "/board?stage=interview";
+/** The Interview prep list (jobs in the Interview stage and their practice sessions). */
+export const INTERVIEW_PREP_PATH = "/interview";
 
 /** The main navigation, in the order of the job seeker's journey. */
 export const NAV_ITEMS: readonly NavItem[] = [
@@ -82,7 +82,6 @@ export const NAV_ITEMS: readonly NavItem[] = [
     label: "Overview",
     description: "What needs your attention today.",
     group: "work",
-    temporary: true,
   },
   {
     key: "jobs",
@@ -109,9 +108,8 @@ export const NAV_ITEMS: readonly NavItem[] = [
     key: "interview",
     href: INTERVIEW_PREP_PATH,
     label: "Interview prep",
-    description: "Your applications in the Interview stage.",
+    description: "Practise for the applications in the Interview stage.",
     group: "work",
-    temporary: true,
   },
   {
     key: "inbox",
@@ -161,6 +159,8 @@ export function navItem(key: NavKey): NavItem {
  * item only on its exact address, otherwise the item whose page contains `pathname`.
  */
 export function activeNavKey(pathname: string, search = ""): NavKey | null {
+  // A practice session lives under its job, but belongs to Interview prep.
+  if (/^\/board\/\d+\/interview\/?$/.test(pathname)) return "interview";
   const query = new URLSearchParams(search);
   for (const item of NAV_ITEMS) {
     if (!item.temporary) continue;

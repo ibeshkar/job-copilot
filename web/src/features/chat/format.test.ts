@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   argEntries,
   argSummary,
+  readableArgEntries,
   asBoardStage,
   asJobId,
   describeToolResult,
@@ -82,6 +83,26 @@ describe("tool arguments", () => {
     expect(argSummary(args)).toBe("company: Lumen Health · k: 5 · remote only: true");
     expect(argSummary({})).toBe("");
     expect(argEntries({ filter: { a: 1 } })).toEqual([{ name: "filter", value: '{"a":1}' }]);
+  });
+
+  it("keeps only the words a tool was asked for: no ids, switches, numbers or objects", () => {
+    expect(
+      readableArgEntries({
+        job_id: "6",
+        thread_ids: "a,b",
+        refresh: false,
+        k: 5,
+        filter: { a: 1 },
+        company: "Lumen Health",
+        city_or_region: "Berlin",
+        idea: "kept: ends in id only as a word part",
+      }),
+    ).toEqual([
+      { name: "company", value: "Lumen Health" },
+      { name: "city or region", value: "Berlin" },
+      { name: "idea", value: "kept: ends in id only as a word part" },
+    ]);
+    expect(readableArgEntries(null)).toEqual([]);
   });
 
   it("cuts a very long value", () => {

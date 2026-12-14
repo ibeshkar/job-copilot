@@ -22,13 +22,13 @@
   align-items: center;
   gap: var(--mantine-spacing-xs);
   width: 100%;
-  min-height: 2.5rem;
+  min-height: 3rem;
   padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
   border: 1px solid var(--jc-color-border);
-  border-top: 3px solid var(--jc-color-border-strong);
-  border-radius: var(--mantine-radius-sm);
+  border-bottom: 4px solid var(--jc-color-divider);
+  border-radius: var(--jc-radius-card);
   background: var(--jc-color-surface);
-  color: var(--jc-color-text-muted);
+  color: var(--jc-color-text-secondary);
   font: inherit;
   font-size: var(--mantine-font-size-sm);
   text-align: start;
@@ -45,8 +45,8 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 1.4rem;
-  height: 1.4rem;
+  width: 1.6rem;
+  height: 1.6rem;
   border: 1px solid var(--jc-color-border-strong);
   border-radius: 50%;
   font-size: var(--mantine-font-size-xs);
@@ -60,7 +60,7 @@
 }
 
 .step[data-state="done"] .button {
-  border-top-color: var(--jc-tone-green-fg);
+  border-bottom-color: var(--jc-indicator-green);
   color: var(--jc-color-text);
 }
 
@@ -71,7 +71,9 @@
 }
 
 .step[data-state="current"] .button {
-  border-top-color: var(--jc-color-accent);
+  border-color: var(--jc-color-accent);
+  border-bottom-color: var(--jc-color-primary);
+  background: var(--jc-color-selected);
   color: var(--jc-color-text);
   font-weight: 700;
 }

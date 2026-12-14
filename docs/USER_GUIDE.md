@@ -26,11 +26,22 @@ Docker and the real setup with your own keys.
 
 ## Getting around
 
-The menu on the left (on a phone: the menu button, top left) has **Board**, **Jobs**, **ATS CV
-review**, **Copilot chat**, **Gmail tracking**, **What I know about you**, **Help** and
-**Settings**. If the server has no AI key, or the AI service rejects it, every page shows the
-banner "AI features aren't available right now". You can still browse and edit your saved jobs;
-**Check the AI setup in Settings** shows what is wrong.
+The menu on the left (on a phone: the menu button, top left) has **Overview**, **Find jobs**,
+**Applications**, **CV Studio**, **Interview prep**, **Inbox**, **Copilot Chat**, **Memory**,
+**Help** and **Settings**. After signing in you land on the **Overview**. If the server has no
+AI key, or the AI service rejects it, every page shows the banner "AI features aren't available
+right now". You can still browse and edit your saved jobs; **Settings → AI model and key** shows
+what is wrong.
+
+### Overview
+
+One tile per stage with its number of applications (a tile opens the board filtered to that
+stage), then **Needs your attention** (Gmail updates to confirm, AI steps that failed, next
+actions that are overdue), **Recent changes** (stage moves with their source; the latest move
+of a card has **Undo**), **Upcoming interviews** (the next 7 days), **Next actions** and, for
+pinned saved searches, how many new results the last run found. The numbers are the same as on
+the board. While setup is incomplete, **Get started in three steps** comes first: add your CV,
+find a job, connect Gmail.
 
 ## Getting started
 
@@ -134,7 +145,12 @@ revision, it may learn the rule "Avoid the word 'passionate'".
 
 ## Use case 3: "Prepare me for the interview"
 
-1. On the job's page, click **Interview practice**. It needs a finished fit analysis.
+**Interview prep** in the menu lists the applications in the Interview stage with the interview
+date, the last practice and its score, and **Start practice** or **Continue**. Below it,
+practice for other applications.
+
+1. On the job's page (or from **Interview prep**), click **Interview practice**. It needs a
+   finished fit analysis.
 2. Click **Start practice interview**. You get **5 questions**, one at a time: behavioural,
    technical, and one about a gap the fit analysis found.
 3. Write **Your answer** and click **Submit answer** (or Ctrl+Enter, ⌘+Enter on a Mac). You get
@@ -208,7 +224,7 @@ revision, it may learn the rule "Avoid the word 'passionate'".
 - Before it **changes your board**, it asks: **Approve this change** or **Decline**. Before it
   **opens a link you didn't paste**, it shows the exact address: **Approve and open this link**
   or **Decline**. Several at once: **Approve all N** or **Decline all**.
-- **Tools the copilot may use** (below the chat) and **Settings → Copilot tools** switch tools
+- **Tools the copilot may use** (below the chat) and **Settings → Tools** switch tools
   on or off. Switching a tool on never skips its approval.
 - An answer that hits its limit (model calls, tokens, cost or time) stops and says so. **Continue
   the answer** picks it up from its last saved step.
@@ -319,15 +335,24 @@ tables by action, model and workflow. Costs are estimates from list prices in US
 
 ## Settings
 
-**Account** (**Sign out**), **Appearance** (light, dark or as your device), **This server**
-(offline mode, and whether the AI model, web search and Gmail are set up; **Key check** says
-whether the AI service accepts the server's key), **AI model** (read-only), **Copilot tools**
-(the same switches as in the chat, with **Reset to defaults**). Keys are never shown here.
+Six sections, listed on the left: **Account** (who is signed in, **Sign out**, the theme: light,
+dark or as your device), **AI model and key** (offline mode, whether the AI model and web search
+are set up, **Key check** for the server's key, the model in use and the prices of the models
+the administrator can choose; read-only), **Tools** (the same switches as in the chat, with
+**Reset to defaults**), **Company logos** (on or off, and what Logo.dev learns), **Gmail**
+(whether it is set up, token encryption, **Gmail connection**) and **Data and privacy**
+(tracing, **What is stored about me**, usage and cost, job sources, deleting all your data).
+Keys are never shown here.
 
 ## Help page
 
-**Help** explains how the app works and what happens to your data. Under **Ask the help bot**,
-type a question and click **Ask**; answers come from this guide only.
+**Help** has short tutorials: search them with **Search guides…**, pick one on the left, and
+follow it step by step on the right (**Step N of M**, **Back**, **Next**, **Done**). Each step
+runs in **practice mode** on the app's real parts with made-up data: practice changes never
+affect your board and nothing is saved on the server. Your progress is remembered in this
+browser; **Restart** starts a tutorial again, and **Open {page} ↗** takes you to the real page.
+Below: questions and answers, what happens to your data, and **Ask the help bot** (type a
+question and click **Ask**; answers come from this guide only).
 
 ## Offline demo mode
 

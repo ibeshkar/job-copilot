@@ -129,7 +129,11 @@ describe("SettingsView", () => {
   it("never offers a field for a key", async () => {
     setup();
     await screen.findByTestId("status-ai");
-    expect(screen.queryByLabelText(/key/i)).not.toBeInTheDocument();
+    // No form field is labelled with "key" (the section "AI model and key" is a heading).
+    const fields = screen
+      .queryAllByLabelText(/key/i)
+      .filter((element) => element.matches("input, textarea, select"));
+    expect(fields).toEqual([]);
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
   });
 
@@ -194,17 +198,38 @@ describe("SettingsView", () => {
     expect(within(alert).getByRole("button", { name: "Try again" })).toBeInTheDocument();
   });
 
-  it("links to the pages where the mailbox and the job sources are managed", () => {
+  it("has the six sections, and links to the pages where things are managed", () => {
     setup();
-    const links = screen.getByTestId("settings-connections");
-    expect(within(links).getByRole("link", { name: "Gmail connection" })).toHaveAttribute(
+    const toc = screen.getByRole("navigation", { name: "Settings sections" });
+    expect(
+      within(toc)
+        .getAllByRole("link")
+        .map((link) => link.textContent),
+    ).toEqual([
+      "Account",
+      "AI model and key",
+      "Tools",
+      "Company logos",
+      "Gmail",
+      "Data and privacy",
+    ]);
+    const gmail = screen.getByTestId("settings-gmail");
+    expect(within(gmail).getByRole("link", { name: "Gmail connection" })).toHaveAttribute(
       "href",
-      "/gmail",
+      "/gmail?view=settings",
     );
-    expect(within(links).getByRole("link", { name: "Job sources" })).toHaveAttribute(
+    const privacy = screen.getByTestId("settings-privacy");
+    expect(within(privacy).getByRole("link", { name: "Job sources" })).toHaveAttribute(
       "href",
       "/jobs/sources",
     );
+    expect(within(privacy).getByRole("link", { name: "What is stored about me" })).toHaveAttribute(
+      "href",
+      "/memory",
+    );
+    expect(
+      within(screen.getByTestId("settings-logos")).getByTestId("company-logos-switch"),
+    ).toBeInTheDocument();
   });
 });
 

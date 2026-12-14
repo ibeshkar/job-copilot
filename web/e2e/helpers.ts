@@ -75,7 +75,7 @@ export async function signIn(page: Page, email: string = E2E_EMAIL): Promise<voi
 
 /**
  * Ends on /board with a session: registers the test account while the server still accepts
- * registrations (a fresh stack), otherwise signs in with it. `email` (from `ownAccount`) picks
+ * registrations (a fresh stack), otherwise signs in with it (which lands on Overview first). `email` (from `ownAccount`) picks
  * a spec file's own account; it falls back to the shared one when registration is closed.
  */
 export async function ensureSignedIn(
@@ -98,7 +98,9 @@ export async function ensureSignedIn(
   }
   await page.goto("/login");
   await signIn(page, account);
-  await expect(page).toHaveURL(/\/board$/);
+  await expect(page).toHaveURL(/\/overview$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Overview" })).toBeVisible();
+  await page.goto("/board");
   await expect(page.getByRole("heading", { level: 1, name: "Applications" })).toBeVisible();
   return "signed-in";
 }

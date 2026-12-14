@@ -12,6 +12,7 @@ from functools import partial
 import pytest
 from sqlmodel import SQLModel
 
+from app.db import repo
 from app.discovery.models import AlertImport
 from app.gmail import service as gmail_service
 from app.gmail.fixture_client import FixtureGmailClient, load_mailbox
@@ -180,6 +181,42 @@ def test_no_email_text_is_in_any_inbox_response(inbox_api, monkeypatch) -> None:
     for sentence in never:
         assert sentence not in text, sentence
     assert "[[date" not in text and "um 10:00 Uhr" not in text
+
+
+def test_signals_are_served_as_rule_phrases_only(inbox_api, monkeypatch) -> None:
+    """A signal kept with a message's own words (before they were cut) comes back as the
+    rule's wording; one that no rule matches whole is not served at all."""
+    client = inbox_api
+    set_up_mailbox(client, monkeypatch)
+    invitation = next(
+        i
+        for i in get(client, "/gmail/updates?limit=100")["items"]
+        if i["message"] and i["message"]["message_id"] == "m020"
+    )
+    with repo.session_scope() as session:
+        row = session.get(GmailEvidence, invitation["message"]["id"])
+        assert row is not None
+        row.signals_json = json.dumps(
+            [
+                "subject: einladung zum vorstellungsgespräch",
+                "body: invite you to a video interview with kranich health",
+                "body: invite you to a video interview",
+                "body: dear mira, see you on tuesday",
+            ]
+        )
+        session.add(row)
+    served = next(
+        i
+        for i in get(client, "/gmail/updates?limit=100")["items"]
+        if i["message"] and i["message"]["message_id"] == "m020"
+    )["message"]["signals"]
+    assert served == [
+        "subject: einladung zum vorstellungsgespräch",
+        "body: invite you to a … interview",
+    ]
+    evidence = get(client, "/gmail/evidence?limit=200")
+    text = json.dumps(evidence, ensure_ascii=False)
+    assert "video" not in text and "see you on tuesday" not in text
 
 
 def test_gmail_tables_have_no_column_for_email_text() -> None:

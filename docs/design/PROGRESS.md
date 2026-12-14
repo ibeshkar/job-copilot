@@ -5,18 +5,15 @@ Read this first in every redesign session, together with `prompts/RULES.md` and
 
 ## Status
 
-- **Current phase:** P5 (Inbox and Copilot Chat) done: P5a Inbox and P5b Copilot Chat (below),
-  waiting for review. P4 **accepted** (14 Dec 2026) with four fixes, done in "P4 follow-up" below.
+- **Current phase:** P6 done (Overview, Interview prep, Help and the remaining pages), waiting
+  for review; see "P6" below. P5 **accepted** (14 Dec 2026) with five fixes, done in "P5 follow-up" below.
+  P4 **accepted** (14 Dec 2026) with four fixes, done in "P4 follow-up" below.
   P3 gate: `tld` was declared in `pyproject.toml` (commit `chore(deps): declare tld`).
 - **P2 gate: approved** by the user on 13 Dec 2026, with two small fixes (board height and the
   sideways scroll hint, see "P2 follow-up" below). P3–P6 may now run.
 
 ### Temporary until a later phase
 
-- **Overview** (sidebar) opens `/board`; it is never marked as the current page. P6 builds the
-  Overview page.
-- **Interview prep** (sidebar) opens `/board?stage=interview`: the board with only the Interview
-  column and a "Show all stages" link. P6 builds the Interview prep page.
 - Header **search** and **notification bell** are not rendered (P7).
 - **Icons:** the shell and shared components use the `<Icon>` helper (`web/src/components/
   Icon.tsx`). Feature pages still import Tabler icons directly; a global rule
@@ -24,7 +21,8 @@ Read this first in every redesign session, together with `prompts/RULES.md` and
   `<Icon>` when its phase restyles it (P4, P5, P6). The board's new parts (cards, columns,
   list, menus, toast, Gmail chip) use `<Icon>`; the drawer's history list does not yet. Find
   jobs (search, results, role, saved searches, sources page) uses `<Icon>` since P4a, CV Studio
-  (`web/src/features/ats/`) since P4b, the Inbox (`web/src/features/gmail/`) since P5a, the chat (`web/src/features/chat/`) since P5b. `IconSize` gained 14 (inside a badge or chip).
+  (`web/src/features/ats/`) since P4b, the Inbox (`web/src/features/gmail/`) since P5a, the chat (`web/src/features/chat/`) since P5b, and Overview, Interview prep, Help, Memory,
+  Settings and the job history since P6. `IconSize` gained 14 (inside a badge or chip).
 - `web/DESIGN.md` still describes the old look under a note that names what changed; P8
   rewrites it.
 
@@ -34,17 +32,17 @@ Run on 13 Dec 2026 on `main` at `f95abfd` (before any redesign change), macOS, P
 Node 24.22.3, Next.js 16.4.6. All green. "Final" is the same suite on the P0 commit (new
 fixture test included).
 
-| Check | Baseline (main) | Final (P0) | P1 | P2 | P3 | P4a | P4b | P5a | P5b | Duration (P4b) |
-|---|---|---|---|---|---|---|---|---|---|---|
-| `uv run ruff format --check .` | 342 files formatted | 344 files formatted | 344 files formatted | 344 files formatted | 348 files formatted | 350 files formatted | 352 files formatted | 358 files formatted | 361 files formatted | < 1 s |
-| `uv run ruff check .` | all passed | all passed | all passed | all passed | all passed | all passed | all passed | all passed | all passed | < 1 s |
-| `uv run pytest` | 2,180 passed, 14 `live` deselected, 0 failed | 2,187 passed (+7 new), 14 `live` deselected, 0 failed | 2,187 passed, 14 deselected, 0 failed | 2,194 passed (+7: card fields, starting stage), 14 deselected, 0 failed | 2,258 passed (+64: domain resolver, platforms, Greenhouse, Gmail senders, user override, backfill migration, PATCH and display API, two-user isolation), 14 deselected, 0 failed | 2,270 passed (+12: saved searches save/rename/unpin/delete, restore, pinned first and never pruned, limits, two-user isolation; skills check found/not found/no documents/other user's documents/cache/zero model calls; job-type tags; migration 50 upgrade), 14 deselected, 0 failed | 2,283 passed (+13: boxes on the page for header/footer, two-column reading order, every box on its page, no match → no box, cut excerpt, repeated line once, clean samples; API: Word file has none, review stores them, original PDF inline to its owner only, Word file 404, hostile file name), 14 deselected, 0 failed in 2 of 3 runs; 1 run had 1 failure in `test_checkpointing.py` thread race (see P4b open issues) | 2,327 passed (+30: interview time EN/DE/ambiguous 22, Inbox API 7, migration 51/60 upgrade 1), 14 deselected, 0 failed | 2,336 passed (+9: chat feedback API 8 — stable ids, provenance, replace, 404s, delete, validation, two-user isolation and thread delete, salary and company cards; `chat_feedback` table on an old database 1), 14 deselected, 0 failed | 65 s |
-| `JOBCOPILOT_OFFLINE=true uv run python -m evals.offline.run` | 19 / 19 cases; claim precision 1.0, recall 1.0; schema-valid 163 / 169, invalid accepted 0; approvals 12 / 12; cost $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | 3 s |
-| `npm run lint` | passed (0 warnings) | passed (0 warnings) | passed (0 warnings); Prettier clean | passed (0 warnings); Prettier clean | passed (0 warnings); Prettier clean | passed (0 warnings); Prettier clean | passed (0 warnings); Prettier clean | passed (0 warnings); Prettier clean | passed (0 warnings); Prettier clean | 6 s |
-| `npm run typecheck` | passed | passed | passed | passed | passed | passed | passed | passed | passed | 2 s |
-| `npm test` (Vitest) | 71 files, 889 passed | 71 files, 889 passed | 73 files, 1,011 passed (+122: tokens, theme defaults, initials, nav, board stage filter) | 73 files, 1,045 passed (+34: card anatomy, sorting, list view, Closed column, per-column Add, Gmail chip, CompanyLogo, FilterMenu, SortMenu, 3 contrast pairs) | 77 files, 1,086 passed (+36: logo address and rules, CompanyLogo image/404/alt/sizes, Settings switch, domain editor, logo tile contrast, CSP) | 78 files, 1,105 passed (+19 net: search bar menus and re-search on close, all pages read, sort and source filter, URL selection and Back, filter problems, detail pane chips/full text, Apply → "Did you apply?", Tailor and fit analysis, skills panel, result card, saved searches menu, labels, SplitView, 2 contrast pairs; old SearchForm/pagination/"Review my CV" cases replaced) | 79 files, 1,134 passed (+29 net: readability panel, issue card actions and outcomes, page preview toolbar/highlights/no-box note/fallbacks, header Export CV and Upload CV, three tabs and legacy addresses, `tab=tailor` from Find jobs, indicator and page-mark contrast pairs) | 81 files, 1,162 passed (+28: Inbox helpers 11, Inbox list and update 11, Gmail page tabs and settings, `?alert=` filter, 2 contrast pairs) | 83 files, 1,177 passed (+15: safe Markdown 6, salary and company cards, follow-up templates, Copy and 👍/👎 9) | 14 s |
-| `npm run build` | passed (17 static pages generated) | passed (17 static pages) | passed | passed | passed | passed | passed; pdf.js only in the `/cv/[documentId]` chunks, worker served from `_next/static/media` | passed | passed | 30 s |
-| `npm run e2e` (Playwright) | 38 passed, 1 skipped | 38 passed, 1 skipped (same test); 39 tests listed, the `@design-baseline` spec excluded | 38 passed, 1 skipped (same test) | 38 passed, 1 skipped (same test) | 45 passed (+7: `logos.spec.ts` 6, `shell.spec.ts` CSP images 1), 1 skipped (same test) | 45 passed, 1 skipped (same test); `discovery.spec.ts` rewritten for the new page (4 tests) | 46 passed (+1: Word file in CV Studio from `tab=tailor`), 1 skipped (same test); `ats.spec.ts` rewritten for CV Studio | 47 passed, 1 skipped (same test); `gmail.spec.ts` rewritten for the Inbox (4 tests) | 47 passed, 1 skipped (same test); `chat.spec.ts` gains rating, follow-up and fill-window steps | 89 s |
+| Check | Baseline (main) | Final (P0) | P1 | P2 | P3 | P4a | P4b | P5a | P5b | P6 | Duration (P4b) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `uv run ruff format --check .` | 342 files formatted | 344 files formatted | 344 files formatted | 344 files formatted | 348 files formatted | 350 files formatted | 352 files formatted | 358 files formatted | 361 files formatted | 363 files formatted | < 1 s |
+| `uv run ruff check .` | all passed | all passed | all passed | all passed | all passed | all passed | all passed | all passed | all passed | all passed | < 1 s |
+| `uv run pytest` | 2,180 passed, 14 `live` deselected, 0 failed | 2,187 passed (+7 new), 14 `live` deselected, 0 failed | 2,187 passed, 14 deselected, 0 failed | 2,194 passed (+7: card fields, starting stage), 14 deselected, 0 failed | 2,258 passed (+64: domain resolver, platforms, Greenhouse, Gmail senders, user override, backfill migration, PATCH and display API, two-user isolation), 14 deselected, 0 failed | 2,270 passed (+12: saved searches save/rename/unpin/delete, restore, pinned first and never pruned, limits, two-user isolation; skills check found/not found/no documents/other user's documents/cache/zero model calls; job-type tags; migration 50 upgrade), 14 deselected, 0 failed | 2,283 passed (+13: boxes on the page for header/footer, two-column reading order, every box on its page, no match → no box, cut excerpt, repeated line once, clean samples; API: Word file has none, review stores them, original PDF inline to its owner only, Word file 404, hostile file name), 14 deselected, 0 failed in 2 of 3 runs; 1 run had 1 failure in `test_checkpointing.py` thread race (see P4b open issues) | 2,327 passed (+30: interview time EN/DE/ambiguous 22, Inbox API 7, migration 51/60 upgrade 1), 14 deselected, 0 failed | 2,336 passed (+9: chat feedback API 8 — stable ids, provenance, replace, 404s, delete, validation, two-user isolation and thread delete, salary and company cards; `chat_feedback` table on an old database 1), 14 deselected, 0 failed | 2,354 passed (+6 over the P5 follow-up: Overview numbers match the board, interviews and due actions, Undo only on the latest move, open reviews and failed runs, two-user isolation, bad limits), 14 deselected, 0 failed | 65 s |
+| `JOBCOPILOT_OFFLINE=true uv run python -m evals.offline.run` | 19 / 19 cases; claim precision 1.0, recall 1.0; schema-valid 163 / 169, invalid accepted 0; approvals 12 / 12; cost $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | 3 s |
+| `npm run lint` | passed (0 warnings) | passed (0 warnings) | passed (0 warnings); Prettier clean | passed (0 warnings); Prettier clean | passed (0 warnings); Prettier clean | passed (0 warnings); Prettier clean | passed (0 warnings); Prettier clean | passed (0 warnings); Prettier clean | passed (0 warnings); Prettier clean | passed (0 warnings); Prettier clean | 6 s |
+| `npm run typecheck` | passed | passed | passed | passed | passed | passed | passed | passed | passed | passed | 2 s |
+| `npm test` (Vitest) | 71 files, 889 passed | 71 files, 889 passed | 73 files, 1,011 passed (+122: tokens, theme defaults, initials, nav, board stage filter) | 73 files, 1,045 passed (+34: card anatomy, sorting, list view, Closed column, per-column Add, Gmail chip, CompanyLogo, FilterMenu, SortMenu, 3 contrast pairs) | 77 files, 1,086 passed (+36: logo address and rules, CompanyLogo image/404/alt/sizes, Settings switch, domain editor, logo tile contrast, CSP) | 78 files, 1,105 passed (+19 net: search bar menus and re-search on close, all pages read, sort and source filter, URL selection and Back, filter problems, detail pane chips/full text, Apply → "Did you apply?", Tailor and fit analysis, skills panel, result card, saved searches menu, labels, SplitView, 2 contrast pairs; old SearchForm/pagination/"Review my CV" cases replaced) | 79 files, 1,134 passed (+29 net: readability panel, issue card actions and outcomes, page preview toolbar/highlights/no-box note/fallbacks, header Export CV and Upload CV, three tabs and legacy addresses, `tab=tailor` from Find jobs, indicator and page-mark contrast pairs) | 81 files, 1,162 passed (+28: Inbox helpers 11, Inbox list and update 11, Gmail page tabs and settings, `?alert=` filter, 2 contrast pairs) | 83 files, 1,177 passed (+15: safe Markdown 6, salary and company cards, follow-up templates, Copy and 👍/👎 9) | 91 files, 1,219 passed (+29: Overview model and page 11, Interview prep 4, tutorials 5, Help page 6, Memory 2, stage timeline 1; Settings sections replace the old links test) | 14 s |
+| `npm run build` | passed (17 static pages generated) | passed (17 static pages) | passed | passed | passed | passed | passed; pdf.js only in the `/cv/[documentId]` chunks, worker served from `_next/static/media` | passed | passed | passed | 30 s |
+| `npm run e2e` (Playwright) | 38 passed, 1 skipped | 38 passed, 1 skipped (same test); 39 tests listed, the `@design-baseline` spec excluded | 38 passed, 1 skipped (same test) | 38 passed, 1 skipped (same test) | 45 passed (+7: `logos.spec.ts` 6, `shell.spec.ts` CSP images 1), 1 skipped (same test) | 45 passed, 1 skipped (same test); `discovery.spec.ts` rewritten for the new page (4 tests) | 46 passed (+1: Word file in CV Studio from `tab=tailor`), 1 skipped (same test); `ats.spec.ts` rewritten for CV Studio | 47 passed, 1 skipped (same test); `gmail.spec.ts` rewritten for the Inbox (4 tests) | 47 passed, 1 skipped (same test); `chat.spec.ts` gains rating, follow-up and fill-window steps | 48 passed (+1: `help.spec.ts`, every tutorial, zero non-GET requests), 1 skipped (same test); sign-in now lands on `/overview` | 89 s |
 
 Failures that already exist: none. The one skipped e2e test is skipped by design
 (`chat.spec.ts` "an answer stopped by the chat budget…" needs the API started with
@@ -808,6 +806,143 @@ Commit `redesign(p5b): Copilot Chat with answer cards, ratings and follow-ups`. 
 
 **Screenshots** in `docs/design/screenshots/p5/` (`DESIGN_LOGOS=1`): `chat`, `chat-thread` at
 1585×992, 1280×800, 768×1024, 390×844, light and dark. `_problems.txt`: none.
+
+### P5 follow-up after acceptance (14 Dec 2026)
+
+Commit `redesign(p5): inbox and chat polish`.
+
+- **Inbox detail header**: the company (or sender name) first, the sender's domain as the
+  secondary line with the time ("Nordlicht Mobility" / "nordlicht-mobility.example · Dec 14,
+  08:24"; `senderLines` in `inbox.ts`). The "Fixture data" badge is only in the page header now
+  (it was repeated under the subject).
+- **What we detected**: the state chip and the type on one line, then plain grouped wording,
+  "In the subject: “interview invitation”, “interview”" / "In the email: “invite you to a …
+  interview”" (`groupSignals`). The Settings timeline and the review queue use the same wording
+  ("Rule phrases found") instead of "subject:" chips.
+- **Only fixed rule phrases, never message text** (backend, `app/gmail/classify.py`). Some
+  phrases have free parts (a role in "ihnen die Stelle als … anbieten", "video" in "invite you
+  to a video interview"); those parts are now capturing groups and are kept as "…" when a
+  signal is written. On read, `rule_phrases` matches every stored signal again against the
+  phrase tables: old rows come back in the same form, and a signal no phrase matches whole is
+  dropped (`GmailEvidenceOut.signals`, so Inbox, evidence and review answers). Nothing stored
+  was rewritten. Tests: `test_gmail_classify.py` (+11: new signals, read-back table, order and
+  junk) and `test_gmail_updates.py::test_signals_are_served_as_rule_phrases_only` (an old row
+  with message words is served without them). Docs: `docs/GMAIL.md` §8 table.
+- **Chat tool use**: the "Tools used" boxes became one quiet line, "Used: application tracker,
+  salary estimate" (Tabler tool icon, chevron), that opens to the details: each tool with its
+  Tabler icon, its label without the server's emoji, its outcome, the words it was asked for
+  and its result. Ids, true/false switches, numbers and objects are hidden
+  (`readableArgEntries`; the approval card still shows what it needs). A refused or declined
+  tool says so on the line ("· 1 not carried out") and the details start open, so the reason
+  stays in view; a running answer says "Using: …". The tool switches above the composer also
+  use the Tabler icons and drop the emoji (`toolNames.ts`).
+- **Links in answers**: a bare `http(s)` address is a link labelled with its site name
+  ("gehalt.example ↗", `ExternalLink`, new tab, `rel="noopener noreferrer"`); the sentence keeps
+  its punctuation and brackets. An address after `=`, `"` or `'` (quoted HTML) stays text; a
+  link's own label never becomes a second link; an address with a user name stays text.
+  `SafeMarkdown.test.tsx` (+7): site-name links, no nesting, and inert mixed-case
+  `JaVaScRiPt:`, `javascript:` with a space, `data:`, `VBScript:` and protocol-relative `//`
+  links. Docs: `docs/SECURITY.md` (Markdown row).
+- Changed on purpose (no assertion weakened): `MessageList.test.tsx` expected bare addresses
+  to stay text, now expects the site-name link (the user's request); `InboxView.test.tsx`,
+  `ReviewQueue.test.tsx` and `gmail.spec.ts` read the grouped wording instead of the
+  "subject: …" chip; `chat.spec.ts` opens the "Used: …" line instead of a tool's "Details".
+- **Screenshots**: new routes in `e2e/design-baseline.spec.ts`, `chat-thread-card` (the salary
+  chat scrolled to its card) and `chat-thread-card-company` (the company chat scrolled to its
+  card), 1585 × 992 only (`sizes`, `scrollTo` on a route). Retaken in
+  `docs/design/screenshots/p5/` (`DESIGN_LOGOS=1`): `gmail`, `gmail-update`, `gmail-review`,
+  `gmail-settings`, `chat-thread` at 1585×992, 1280×800, 768×1024, 390×844, and both card
+  routes at 1585×992, light and dark. `_problems.txt`: none.
+- **Checks** (14 Dec 2026): `ruff format --check` 361 files formatted; `ruff check` all passed;
+  `pytest` 2,348 passed (+12), 14 deselected, 0 failed (75 s); offline evals identical (19 / 19;
+  1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0); `npm run lint` 0 warnings; `typecheck`
+  passed; Vitest 84 files, 1,190 passed (+13); build passed; e2e `gmail` and `chat`: 11 passed,
+  1 skipped (the budget test, by design). The full e2e suite runs at the end of P6.
+
+### P6 · Overview, Interview prep, Help tutorials and the remaining pages (14 Dec 2026)
+
+Commit `redesign(p6): Overview, Interview prep, Help tutorials and remaining pages`.
+
+**Backend (read-only, no migration, no model call).** `app/services/overview.py` and
+`app/api/routers/overview.py`:
+- `GET /insights/overview`: cards per stage (from `workspace_views.list_cards()`, the board's own
+  list, so the numbers always match), interviews in the next 7 days (Interview stage, or a next
+  action that mentions an interview; rejected cards never count), open Gmail reviews, next
+  actions due by the end of today, and for each pinned saved search the results its last run
+  found that are not on the board yet.
+- `GET /insights/activity?limit=1…100` (default 30), newest first: card moves with their source
+  (`can_undo` only on a card's latest move that is still in force), open Gmail reviews,
+  applications waiting at a review, background runs that failed or were interrupted in the last
+  14 days (latest per kind and subject; chat and help runs left out), upcoming next actions.
+- Tests: `tests/test_api_overview.py` (6), including the board-match test (also after a move)
+  and two users. OpenAPI and the web client regenerated. Docs: `docs/ARCHITECTURE.md` §6,
+  `docs/MIGRATION.md` workflow map, `docs/USER_GUIDE.md`.
+
+**Frontend.**
+- **Overview** `/overview`; `/` and sign-in now land there (`HOME_PATH`, the proxy, `LoginForm`
+  and their tests). Stage tiles open `/board?stage=…` ("Closed" for rejected); **Needs your
+  attention**, **Recent changes** with **Undo** (and a status line "Undone: … is back at …"),
+  **Upcoming interviews**, **Next actions**, saved searches with new results; **Get started in
+  three steps** (add documents, find jobs, connect Gmail) from `GET /profile/onboarding` while
+  setup is incomplete.
+- **Interview prep** `/interview`: the Interview-stage applications (logo, role, interview date,
+  last practice and score, **Start practice** / **Continue**), then other applications. The
+  session page keeps its behaviour; its cards, chips and the "Practice for your other jobs" list
+  (now logo cards with the role as the link) are restyled.
+- **Help** `/help` per `06-help.png`: **Search guides…**, the tutorial list (about one third)
+  and the player (two thirds) with **Step N of M**, a progress bar, **Back / Next / Done**,
+  **Restart**, **Open {page} ↗**, progress in `localStorage` (`draftKey`, resource
+  `help:tutorials`). Practice mode runs on the real components (SearchBar, JobCardItem with a new
+  `practice` prop, RubricEntry, SideBySideDiff, Select, StageChange, Composer, the company and
+  salary cards) with in-memory data, a highlight ring, a polite live region and the note
+  "Practice changes won't affect your board." FAQ, "Your data" (Logo.dev line) and the help bot
+  stay below.
+- **Memory**: subtitle "What I know about you…", a sticky list of sections, grouped Profile
+  (with confirmed facts), Preferences, Learned writing rules, Documents, Usage, Delete all my
+  data, each with **Comes from** / **Used for**; every action and confirmation kept; **Add
+  documents** in the header (`/memory#documents`, also the chat's link).
+- **Job details** `/board/[jobId]`: History is a vertical stage timeline (`StageTimeline`, source
+  icons, Undo on the latest move); the journey stepper, cards and review panels use the new
+  radii, fills and shadows.
+- **Settings** in six sections with a list on the left: Account (and theme), AI model and key,
+  Tools, Company logos, Gmail, Data and privacy. Every `status-*` row and switch is kept; the
+  status error is shown once.
+- **Sign in / Create account**: the sidebar's logo (the plane mark and "Job-Copilot", the old
+  "Job · Copilot" text mark is gone), a larger card with the panel radius; same fields,
+  validation and behaviour. **Welcome** already used the new style.
+- **Sidebar**: Overview → `/overview`, Interview prep → `/interview` (temporary links removed;
+  `/board/[id]/interview` marks Interview prep as current).
+
+**Changed on purpose (no assertion weakened).** `proxy.test.ts`, `routes.test.ts`,
+`auth.spec.ts`, `core.spec.ts`, `helpers.ts`, `logos.spec.ts`: sign-in lands on `/overview`
+(the specs then go to `/board` as before). `shell.spec.ts`: the temporary-link cases are gone;
+every nav link now has its own heading and `aria-current`. `SettingsView.test.tsx`: the
+"Connections and data" links test became "has the six sections…" (same links, now in Gmail and
+Data and privacy); "never offers a field for a key" now looks only at form fields, because the
+section heading "AI model and key" contains the word. `InterviewView.test.tsx`: the other-jobs
+link is "Data Engineer: resume" with the company beside the logo. `chat.spec.ts`: the documents
+link goes to `/memory#documents`.
+
+**Screenshots** `docs/design/screenshots/p6/` (`DESIGN_LOGOS=1`): every route of
+`design-baseline.spec.ts` at 1585×992, 1280×800, 768×1024 and 390×844, light and dark (220
+files). `_problems.txt` lists only `/dev/components` (the developer gallery, not a user page):
+a hydration mismatch in its SplitView example. SplitView and the gallery are unchanged since
+P4a; earlier phases didn't screenshot that route. Help and Settings were retaken after the last
+text fixes (`_problems.txt` for them: none). No horizontal overflow at 390 (`core.spec.ts`
+checks `/help`, `/memory`, `/settings`, `/welcome`).
+
+**Open issues.**
+- `/dev/components`: SplitView hydration mismatch (above). It predates P6.
+- In Help's first tutorial at 390 px the real SearchBar's filter row is clipped inside the
+  practice frame (it scrolls sideways there, as on the Find jobs page).
+- The copilot's system prompt (`app/prompts/templates/copilot_system.md`) still says "Copilot
+  tools on the Settings page"; the section is now "Tools". Not changed, because a prompt edit
+  changes `PROMPT_VERSION` and the evals.
+- The salary tool's text (`app/tools/salary.py`) says "the job's 💰 Salary tab"; the tab has no
+  emoji.
+
+**Checks** (14 Dec 2026): see the P6 column above. Full `npm run e2e` 48 passed, 1 skipped
+(1.6 min).
 
 ### Baseline notes (what already looks broken or inconsistent)
 

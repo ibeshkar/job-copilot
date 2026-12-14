@@ -1,6 +1,6 @@
 // What: runs before every page request (Next.js "proxy", formerly "middleware").
 //       1. Sends visitors without a session cookie to /login (and remembers where they were
-//          going), and "/" to the board or the sign-in page.
+//          going), and "/" to the Overview or the sign-in page.
 //       2. Sets the Content-Security-Policy with a per-request nonce.
 // Why: the session cookie is HttpOnly and only the API can validate it, so this is a cheap
 //      presence check that avoids flashing the app shell to signed-out visitors. The real check

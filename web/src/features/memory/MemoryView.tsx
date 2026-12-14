@@ -1,18 +1,29 @@
-// What: "What I know about you": the profile, writing preferences, documents, confirmed
-//       facts and writing rules the app keeps for the signed-in user, what the AI actions
-//       cost, and "Delete all my data".
+// What: "What I know about you": the profile and confirmed facts, writing preferences,
+//       writing rules (learned and your own), documents, what the AI actions cost, and
+//       "Delete all my data". Each group says where its data came from and how it is used.
 // Why: the user stays in control of what is remembered. Everything is shown as it is stored;
 //      each item can be changed or removed here, and learned writing rules can be undone.
+//      Copilot Chat's "Add documents" leads to #documents.
 // Used by: src/app/(app)/memory/page.tsx.
 
 "use client";
 
 import { Button, Skeleton, Stack, Text, Title } from "@mantine/core";
+import {
+  IconAdjustments,
+  IconChartBar,
+  IconFiles,
+  IconPencilCheck,
+  IconTrash,
+  IconUpload,
+  IconUserCircle,
+  type TablerIcon,
+} from "@tabler/icons-react";
 import { notifications } from "@mantine/notifications";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 
-import { ConfirmDialog, EmptyState, ErrorAlert, LinkButton, PageHeader } from "@/components";
+import { ConfirmDialog, EmptyState, ErrorAlert, Icon, LinkButton, PageHeader } from "@/components";
 import type { ApiError } from "@/lib/api";
 
 import {
@@ -39,49 +50,86 @@ import classes from "./memory.module.css";
 import { RuleList } from "./RuleList";
 import { UsagePanel } from "./UsagePanel";
 
+/** The groups of the page, in order; "facts" belongs to the profile group. */
 const SECTIONS = [
-  { id: "profile", label: "Profile" },
-  { id: "preferences", label: "Writing preferences" },
-  { id: "documents", label: "Documents" },
-  { id: "facts", label: "Confirmed facts" },
-  { id: "rules", label: "Writing rules" },
-  { id: "usage", label: "Usage and cost" },
-  { id: "delete", label: "Delete all my data" },
-] as const;
+  { id: "profile", label: "Profile", icon: IconUserCircle, group: true },
+  { id: "facts", label: "Confirmed facts", icon: IconUserCircle, group: false },
+  { id: "preferences", label: "Preferences", icon: IconAdjustments, group: true },
+  { id: "rules", label: "Learned writing rules", icon: IconPencilCheck, group: true },
+  { id: "documents", label: "Documents", icon: IconFiles, group: true },
+  { id: "usage", label: "Usage", icon: IconChartBar, group: true },
+  { id: "delete", label: "Delete all my data", icon: IconTrash, group: true },
+] as const satisfies readonly { id: string; label: string; icon: TablerIcon; group: boolean }[];
 
 type SectionId = (typeof SECTIONS)[number]["id"];
 
 function Section({
   id,
   lead,
+  source,
+  use,
   actions,
   danger = false,
+  nested = false,
   children,
 }: {
   id: SectionId;
   lead: string;
+  /** Where the data came from. */
+  source?: string;
+  /** How it affects answers. */
+  use?: string;
   actions?: ReactNode;
   danger?: boolean;
+  /** A part of the group above (no card of its own). */
+  nested?: boolean;
   children: ReactNode;
 }) {
-  const label = SECTIONS.find((section) => section.id === id)?.label ?? id;
+  const section = SECTIONS.find((candidate) => candidate.id === id)!;
   return (
     <section
       id={id}
       className={classes.section}
       aria-labelledby={`${id}-title`}
       data-danger={danger}
+      data-nested={nested || undefined}
       data-testid={`memory-${id}`}
     >
       <div className={classes.sectionHeader}>
-        <div>
-          <Title order={2} size="h3" id={`${id}-title`} className={classes.sectionTitle}>
-            {label}
+        {!nested ? (
+          <span className={classes.sectionIcon} aria-hidden="true">
+            <Icon icon={section.icon} size={22} />
+          </span>
+        ) : null}
+        <div className={classes.sectionHeading}>
+          <Title
+            order={nested ? 3 : 2}
+            size={nested ? "h4" : "h3"}
+            id={`${id}-title`}
+            className={classes.sectionTitle}
+          >
+            {section.label}
           </Title>
           <p className={classes.sectionLead}>{lead}</p>
         </div>
         {actions ? <div className={classes.actions}>{actions}</div> : null}
       </div>
+      {source || use ? (
+        <dl className={classes.provenance}>
+          {source ? (
+            <div>
+              <dt>Comes from</dt>
+              <dd>{source}</dd>
+            </div>
+          ) : null}
+          {use ? (
+            <div>
+              <dt>Used for</dt>
+              <dd>{use}</dd>
+            </div>
+          ) : null}
+        </dl>
+      ) : null}
       {children}
     </section>
   );
@@ -123,7 +171,7 @@ function Facts({ rows, label }: { rows: [string, string][]; label: string }) {
   return (
     <dl className={classes.facts} aria-label={label}>
       {rows.map(([name, value]) => (
-        <div key={name} style={{ display: "contents" }}>
+        <div key={name} className={classes.factRow}>
           <dt>{name}</dt>
           <dd>
             {value.trim() ? (
@@ -190,6 +238,11 @@ export function MemoryView() {
     <PageHeader
       title="Memory"
       description="What I know about you: everything Job-Copilot keeps about you, as it is stored. Change or remove any of it here."
+      action={
+        <LinkButton href="#documents" leftSection={<Icon icon={IconUpload} size={16} />}>
+          Add documents
+        </LinkButton>
+      }
     />
   );
 
@@ -225,171 +278,203 @@ export function MemoryView() {
   return (
     <>
       {header}
-      <nav aria-label="On this page">
-        <ul className={classes.toc}>
-          {SECTIONS.map((section) => (
-            <li key={section.id}>
-              <a href={`#${section.id}`}>{section.label}</a>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      <div className={classes.layout}>
+        <nav aria-label="On this page" className={classes.tocNav}>
+          <ul className={classes.toc}>
+            {SECTIONS.filter((section) => section.group).map((section) => (
+              <li key={section.id}>
+                <a href={`#${section.id}`} data-danger={section.id === "delete" || undefined}>
+                  <Icon icon={section.icon} size={20} />
+                  {section.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <div className={classes.content}>
+          {data.is_empty ? (
+            <div>
+              <EmptyState
+                title="Nothing is stored about you yet"
+                description="Add your profile and your CV to start. Whatever you add shows up on this page, where you can change or delete it at any time."
+                action={<LinkButton href={welcomeHref()}>Get started</LinkButton>}
+              />
+            </div>
+          ) : null}
 
-      {data.is_empty ? (
-        <div style={{ marginBottom: "var(--mantine-spacing-lg)" }}>
-          <EmptyState
-            title="Nothing is stored about you yet"
-            description="Add your profile and your CV to start. Whatever you add shows up on this page, where you can change or delete it at any time."
-            action={<LinkButton href={welcomeHref()}>Get started</LinkButton>}
-          />
-        </div>
-      ) : null}
-
-      <Section
-        id="profile"
-        lead="Who you are and what you are looking for. Used to judge postings and at the top of your letters."
-        actions={
-          data.profile && editing !== "profile" ? (
-            <>
-              <Button variant="default" size="compact-sm" onClick={() => setEditing("profile")}>
-                Edit profile
-              </Button>
-              <Button
-                variant="subtle"
-                color="red"
-                size="compact-sm"
-                onClick={() => {
-                  removeProfile.reset();
-                  setConfirm("profile");
-                }}
-              >
-                Delete profile
-              </Button>
-            </>
-          ) : null
-        }
-      >
-        {editing === "profile" && profileState.data ? (
-          <ProfileForm
-            key={fingerprint(profileState.data.profile)}
-            state={profileState.data}
-            submitLabel="Save profile"
-            draftResource="memory:profile"
-            onSaved={() => {
-              setEditing(null);
-              notifications.show({ message: "Profile saved." });
-            }}
-            secondaryAction={
-              <Button variant="default" onClick={() => setEditing(null)}>
-                Cancel
-              </Button>
-            }
-          />
-        ) : data.profile ? (
-          <>
-            {problems.length > 0 ? (
-              <Text size="sm" role="status" mb="sm">
-                {problems.length === 1 ? "One field needs" : `${problems.length} fields need`} an
-                update to meet today&apos;s rules:{" "}
-                {problems.map(([field]) => PROFILE_LABELS[field] ?? field).join(", ")}. Choose “Edit
-                profile”.
-              </Text>
-            ) : null}
-            <Facts rows={profileFacts(data.profile)} label="Profile" />
-          </>
-        ) : (
-          <Stack gap="xs" align="flex-start">
-            <Text size="sm" c="dimmed" data-testid="no-profile">
-              No profile is saved. Without one, jobs can&apos;t be analysed.
-            </Text>
-            <LinkButton href={welcomeHref("profile")} variant="default">
-              Add your profile
-            </LinkButton>
-          </Stack>
-        )}
-      </Section>
-
-      <Section
-        id="preferences"
-        lead="How drafts are written for you."
-        actions={
-          editing !== "preferences" ? (
-            <>
-              <Button variant="default" size="compact-sm" onClick={() => setEditing("preferences")}>
-                Edit preferences
-              </Button>
-              {setup.data?.has_preferences ? (
-                <Button
-                  variant="subtle"
-                  size="compact-sm"
-                  onClick={() => {
-                    reset.reset();
-                    setConfirm("preferences");
+          <div className={classes.group} data-testid="memory-group-profile">
+            <Section
+              id="profile"
+              lead="Who you are and what you are looking for."
+              source="What you typed at setup or here."
+              use="Judging postings against your target roles, seniority, places and languages; the top of your letters."
+              actions={
+                data.profile && editing !== "profile" ? (
+                  <>
+                    <Button
+                      variant="default"
+                      size="compact-sm"
+                      onClick={() => setEditing("profile")}
+                    >
+                      Edit profile
+                    </Button>
+                    <Button
+                      variant="subtle"
+                      color="red"
+                      size="compact-sm"
+                      onClick={() => {
+                        removeProfile.reset();
+                        setConfirm("profile");
+                      }}
+                    >
+                      Delete profile
+                    </Button>
+                  </>
+                ) : null
+              }
+            >
+              {editing === "profile" && profileState.data ? (
+                <ProfileForm
+                  key={fingerprint(profileState.data.profile)}
+                  state={profileState.data}
+                  submitLabel="Save profile"
+                  draftResource="memory:profile"
+                  onSaved={() => {
+                    setEditing(null);
+                    notifications.show({ message: "Profile saved." });
                   }}
-                >
-                  Reset to defaults
-                </Button>
-              ) : null}
-            </>
-          ) : null
-        }
-      >
-        {editing === "preferences" ? (
-          <PreferencesForm
-            key={fingerprint(data.preferences)}
-            preferences={data.preferences}
-            submitLabel="Save preferences"
-            draftResource="memory:preferences"
-            onSaved={() => {
-              setEditing(null);
-              notifications.show({ message: "Writing preferences saved." });
-            }}
-            secondaryAction={
-              <Button variant="default" onClick={() => setEditing(null)}>
-                Cancel
-              </Button>
+                  secondaryAction={
+                    <Button variant="default" onClick={() => setEditing(null)}>
+                      Cancel
+                    </Button>
+                  }
+                />
+              ) : data.profile ? (
+                <>
+                  {problems.length > 0 ? (
+                    <Text size="sm" role="status" mb="sm">
+                      {problems.length === 1 ? "One field needs" : `${problems.length} fields need`}{" "}
+                      an update to meet today&apos;s rules:{" "}
+                      {problems.map(([field]) => PROFILE_LABELS[field] ?? field).join(", ")}. Choose
+                      “Edit profile”.
+                    </Text>
+                  ) : null}
+                  <Facts rows={profileFacts(data.profile)} label="Profile" />
+                </>
+              ) : (
+                <Stack gap="xs" align="flex-start">
+                  <Text size="sm" c="dimmed" data-testid="no-profile">
+                    No profile is saved. Without one, jobs can&apos;t be analysed.
+                  </Text>
+                  <LinkButton href={welcomeHref("profile")} variant="default">
+                    Add your profile
+                  </LinkButton>
+                </Stack>
+              )}
+            </Section>
+
+            <Section
+              id="facts"
+              nested
+              lead="Statements about you that you confirmed at a claim check."
+              source="Claims you approved on a job's claim check."
+              use="Reused in later drafts; a draft may state nothing about you beyond these and your documents."
+            >
+              <FactList facts={data.facts} />
+            </Section>
+          </div>
+
+          <Section
+            id="preferences"
+            lead="How drafts are written for you."
+            source="Your choices at setup or here; defaults until you change them."
+            use="The tone, length and language of letters, chat answers, interview feedback and the help bot; deal-breakers flag postings."
+            actions={
+              editing !== "preferences" ? (
+                <>
+                  <Button
+                    variant="default"
+                    size="compact-sm"
+                    onClick={() => setEditing("preferences")}
+                  >
+                    Edit preferences
+                  </Button>
+                  {setup.data?.has_preferences ? (
+                    <Button
+                      variant="subtle"
+                      size="compact-sm"
+                      onClick={() => {
+                        reset.reset();
+                        setConfirm("preferences");
+                      }}
+                    >
+                      Reset to defaults
+                    </Button>
+                  ) : null}
+                </>
+              ) : null
             }
-          />
-        ) : (
-          <>
-            <Facts rows={preferenceFacts(data.preferences)} label="Writing preferences" />
-            {setup.data && !setup.data.has_preferences ? (
-              <Text size="xs" c="dimmed" mt="xs">
-                These are the defaults; you have not changed them.
-              </Text>
-            ) : null}
-          </>
-        )}
-      </Section>
+          >
+            {editing === "preferences" ? (
+              <PreferencesForm
+                key={fingerprint(data.preferences)}
+                preferences={data.preferences}
+                submitLabel="Save preferences"
+                draftResource="memory:preferences"
+                onSaved={() => {
+                  setEditing(null);
+                  notifications.show({ message: "Writing preferences saved." });
+                }}
+                secondaryAction={
+                  <Button variant="default" onClick={() => setEditing(null)}>
+                    Cancel
+                  </Button>
+                }
+              />
+            ) : (
+              <>
+                <Facts rows={preferenceFacts(data.preferences)} label="Writing preferences" />
+                {setup.data && !setup.data.has_preferences ? (
+                  <Text size="xs" c="dimmed" mt="xs">
+                    These are the defaults; you have not changed them.
+                  </Text>
+                ) : null}
+              </>
+            )}
+          </Section>
 
-      <Section
-        id="documents"
-        lead="Your CV and other files. Fit analyses and drafts may only state what a passage from these files supports."
-      >
-        <DocumentsPanel sampleAvailable={false} headingLevel={3} />
-      </Section>
+          <Section
+            id="rules"
+            lead="How the app writes for you. Learned rules can be undone; your own can be edited or deleted."
+            source="Learned from your edits to drafts and from your ratings, or added by you."
+            use="Every new draft follows them; a plain-code check removes words a rule bans."
+          >
+            <RuleList rules={data.style_rules} />
+          </Section>
 
-      <Section
-        id="facts"
-        lead="Statements about you that you confirmed at a claim check. They are reused in later applications."
-      >
-        <FactList facts={data.facts} />
-      </Section>
+          <Section
+            id="documents"
+            lead="Your CV and other files: the knowledge base about your work."
+            source="Files you uploaded, or the sample documents in a demo."
+            use="Fit analyses, claims and drafts may only state what a passage from these files supports; the chat searches them."
+          >
+            <DocumentsPanel sampleAvailable={false} headingLevel={3} />
+          </Section>
 
-      <Section
-        id="rules"
-        lead="How the app writes for you. Some rules are learned from your edits and ratings; those can be undone."
-      >
-        <RuleList rules={data.style_rules} />
-      </Section>
+          <Section
+            id="usage"
+            lead="Tokens and estimated cost of your own AI actions on this server."
+            source="Recorded by the server each time an AI step runs for you."
+            use="Shown to you only; it does not change any answer."
+          >
+            <UsagePanel />
+          </Section>
 
-      <Section id="usage" lead="Tokens and estimated cost of your own AI actions on this server.">
-        <UsagePanel />
-      </Section>
-
-      <Section id="delete" lead="Start over, or leave nothing behind." danger>
-        <DeleteAllData />
-      </Section>
+          <Section id="delete" lead="Start over, or leave nothing behind." danger>
+            <DeleteAllData />
+          </Section>
+        </div>
+      </div>
 
       <ConfirmDialog
         opened={confirm === "profile"}

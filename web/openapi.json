@@ -35,6 +35,200 @@
         "title": "ActionUsage",
         "type": "object"
       },
+      "ActivityItemOut": {
+        "description": "One line of the activity feed. `kind` says which of the optional fields are set:\nstage_move (event_id, from/to, source, reason, undone, can_undo), gmail_review\n(review_id, evidence_id, detail = why it waits), approval (job, detail = the workflow's\nreview stage), run_failed (run_kind, error_message, job if it worked on one) and\nnext_action (job, title = the action, at = when it is due; detail \"timed\" or \"day\").",
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "can_undo": {
+            "default": false,
+            "title": "Can Undo",
+            "type": "boolean"
+          },
+          "detail": {
+            "default": "",
+            "title": "Detail",
+            "type": "string"
+          },
+          "error_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Message"
+          },
+          "event_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Event Id"
+          },
+          "evidence_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence Id"
+          },
+          "from_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Status"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "job": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ActivityJobOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "kind": {
+            "enum": [
+              "stage_move",
+              "gmail_review",
+              "approval",
+              "run_failed",
+              "next_action"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "reason": {
+            "default": "",
+            "title": "Reason",
+            "type": "string"
+          },
+          "review_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Id"
+          },
+          "run_kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Kind"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "to_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Status"
+          },
+          "undone": {
+            "default": false,
+            "title": "Undone",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "at",
+          "title"
+        ],
+        "title": "ActivityItemOut",
+        "type": "object"
+      },
+      "ActivityJobOut": {
+        "properties": {
+          "company": {
+            "title": "Company",
+            "type": "string"
+          },
+          "company_domain": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company Domain"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "company",
+          "status"
+        ],
+        "title": "ActivityJobOut",
+        "type": "object"
+      },
       "AiKeyStatus": {
         "description": "Whether the AI provider accepts the server's key (asked at most every 5 minutes;\nspends no tokens). `message` is for a banner when `ok` is false.",
         "properties": {
@@ -9805,6 +9999,60 @@
         "title": "OnboardingStep",
         "type": "object"
       },
+      "OverviewOut": {
+        "properties": {
+          "failed_runs": {
+            "title": "Failed Runs",
+            "type": "integer"
+          },
+          "gmail_reviews_open": {
+            "title": "Gmail Reviews Open",
+            "type": "integer"
+          },
+          "interviews_next_7_days": {
+            "title": "Interviews Next 7 Days",
+            "type": "integer"
+          },
+          "next_actions_due": {
+            "title": "Next Actions Due",
+            "type": "integer"
+          },
+          "saved_searches": {
+            "items": {
+              "$ref": "#/components/schemas/SavedSearchCountOut"
+            },
+            "title": "Saved Searches",
+            "type": "array"
+          },
+          "stages": {
+            "items": {
+              "$ref": "#/components/schemas/StageCountOut"
+            },
+            "title": "Stages",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "waiting_for_you": {
+            "title": "Waiting For You",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "stages",
+          "total",
+          "interviews_next_7_days",
+          "gmail_reviews_open",
+          "waiting_for_you",
+          "next_actions_due",
+          "failed_runs",
+          "saved_searches"
+        ],
+        "title": "OverviewOut",
+        "type": "object"
+      },
       "PendingActionOut": {
         "description": "One action waiting for the user's decision.\n\nkind:\n    tracker_update: a change to the board, described by `summary`.\n    url_fetch: a download of `url`, the exact address that would be opened. Show it as\n        plain text; it was proposed by the model, not typed by the user.",
         "properties": {
@@ -11337,6 +11585,40 @@
         "title": "SavedInterviewSummary",
         "type": "object"
       },
+      "SavedSearchCountOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "last_run_at": {
+            "format": "date-time",
+            "title": "Last Run At",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "new_count": {
+            "title": "New Count",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "total",
+          "new_count",
+          "last_run_at"
+        ],
+        "title": "SavedSearchCountOut",
+        "type": "object"
+      },
       "SearchCriteria": {
         "description": "What the user is looking for. Every field is optional and editable.",
         "properties": {
@@ -12332,6 +12614,36 @@
           "greenhouse"
         ],
         "title": "SourcesOut",
+        "type": "object"
+      },
+      "StageCountOut": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "saved",
+              "applied",
+              "interview",
+              "offer",
+              "rejected"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "label",
+          "count"
+        ],
+        "title": "StageCountOut",
         "type": "object"
       },
       "StartRequest": {
@@ -19433,6 +19745,76 @@
         ]
       }
     },
+    "/api/v1/insights/activity": {
+      "get": {
+        "description": "Recent card moves, open Gmail reviews, applications waiting at a review, failed runs\nand next actions, newest first.",
+        "operationId": "get_activity_api_v1_insights_activity_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ActivityItemOut"
+                  },
+                  "title": "Response Get Activity Api V1 Insights Activity Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Get Activity",
+        "tags": [
+          "overview"
+        ]
+      }
+    },
     "/api/v1/insights/delete-all": {
       "post": {
         "description": "Delete everything stored about the user: memory, documents, jobs, drafts, chats,\ninterviews, usage, runs, and the data of the mailbox, CV-review and job-discovery\nfeatures. The account and the sign-in stay. `confirm` must be the word DELETE.",
@@ -19669,6 +20051,58 @@
         "summary": "Get Memory",
         "tags": [
           "insights"
+        ]
+      }
+    },
+    "/api/v1/insights/overview": {
+      "get": {
+        "description": "The counts on the Overview page.",
+        "operationId": "get_overview_api_v1_insights_overview_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OverviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Get Overview",
+        "tags": [
+          "overview"
         ]
       }
     },

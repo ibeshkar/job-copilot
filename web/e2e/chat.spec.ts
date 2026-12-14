@@ -263,7 +263,10 @@ test.describe("copilot chat", () => {
     await expect(tool).toHaveAttribute("data-tool", "search_my_experience");
     await expect(tool).toHaveAttribute("data-outcome", "done");
     await expect(tool).toContainText("Search my experience");
-    await tool.getByText(/^Details/).click();
+    // One quiet line names the tools; it opens to the details.
+    const toolLine = answer.getByTestId("tool-uses").locator("summary");
+    await expect(toolLine).toHaveText(/^Used: your documents/);
+    await toolLine.click();
     await expect(tool).toContainText("Result (text from the tool, shown as is)");
     // Tool results are text, and this answer wrote no Markdown link: nothing is a link.
     await expect(page.getByRole("log", { name: "Conversation" }).locator("a")).toHaveCount(0);
@@ -272,9 +275,10 @@ test.describe("copilot chat", () => {
     await expect(page.getByRole("heading", { level: 2, name: "Recent chats" })).toBeVisible();
     await expect(page.getByRole("link", { name: "New chat" })).toHaveAttribute("href", "/chat");
     await expect(composer(page)).toHaveAttribute("placeholder", "Ask a follow-up…");
+    // "Add documents" opens the Documents group of Memory (since P6).
     await expect(page.getByRole("link", { name: "Add documents" })).toHaveAttribute(
       "href",
-      "/memory",
+      "/memory#documents",
     );
 
     // Rate the answer: the thumb is pressed, and stays pressed after a reload (the server

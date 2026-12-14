@@ -267,7 +267,7 @@ databases made before them):
 | Sender **domain** | For sent mail the recipient's domain. No address. |
 | Sender display name | Only when it is the employer's name (ATS senders). |
 | Subject | At most 200 characters, control characters removed. |
-| Kind, confidence, matched words | The words a rule matched (at most 6 signals of 80 characters). |
+| Kind, confidence, matched rule phrases | The rule phrase that matched and where (subject or body), at most 6 of 80 characters. Words a phrase leaves free (a role, a company, "video" in "invite you to a video interview") are kept as "…" (`classify._matched_words`), so only the rule's own wording is stored. On read every signal is matched again against the phrase tables (`classify.rule_phrases`): older rows are served the same way, and a signal no phrase matches whole is dropped. The Inbox shows them grouped: "In the subject: …", "In the email: …". |
 | Employer, role, requisition id | Extracted values. |
 | Card link, outcome, event id | What the message did. |
 | Interview time, zone, state | Interview invitations only: the proposed start (section 6a). |

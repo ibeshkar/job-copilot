@@ -1,26 +1,84 @@
+/* "What I know about you": a sticky list of the groups beside one column of cards; below
+   1024 px the list becomes a row of links above the cards. */
+
+.layout {
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 1fr);
+  gap: var(--mantine-spacing-xl);
+  align-items: start;
+}
+
+.tocNav {
+  position: sticky;
+  top: calc(var(--jc-shell-header-height) + var(--mantine-spacing-md));
+}
+
 .toc {
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px var(--mantine-spacing-md);
-  margin: 0 0 var(--mantine-spacing-lg);
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
   padding: 0;
   list-style: none;
-  font-size: var(--mantine-font-size-sm);
 }
 
 .toc a {
-  color: var(--mantine-color-anchor);
-  text-underline-offset: 2px;
+  display: flex;
+  gap: var(--mantine-spacing-sm);
+  align-items: center;
+  padding: 8px 12px;
+  border-radius: 8px;
+  color: var(--jc-color-text);
+  font-size: var(--mantine-font-size-md);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.toc a:hover {
+  background: var(--jc-color-lane);
+}
+
+.toc a:focus-visible {
+  outline: 2px solid var(--jc-color-focus);
+  outline-offset: 1px;
+}
+
+.toc a[data-danger] {
+  color: var(--jc-color-danger);
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-lg);
+  max-width: 56rem;
+  min-width: 0;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--jc-color-border);
+  border-radius: var(--jc-radius-panel);
+  background: var(--jc-color-surface);
 }
 
 .section {
-  max-width: 52rem;
-  margin-bottom: var(--mantine-spacing-lg);
   padding: var(--mantine-spacing-lg);
   border: 1px solid var(--jc-color-border);
-  border-radius: var(--mantine-radius-md);
+  border-radius: var(--jc-radius-panel);
   background: var(--jc-color-surface);
   scroll-margin-top: calc(var(--jc-shell-header-height) + var(--mantine-spacing-md));
+}
+
+.group > .section {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.group > .section + .section {
+  border-top: 1px solid var(--jc-color-divider);
 }
 
 .section[data-danger="true"] {
@@ -36,14 +94,37 @@
   margin-bottom: var(--mantine-spacing-sm);
 }
 
+.sectionIcon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--jc-color-selected);
+  color: var(--jc-color-accent);
+}
+
+.section[data-danger="true"] .sectionIcon {
+  background: var(--jc-color-danger-bg);
+  color: var(--jc-color-danger);
+}
+
+.sectionHeading {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
 .sectionTitle {
   margin: 0;
+  color: var(--jc-color-heading);
 }
 
 .sectionLead {
   max-width: var(--jc-prose-width);
   margin: 4px 0 0;
-  color: var(--jc-color-text-muted);
+  color: var(--jc-color-text-secondary);
   font-size: var(--mantine-font-size-sm);
   line-height: 1.5;
 }
@@ -52,6 +133,34 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--mantine-spacing-xs);
+}
+
+.provenance {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+  margin: 0 0 var(--mantine-spacing-md);
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  border-radius: var(--jc-radius-card);
+  background: var(--jc-color-sunken);
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.5;
+}
+
+.provenance dt {
+  color: var(--jc-color-text-secondary);
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.provenance dd {
+  margin: 0;
+}
+
+.factRow {
+  display: contents;
 }
 
 .facts {
@@ -169,9 +278,37 @@
   line-height: 1.5;
 }
 
+@media (max-width: 63.99em) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--mantine-spacing-md);
+  }
+
+  .tocNav {
+    position: static;
+  }
+
+  .toc {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .toc a {
+    padding: 4px 10px;
+    border: 1px solid var(--jc-color-border);
+    border-radius: 16px;
+    font-size: var(--mantine-font-size-sm);
+  }
+}
+
 @media (max-width: $mantine-breakpoint-sm) {
   .section {
     padding: var(--mantine-spacing-md);
+  }
+
+  .sectionIcon {
+    display: none;
   }
 
   .facts {

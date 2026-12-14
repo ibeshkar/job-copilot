@@ -45,7 +45,7 @@ export interface ComposerProps {
 export const SEND_HINT = "Enter sends. Shift+Enter starts a new line.";
 export const FIRST_PLACEHOLDER = "Ask about your applications, your documents or a job posting";
 export const FOLLOW_UP_PLACEHOLDER = "Ask a follow-up…";
-export const DOCUMENTS_HREF = "/memory";
+export const DOCUMENTS_HREF = "/memory#documents";
 
 export function Composer({
   value,

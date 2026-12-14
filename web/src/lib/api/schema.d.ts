@@ -1659,6 +1659,27 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/insights/activity": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Activity
+     * @description Recent card moves, open Gmail reviews, applications waiting at a review, failed runs
+     *     and next actions, newest first.
+     */
+    get: operations["get_activity_api_v1_insights_activity_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/insights/delete-all": {
     parameters: {
       query?: never;
@@ -1711,6 +1732,26 @@ export interface paths {
     };
     /** Get Memory */
     get: operations["get_memory_api_v1_insights_memory_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/insights/overview": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Overview
+     * @description The counts on the Overview page.
+     */
+    get: operations["get_overview_api_v1_insights_overview_get"];
     put?: never;
     post?: never;
     delete?: never;
@@ -2778,6 +2819,80 @@ export interface components {
       output_tokens: number;
       /** Runs */
       runs: number;
+    };
+    /**
+     * ActivityItemOut
+     * @description One line of the activity feed. `kind` says which of the optional fields are set:
+     *     stage_move (event_id, from/to, source, reason, undone, can_undo), gmail_review
+     *     (review_id, evidence_id, detail = why it waits), approval (job, detail = the workflow's
+     *     review stage), run_failed (run_kind, error_message, job if it worked on one) and
+     *     next_action (job, title = the action, at = when it is due; detail "timed" or "day").
+     */
+    ActivityItemOut: {
+      /**
+       * At
+       * Format: date-time
+       */
+      at: string;
+      /**
+       * Can Undo
+       * @default false
+       */
+      can_undo: boolean;
+      /**
+       * Detail
+       * @default
+       */
+      detail: string;
+      /** Error Message */
+      error_message?: string | null;
+      /** Event Id */
+      event_id?: number | null;
+      /** Evidence Id */
+      evidence_id?: number | null;
+      /** From Status */
+      from_status?: string | null;
+      /** Id */
+      id: string;
+      job?: components["schemas"]["ActivityJobOut"] | null;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "stage_move" | "gmail_review" | "approval" | "run_failed" | "next_action";
+      /**
+       * Reason
+       * @default
+       */
+      reason: string;
+      /** Review Id */
+      review_id?: number | null;
+      /** Run Kind */
+      run_kind?: string | null;
+      /** Source */
+      source?: string | null;
+      /** Title */
+      title: string;
+      /** To Status */
+      to_status?: string | null;
+      /**
+       * Undone
+       * @default false
+       */
+      undone: boolean;
+    };
+    /** ActivityJobOut */
+    ActivityJobOut: {
+      /** Company */
+      company: string;
+      /** Company Domain */
+      company_domain?: string | null;
+      /** Id */
+      id: number;
+      /** Status */
+      status: string;
+      /** Title */
+      title: string;
     };
     /**
      * AiKeyStatus
@@ -6916,6 +7031,25 @@ export interface components {
       /** Required */
       required: boolean;
     };
+    /** OverviewOut */
+    OverviewOut: {
+      /** Failed Runs */
+      failed_runs: number;
+      /** Gmail Reviews Open */
+      gmail_reviews_open: number;
+      /** Interviews Next 7 Days */
+      interviews_next_7_days: number;
+      /** Next Actions Due */
+      next_actions_due: number;
+      /** Saved Searches */
+      saved_searches: components["schemas"]["SavedSearchCountOut"][];
+      /** Stages */
+      stages: components["schemas"]["StageCountOut"][];
+      /** Total */
+      total: number;
+      /** Waiting For You */
+      waiting_for_you: number;
+    };
     /**
      * PendingActionOut
      * @description One action waiting for the user's decision.
@@ -7623,6 +7757,22 @@ export interface components {
       /** Overall Score */
       overall_score?: number | null;
     };
+    /** SavedSearchCountOut */
+    SavedSearchCountOut: {
+      /** Id */
+      id: number;
+      /**
+       * Last Run At
+       * Format: date-time
+       */
+      last_run_at: string;
+      /** Name */
+      name: string;
+      /** New Count */
+      new_count: number;
+      /** Total */
+      total: number;
+    };
     /**
      * SearchCriteria
      * @description What the user is looking for. Every field is optional and editable.
@@ -7992,6 +8142,18 @@ export interface components {
       offline_mode: boolean;
       /** Sources */
       sources: components["schemas"]["SourceOut"][];
+    };
+    /** StageCountOut */
+    StageCountOut: {
+      /** Count */
+      count: number;
+      /** Label */
+      label: string;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "saved" | "applied" | "interview" | "offer" | "rejected";
     };
     /** StartRequest */
     StartRequest: {
@@ -13110,6 +13272,55 @@ export interface operations {
       };
     };
   };
+  get_activity_api_v1_insights_activity_get: {
+    parameters: {
+      query?: {
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ActivityItemOut"][];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
   delete_all_my_data_api_v1_insights_delete_all_post: {
     parameters: {
       query?: never;
@@ -13277,6 +13488,53 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["Memory"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  get_overview_api_v1_insights_overview_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OverviewOut"];
         };
       };
       /** @description Unauthorized */

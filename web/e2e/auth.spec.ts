@@ -69,6 +69,11 @@ test.describe("account", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Applications" })).toBeVisible();
     await expect(page.getByTestId("user-menu")).toContainText("Ada Example");
 
+    // "/" opens Overview for a signed-in visitor (since P6; it used to be the board).
+    await page.goto("/");
+    await expect(page).toHaveURL(/\/overview$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Overview" })).toBeVisible();
+
     // Sign out through the user menu.
     await page.getByTestId("user-menu").click();
     await expect(page.getByText(`Signed in as ${email}`)).toBeVisible();
@@ -123,7 +128,7 @@ test.describe("account", () => {
     ]) {
       await page.goto(`/login?next=${encodeURIComponent(hostile)}`);
       await signIn(page);
-      await expect(page, hostile).toHaveURL(/\/board$/);
+      await expect(page, hostile).toHaveURL(/\/overview$/);
       await page.getByTestId("user-menu").click();
       await page.getByRole("menuitem", { name: "Sign out" }).click();
       await expect(page).toHaveURL(/\/login$/);

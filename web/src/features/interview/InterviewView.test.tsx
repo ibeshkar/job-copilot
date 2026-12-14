@@ -432,7 +432,10 @@ describe("InterviewView", () => {
     const others = await screen.findByRole("region", { name: "Practice for your other jobs" });
     const link = within(others).getByRole("link");
     expect(link).toHaveAttribute("href", "/board/8/interview");
-    expect(link).toHaveTextContent("Data Engineer at Kranich GmbH — resume");
+    // The role is the link; the company sits under it beside its logo (since P6).
+    expect(link).toHaveTextContent("Data Engineer: resume");
+    expect(others).toHaveTextContent("Kranich GmbH");
+    expect(others).toHaveTextContent("Resume");
     expect(others).toHaveTextContent("Question 2 of 5 is open");
     expect(within(others).getAllByRole("listitem")).toHaveLength(1); // not this job
   });

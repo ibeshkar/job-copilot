@@ -14,7 +14,7 @@ from app.companies.domain import employer_domain_from_sender
 from app.db import repo
 from app.db.models import ApplicationEvent, Job
 from app.gmail import clock, sync
-from app.gmail.classify import KIND_LABELS
+from app.gmail.classify import KIND_LABELS, rule_phrases
 from app.gmail.errors import ReviewResolvedError
 from app.gmail.models import (
     ORIGIN_LIVE,
@@ -123,7 +123,7 @@ def _evidence_out(
         kind=row.kind,
         kind_label=KIND_LABELS.get(row.kind, row.kind),
         confidence=row.confidence,
-        signals=json.loads(row.signals_json or "[]"),
+        signals=rule_phrases(json.loads(row.signals_json or "[]")),
         req_id=row.req_id,
         employer=row.employer,
         company_domain=company_domain,

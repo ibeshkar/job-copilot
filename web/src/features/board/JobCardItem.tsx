@@ -51,6 +51,8 @@ export interface JobCardItemProps {
   /** True while this card's details are open beside the board. */
   selected?: boolean;
   headingLevel?: 3 | 4;
+  /** Help's practice mode: sample data, so the title is plain text and there is no job page. */
+  practice?: boolean;
 }
 
 /** The small Gmail mark: this card's stage was set by Gmail tracking. */
@@ -76,6 +78,7 @@ export function JobCardItem({
   draggable = false,
   selected = false,
   headingLevel = 3,
+  practice = false,
 }: JobCardItemProps) {
   const Heading = `h${headingLevel}` as "h3" | "h4";
   const titleId = `job-card-${card.id}-title`;
@@ -116,11 +119,17 @@ export function JobCardItem({
         <p className={classes.company} data-unknown={!card.company_known || undefined}>
           {employerLabel(card)}
         </p>
-        <CardMenu card={card} onMove={onMove} onDetails={onDetails} moving={moving} />
+        <CardMenu
+          card={card}
+          onMove={onMove}
+          onDetails={onDetails}
+          moving={moving}
+          withJobPage={!practice}
+        />
       </div>
 
       <Heading className={classes.cardTitle} id={titleId}>
-        <Link href={`/board/${card.id}`}>{card.title}</Link>
+        {practice ? card.title : <Link href={`/board/${card.id}`}>{card.title}</Link>}
       </Heading>
 
       {where ? (

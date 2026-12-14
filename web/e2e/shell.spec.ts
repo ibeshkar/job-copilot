@@ -18,16 +18,6 @@ const NAV_LABELS = [
   "Settings",
 ];
 
-/**
- * The page each link opens: its <h1> and <title>, and whether the link is then marked as the
- * current page. Overview and Interview prep point at the board until P6 builds their pages;
- * Overview is never marked current (the board is Applications).
- */
-const NAV_PAGES: Record<string, { heading: string; current: boolean }> = {
-  Overview: { heading: "Applications", current: false },
-  "Interview prep": { heading: "Applications", current: true },
-};
-
 /** The Inbox link also says how many messages wait for review, when there are any. */
 const INBOX_TEXT = /^Inbox(\d+, \d+ messages? to review)?$/;
 const NAV_TEXT = NAV_LABELS.map((label) => (label === "Inbox" ? INBOX_TEXT : label));
@@ -204,7 +194,7 @@ test.describe("desktop shell (1280x800)", () => {
       order.push(await focusedName(page));
     }
     expect(order[0]).toBe("Skip to main content");
-    expect(order[1]).toBe("Job-Copilot, go to Applications");
+    expect(order[1]).toBe("Job-Copilot, go to Overview");
     expect(order.slice(2, 2 + NAV_LABELS.length)).toEqual(
       NAV_TEXT.map((text) => (typeof text === "string" ? text : expect.stringMatching(text))),
     );
@@ -245,15 +235,16 @@ test.describe("desktop shell (1280x800)", () => {
     // Every nav link loads its page: the address changes, the page has its own title, and the
     // main landmark holds exactly one h1 with the page's name (no error boundary instead).
     for (const label of NAV_LABELS) {
-      const { heading, current } = NAV_PAGES[label] ?? { heading: label, current: true };
+      // Every link opens its own page (Overview and Interview prep since P6): the <h1> and
+      // <title> are the link's label, and the link is then the current page.
+      const heading = label;
       const link = nav.getByRole("link", { name: navLinkName(label), exact: true });
       const href = (await link.getAttribute("href")) ?? "";
       await link.click();
       // (The skip link used above may leave "#main-content" on the board's address.)
       await expect(page).toHaveURL(new RegExp(`${escapeRegExp(href)}(#[\\w-]+)?$`));
       await expect(page).toHaveTitle(`${heading} · Job-Copilot`);
-      if (current) await expect(link).toHaveAttribute("aria-current", "page");
-      else await expect(link).not.toHaveAttribute("aria-current", "page");
+      await expect(link).toHaveAttribute("aria-current", "page");
       const main = page.getByRole("main");
       await expect(main.getByRole("heading", { level: 1 })).toHaveCount(1);
       await expect(main.getByRole("heading", { level: 1, name: heading })).toBeVisible();

@@ -1,62 +1,421 @@
-.section {
-  max-width: 52rem;
-  margin-bottom: var(--mantine-spacing-xl);
+/* The Help page: the guided tutorials (list about a third, player two thirds; one column
+   below 1024 px), then the FAQ and privacy note beside the help bot. */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-lg);
+  min-width: 0;
 }
 
-.sectionTitle {
-  margin: 0 0 var(--mantine-spacing-sm);
+.search {
+  width: min(31rem, 100%);
 }
 
-.steps {
+.searchResult,
+.muted {
+  margin: 0;
+  color: var(--jc-color-text-secondary);
+  font-size: var(--mantine-font-size-sm);
+}
+
+.tutorials {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: var(--mantine-spacing-lg);
+  align-items: start;
+}
+
+.tutorialNav,
+.player,
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-md);
+  min-width: 0;
+  padding: var(--mantine-spacing-lg);
+  border: 1px solid var(--jc-color-border);
+  border-radius: var(--jc-radius-panel);
+  background: var(--jc-color-surface);
+}
+
+.panelTitle {
+  margin: 0;
+  color: var(--jc-color-heading);
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 750;
+}
+
+.tutorialList {
+  display: flex;
+  flex-direction: column;
   gap: var(--mantine-spacing-sm);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.step {
+.tutorialItem {
   display: flex;
-  gap: var(--mantine-spacing-sm);
+  gap: var(--mantine-spacing-md);
+  align-items: center;
+  width: 100%;
   padding: var(--mantine-spacing-md);
   border: 1px solid var(--jc-color-border);
-  border-radius: var(--mantine-radius-md);
+  border-radius: var(--jc-radius-card);
   background: var(--jc-color-surface);
+  color: var(--jc-color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--jc-duration) var(--jc-ease),
+    border-color var(--jc-duration) var(--jc-ease);
 }
 
-.stepNumber {
-  display: inline-flex;
+.tutorialItem:hover {
+  border-color: var(--jc-color-border-strong);
+}
+
+.tutorialItem:focus-visible {
+  outline: 2px solid var(--jc-color-focus);
+  outline-offset: 2px;
+}
+
+.tutorialItem[aria-current] {
+  border-color: transparent;
+  background: var(--jc-color-selected);
+}
+
+.tutorialItem[aria-current] .tutorialIcon {
+  color: var(--jc-color-accent);
+}
+
+.tutorialIcon {
   flex: none;
+  color: var(--jc-color-text-secondary);
+}
+
+.tutorialText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.tutorialTitle {
+  color: var(--jc-color-heading);
+  font-size: var(--mantine-font-size-md);
+  line-height: 22px;
+  font-weight: 700;
+}
+
+.tutorialMeta {
+  display: inline-flex;
+  gap: 4px;
   align-items: center;
-  justify-content: center;
-  width: 1.75rem;
-  height: 1.75rem;
-  border: 1px solid var(--jc-color-border-strong);
-  border-radius: 50%;
+  color: var(--jc-color-text-secondary);
+  font-size: var(--mantine-font-size-sm);
+  line-height: 20px;
+}
+
+.tutorialMeta[data-done] {
+  color: var(--jc-tone-green-fg);
+  font-weight: 600;
+}
+
+.playerHead {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.playerTitle {
+  margin: 0;
+  color: var(--jc-color-heading);
+  font-size: 28px;
+  line-height: 36px;
+  font-weight: 750;
+}
+
+.stepCount {
+  color: var(--jc-color-text-secondary);
+  font-size: var(--mantine-font-size-md);
+}
+
+.stepCount strong {
+  color: var(--jc-color-heading);
+}
+
+.stepBody {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.stepHeading {
+  margin: 0;
+  color: var(--jc-color-heading);
+  font-size: 22px;
+  line-height: 30px;
+  font-weight: 750;
+}
+
+.stepText {
+  max-width: var(--jc-prose-width);
+  margin: 0;
+  color: var(--jc-color-text);
+  line-height: 1.55;
+}
+
+/* The practice card: a dotted, tinted stage for the sample components. */
+.practice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-md);
+  padding: var(--mantine-spacing-lg);
+  border-radius: var(--jc-radius-panel);
+  background-color: var(--jc-color-info);
+  background-image: radial-gradient(var(--jc-color-info-border) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+.practiceBadge {
+  align-self: flex-start;
+  padding: 4px 12px;
+  border-radius: 8px;
+  background: var(--jc-color-selected);
+  color: var(--jc-color-heading);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 700;
+}
+
+.practiceStack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-md);
+  min-width: 0;
+}
+
+.practiceColumn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+  width: min(20rem, 100%);
+}
+
+.practiceListing,
+.practiceEmail,
+.practiceChat,
+.practiceFinding {
+  border: 1px solid var(--jc-color-border);
+  border-radius: var(--jc-radius-card);
+  background: var(--jc-color-surface);
+  box-shadow: var(--jc-shadow-card);
+}
+
+.practiceListing {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--mantine-spacing-md);
+  align-items: center;
+  padding: var(--mantine-spacing-md) var(--mantine-spacing-lg);
+}
+
+.practiceListingText {
+  min-width: 0;
+}
+
+.practiceListingTitle {
+  margin: 0;
+  color: var(--jc-color-heading);
+  font-size: var(--mantine-font-size-lg);
+  line-height: 24px;
+  font-weight: 700;
+}
+
+.practiceMeta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  margin: 0;
+  color: var(--jc-color-text-secondary);
+  font-size: var(--mantine-font-size-sm);
+  line-height: 20px;
+}
+
+.practiceRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-sm);
+  align-items: flex-end;
+  justify-content: space-between;
+}
+
+.practiceNotice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-sm);
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border-radius: var(--jc-radius-card);
+  background: var(--jc-color-surface);
+  box-shadow: var(--jc-shadow-card);
+  font-size: var(--mantine-font-size-sm);
+}
+
+.practiceField {
+  display: flex;
+  flex: 1 1 14rem;
+  flex-direction: column;
+  gap: 4px;
   font-size: var(--mantine-font-size-sm);
   font-weight: 600;
 }
 
-.stepTitle {
-  margin: 0;
+.practiceInput {
+  height: var(--jc-control-height);
+  padding: 0 12px;
+  border: 1px solid var(--jc-color-control-border);
+  border-radius: 8px;
+  background: var(--jc-color-surface);
+  color: var(--jc-color-text);
+  font: inherit;
+  font-weight: 400;
 }
 
-.stepText {
-  margin: 4px 0 6px;
-  color: var(--jc-color-text-muted);
+.practiceInput:focus-visible {
+  outline: 2px solid var(--jc-color-focus);
+  outline-offset: 1px;
+}
+
+.practiceEmail,
+.practiceChat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-md);
+}
+
+.practiceDetected {
+  margin: 0;
+  padding-left: 1.2rem;
   font-size: var(--mantine-font-size-sm);
-  line-height: 1.5;
+}
+
+.practiceQuestion {
+  align-self: flex-end;
+  max-width: 80%;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--jc-color-selected);
+  overflow-wrap: anywhere;
+}
+
+.practiceFindings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.practiceFinding {
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+}
+
+.practiceFinding summary {
+  color: var(--jc-color-heading);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* The control to use now: a ring around it (no drawn pointer). */
+.target {
+  min-width: 0;
+  border-radius: 10px;
+}
+
+.target[data-active] {
+  outline: 3px solid var(--jc-color-primary);
+  outline-offset: 4px;
+  animation: ring 1.6s var(--jc-ease) infinite;
+}
+
+@keyframes ring {
+  50% {
+    outline-offset: 7px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .target[data-active] {
+    animation: none;
+  }
+}
+
+.announce {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  margin: 0;
+  color: var(--jc-color-heading);
+  font-weight: 600;
+}
+
+.practiceNote {
+  display: inline-flex;
+  gap: var(--mantine-spacing-sm);
+  align-items: center;
+  margin: 0;
+  color: var(--jc-color-text);
+}
+
+.playerActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-sm);
+  align-items: center;
+  justify-content: space-between;
+  padding-top: var(--mantine-spacing-md);
+  border-top: 1px solid var(--jc-color-divider);
+}
+
+.playerActionsStart,
+.playerActionsEnd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-sm);
+}
+
+.playerActionsEnd {
+  margin-left: auto;
+}
+
+.more {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--mantine-spacing-lg);
+  align-items: start;
+}
+
+.moreColumn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-lg);
+  min-width: 0;
 }
 
 .bot {
   display: flex;
   flex-direction: column;
   gap: var(--mantine-spacing-md);
-  padding: var(--mantine-spacing-lg);
-  border: 1px solid var(--jc-color-border);
-  border-radius: var(--mantine-radius-md);
-  background: var(--jc-color-surface);
 }
 
 .exchanges {
@@ -128,12 +487,44 @@
   margin-top: 6px;
 }
 
-@media (max-width: $mantine-breakpoint-sm) {
-  .steps {
+@media (max-width: 63.99em) {
+  .tutorials,
+  .more {
     grid-template-columns: minmax(0, 1fr);
   }
+}
 
-  .bot {
+@media (max-width: $mantine-breakpoint-sm) {
+  .tutorialNav,
+  .player,
+  .panel {
     padding: var(--mantine-spacing-md);
+  }
+
+  .practice {
+    padding: var(--mantine-spacing-md);
+  }
+
+  .practiceListing {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .practiceListing > :last-child {
+    grid-column: 1 / -1;
+  }
+
+  .playerTitle {
+    font-size: 24px;
+    line-height: 32px;
+  }
+
+  .tutorialList {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .tutorialItem {
+    height: 100%;
+    padding: var(--mantine-spacing-sm);
   }
 }

@@ -223,6 +223,56 @@ def test_every_result_lists_the_words_that_matched() -> None:
     assert all(len(signal) <= C.SIGNAL_MAX_CHARS + len("subject: ") for signal in result.signals)
 
 
+def test_signals_keep_the_rule_wording_and_cut_the_message_words() -> None:
+    """A phrase with free words ("video", a role, a company) keeps only the rule's words."""
+    interview = classify(
+        mail("Your application", "We would like to invite you to a video interview.")
+    )
+    assert "body: invite you to a … interview" in interview.signals
+    offer = classify(
+        mail("Ihre Bewerbung", "Wir möchten Ihnen die Stelle als Senior Android Engineer anbieten.")
+    )
+    assert "body: ihnen die stelle als … anbieten" in offer.signals
+    signals = interview.signals + offer.signals
+    assert not any(word in s for s in signals for word in ("video", "android", "senior"))
+
+
+@pytest.mark.parametrize(
+    ("stored", "shown"),
+    [
+        ("subject: interview invitation", "subject: interview invitation"),
+        ("body: invite you to a video interview", "body: invite you to a … interview"),
+        ("body: invite you to a … interview", "body: invite you to a … interview"),
+        (
+            "body: ihnen die stelle als senior android engineer anbieten",
+            "body: ihnen die stelle als … anbieten",
+        ),
+        ("body: einladung zum persönlichen gespräch", "body: einladung zum … gespräch"),
+        ("body: hello, this is not a rule", None),  # no phrase matches it whole: dropped
+        ("body: interview with kranich health", None),
+        ("header: interview", None),
+        ("interview", None),
+    ],
+)
+def test_stored_signals_are_read_back_as_rule_phrases(stored: str, shown: str | None) -> None:
+    assert C.rule_phrase(stored) == shown
+
+
+def test_rule_phrases_keep_order_and_drop_duplicates_and_junk() -> None:
+    stored = [
+        "subject: interview",
+        "body: invite you to a video interview",
+        "body: invite you to an onsite interview",
+        "body: Hi Alex, see you soon",
+        42,
+    ]
+    assert C.rule_phrases(stored) == [  # type: ignore[arg-type]
+        "subject: interview",
+        "body: invite you to a … interview",
+        "body: invite you to an … interview",
+    ]
+
+
 # ---------------------------------------------------------------- safety rules
 
 

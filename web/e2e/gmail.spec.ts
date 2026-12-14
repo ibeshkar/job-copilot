@@ -380,9 +380,13 @@ test.describe("Gmail tracking (offline, synthetic mailbox)", () => {
       await expect(event.getByTestId("inbox-open-in-gmail")).toHaveText(
         "Sample message, not in Gmail",
       );
-      await expect(event.getByTestId("inbox-detected")).toContainText("Interview invitation");
+      // The company first, its domain second; the page header alone says "Fixture data".
+      await expect(event.getByTestId("inbox-sender")).toHaveText("Nordlicht Robotics");
+      await expect(event.getByText("Fixture data")).toHaveCount(0);
+      await expect(page.getByText("Fixture data", { exact: true })).toHaveCount(1);
+      await expect(event).toContainText("Interview invitation");
       await expect(event.getByTestId("inbox-detected")).toContainText(
-        "einladung zum vorstellungsgespräch",
+        "In the subject: “einladung zum vorstellungsgespräch”",
       );
       const application = event.getByRole("region", { name: "Application updated" });
       await expect(application).toContainText(FOLLOWED.title);

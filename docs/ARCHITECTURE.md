@@ -246,6 +246,7 @@ calls that need approval for each tool. A tool with missing keys is shown off an
 | Logging | `app/utils/logging.py` | `data/runtime/app.log`, with job and thread ids |
 | Settings | `app/config.py` | `Settings` (pydantic-settings) + developer overrides + `MODEL_PRICING` |
 | Company domains | `app/companies/` | Which web domain a card's logo uses, below |
+| Overview | `app/services/overview.py`, `GET /insights/overview`, `GET /insights/activity` | Read-only, per user, no new table and no model call. Stage counts come from `workspace_views.list_cards()` (the board's own list, so they always match). Interviews: cards in Interview, or whose next action mentions an interview, due from today to 7 days ahead (rejected cards never count). Next actions due: due by the end of today. Activity, newest first: card moves (`ApplicationEvent`; `can_undo` only on a card's latest move that is still in force), open Gmail reviews, applications waiting at a review, background runs that failed or were interrupted in the last 14 days (latest run per kind and subject; chat and help runs excluded), upcoming next actions. Saved searches: for each pinned search, the results first seen in its last run (from 10 minutes before it) that are not on the board yet |
 
 ### Company domains (for logos)
 
