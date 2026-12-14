@@ -24,6 +24,8 @@ export type ManualEntryAnswer = Schemas["ManualEntryOut"];
 export type AlertFixtureImport = Schemas["AlertFixtureImportOut"];
 export type AlertFixtureResult = Schemas["AlertFixtureResultOut"];
 export type ExampleSearch = Schemas["ExampleSearchOut"];
+export type SkillsCheck = Schemas["SkillsCheckOut"];
+export type SkillCheckItem = Schemas["SkillCheckItemOut"];
 
 export type SourceKind = Listing["source_kind"];
 export type LinkStatus = Listing["link_status"];

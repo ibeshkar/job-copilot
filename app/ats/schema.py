@@ -246,6 +246,12 @@ class CvFinding(BaseModel):
     fix_kind: FixKind = "suggestion"
     confidence: Confidence = "medium"
     uncertainty: str = ""  # what this check cannot know
+    # PDF only: the page and one [x0, y0, x1, y1] rectangle per line of the excerpt, in PDF
+    # points from the page's top-left corner, when the excerpt was found there exactly
+    # (app/ats/boxes.py). Empty for Word files, for excerpts not found and for reviews made
+    # before this was added.
+    page: int | None = None
+    boxes: list[list[float]] = Field(default_factory=list)
 
 
 # ---------------------------------------------------------------- structured CV

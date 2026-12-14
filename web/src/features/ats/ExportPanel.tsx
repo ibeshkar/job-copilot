@@ -12,7 +12,7 @@ import { Button, Checkbox, NativeSelect, Title } from "@mantine/core";
 import { IconDownload } from "@tabler/icons-react";
 import { useState } from "react";
 
-import { ErrorAlert, UntrustedText } from "@/components";
+import { ErrorAlert, Icon, UntrustedText } from "@/components";
 import { formatBytes } from "@/lib/files";
 
 import {
@@ -116,7 +116,7 @@ function FileCard({
         <div className={classes.actions}>
           <Button
             variant="default"
-            leftSection={<IconDownload size={16} aria-hidden="true" />}
+            leftSection={<Icon icon={IconDownload} size={16} />}
             onClick={() => onDownload(file)}
             loading={downloading}
             aria-label={`Download ${file.file_name}`}

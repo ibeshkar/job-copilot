@@ -10,17 +10,19 @@ import {
   IconInfoCircle,
   IconPointFilled,
 } from "@tabler/icons-react";
+
+import { Icon } from "@/components";
 import type { ReactNode } from "react";
 
 import classes from "./ats.module.css";
 import type { Tone } from "./model";
 
 const ICONS: Record<Tone, ReactNode> = {
-  red: <IconAlertTriangle size={12} aria-hidden="true" />,
-  amber: <IconAlertTriangle size={12} aria-hidden="true" />,
-  green: <IconCircleCheck size={12} aria-hidden="true" />,
-  blue: <IconInfoCircle size={12} aria-hidden="true" />,
-  neutral: <IconPointFilled size={12} aria-hidden="true" />,
+  red: <Icon icon={IconAlertTriangle} size={14} />,
+  amber: <Icon icon={IconAlertTriangle} size={14} />,
+  green: <Icon icon={IconCircleCheck} size={14} />,
+  blue: <Icon icon={IconInfoCircle} size={14} />,
+  neutral: <Icon icon={IconPointFilled} size={14} />,
 };
 
 export interface ToneBadgeProps {

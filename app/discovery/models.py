@@ -129,7 +129,9 @@ class SourceState(SQLModel, table=True):
 class SearchRecord(SQLModel, table=True):
     """A search the user ran: the criteria, when it ran and its (bounded) ordered results.
 
-    One row per distinct set of criteria; running the same search again refreshes it.
+    One row per distinct set of criteria; running the same search again refreshes it (and
+    keeps its name and pin). A pinned search is a "saved search": it is listed first and never
+    pruned with the oldest searches.
     """
 
     __tablename__ = "discovery_search"
@@ -147,6 +149,8 @@ class SearchRecord(SQLModel, table=True):
     run_count: int = 1
     created_at: datetime = Field(default_factory=utc_now)
     last_run_at: datetime = Field(default_factory=utc_now)
+    name: str | None = None  # the user's name for it; None: shown as its query
+    pinned: bool = False
 
 
 class AlertImport(SQLModel, table=True):

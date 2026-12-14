@@ -61,6 +61,10 @@ export interface SurfaceTokens {
   suggestion: string;
   /** A highlighted region or matched phrase. */
   highlight: string;
+  /** CV Studio: an issue's place on a drawn PDF page. The page is white in both schemes, so
+   *  these do not change with the scheme. Fill (multiplied over the text) and outline. */
+  pageMark: string;
+  pageMarkStroke: string;
   /** The small Gmail mark on a card moved by Gmail tracking (3:1 on surface and info). */
   gmailMark: string;
   /** Behind a company logo image: white in light mode; a light tile in dark mode, so dark
@@ -100,6 +104,8 @@ export const surfaces: Record<SchemeName, SurfaceTokens> = {
     extracted: "#FEF5E4",
     suggestion: "#EAFDEC",
     highlight: "#FEF1D4",
+    pageMark: "#FCE3A6",
+    pageMarkStroke: "#C77700",
     gmailMark: "#C5221F",
     logoTile: "#FFFFFF",
     danger: "#991B1B",
@@ -132,6 +138,8 @@ export const surfaces: Record<SchemeName, SurfaceTokens> = {
     extracted: "#33270F",
     suggestion: "#11301E",
     highlight: "#3A2C0C",
+    pageMark: "#FCE3A6",
+    pageMarkStroke: "#C77700",
     gmailMark: "#F28B82",
     logoTile: "#F5F7FC",
     danger: "#FCA5A5",
@@ -201,6 +209,19 @@ export const stages: Record<SchemeName, Record<StageTokenName, StageTokens>> = {
 };
 
 export const stageTokenNames = Object.keys(stages.light) as StageTokenName[];
+
+/**
+ * Small status marks: the dot beside a CV Studio issue (by severity) and the dot of the
+ * "N issues" summary. 3:1 against the surfaces they sit on; text always says the same.
+ */
+export type IndicatorName = "red" | "amber" | "green" | "neutral";
+
+export const indicators: Record<SchemeName, Record<IndicatorName, string>> = {
+  light: { red: "#D92D20", amber: "#C77700", green: "#13893A", neutral: "#768498" },
+  dark: { red: "#F87171", amber: "#F0B544", green: "#3FBF6A", neutral: "#94A3B8" },
+};
+
+export const indicatorNames = Object.keys(indicators.light) as IndicatorName[];
 
 // Mantine wants ten shades per colour, light to dark.
 

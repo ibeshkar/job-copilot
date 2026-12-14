@@ -33,6 +33,7 @@ from app.discovery.schemas import (
     SaveOut,
     SearchPageOut,
     SearchSummaryOut,
+    SkillsCheckOut,
     SourceOut,
     SourcesOut,
 )
@@ -83,6 +84,13 @@ class FixtureImportRequest(BaseModel):
 
 class GroupRequest(BaseModel):
     with_listing_id: int
+
+
+class SearchUpdateRequest(BaseModel):
+    """Save (pin), rename or unpin a search. Only the fields sent change."""
+
+    name: str | None = Field(default=None, max_length=200)
+    pinned: bool | None = None
 
 
 # ---------------------------------------------------------------- sources
@@ -159,8 +167,24 @@ def start_search(
 
 @router.get("/searches")
 def list_searches(_user: CurrentUser) -> list[SearchSummaryOut]:
-    """The user's searches: criteria and when each last ran."""
+    """The user's searches: saved (pinned) ones first, then the others, each group most
+    recently run first; with the criteria, name and when each last ran."""
     return service.list_searches()
+
+
+@router.patch("/searches/{search_id}")
+def update_search(
+    search_id: int, body: SearchUpdateRequest, _user: CurrentUser
+) -> SearchSummaryOut:
+    """Save a search (`pinned: true`, optionally with a `name`), rename it, or unpin it.
+    `name: ""` or `null` removes the name. Fields left out are not changed."""
+    sent = body.model_dump(exclude_unset=True)
+    changes = {}
+    if "name" in sent:
+        changes["name"] = sent["name"]
+    if "pinned" in sent and sent["pinned"] is not None:
+        changes["pinned"] = sent["pinned"]
+    return service.update_search(search_id, **changes)
 
 
 @router.get("/searches/{search_id}")
@@ -220,6 +244,14 @@ def import_alert_fixtures(body: FixtureImportRequest, _user: CurrentUser) -> Ale
 def get_listing(listing_id: int, _user: CurrentUser) -> ListingDetailOut:
     """One listing with its full description and the other sources of the same role."""
     return service.get_listing(listing_id)
+
+
+@router.get("/listings/{listing_id}/skills-check")
+def skills_check(listing_id: int, _user: CurrentUser) -> SkillsCheckOut:
+    """Quick skills check: which of the listing's skills (its tags, and known skills in its
+    title and text) appear word for word in your own indexed documents, each with the chunk
+    it was found in. A word match, not a fit analysis; no model is called."""
+    return service.skills_check(listing_id)
 
 
 @router.delete("/listings/{listing_id}", status_code=status.HTTP_204_NO_CONTENT)

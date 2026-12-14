@@ -60,23 +60,23 @@ describe("TailoringPanel", () => {
     expect(screen.queryByTestId("ats-job-unresolved")).not.toBeInTheDocument();
   });
 
-  it("explains that a role must be saved to the board first, with a link back to Jobs", async () => {
+  it("explains that a role must be saved to the board first, with a link back to Find jobs", async () => {
     serveApi({ "GET /api/v1/jobs": () => JOBS });
     renderPanel({ listingParam: "77" });
     const notice = await screen.findByTestId("ats-job-unresolved");
     expect(notice).toHaveTextContent("This role is not on your board yet");
-    expect(within(notice).getByRole("link", { name: "Back to Jobs" })).toHaveAttribute(
+    expect(within(notice).getByRole("link", { name: "Back to Find jobs" })).toHaveAttribute(
       "href",
       "/jobs",
     );
     expect(screen.getByLabelText("Job from your board")).toHaveValue("");
   });
 
-  it("offers the way to the Jobs page when the board is empty", async () => {
+  it("offers the way to Find jobs when the board is empty", async () => {
     serveApi({ "GET /api/v1/jobs": () => [] });
     renderPanel();
     expect(await screen.findByRole("heading", { name: "No saved jobs yet" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Go to Jobs" })).toHaveAttribute("href", "/jobs");
+    expect(screen.getByRole("link", { name: "Go to Find jobs" })).toHaveAttribute("href", "/jobs");
   });
 
   it("puts each missing skill as a question and adds nothing by comparing", async () => {

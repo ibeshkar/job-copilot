@@ -213,7 +213,7 @@ export function DocumentsPanel({ sampleAvailable = false, headingLevel = 3 }: Do
         {list.length > 0 ? (
           <ul className={classes.documents} aria-label="Stored documents">
             {list.map((document) => (
-              <li key={document.id} className={classes.document}>
+              <li key={document.id} id={`document-${document.id}`} className={classes.document}>
                 <IconFileText size={18} aria-hidden="true" className={classes.documentIcon} />
                 <div className={classes.documentText}>
                   <span className={classes.fileName}>{document.filename}</span>

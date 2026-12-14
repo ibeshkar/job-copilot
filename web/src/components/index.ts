@@ -1,9 +1,4 @@
-export {
-  CompanyLogo,
-  companyInitials,
-  companyTone,
-  type CompanyLogoProps,
-} from "./CompanyLogo";
+export { CompanyLogo, companyInitials, companyTone, type CompanyLogoProps } from "./CompanyLogo";
 export { ConfirmDialog, type ConfirmDialogProps } from "./ConfirmDialog";
 export { EmptyState, type EmptyStateProps } from "./EmptyState";
 export { ErrorAlert, type ErrorAlertProps } from "./ErrorAlert";
@@ -24,5 +19,6 @@ export { Prose, type ProseProps } from "./Prose";
 export { RunProgress, type RunProgressProps } from "./RunProgress";
 export { StageChip, StageDot, type StageChipProps, type StageDotProps } from "./Stage";
 export { SideBySideDiff, type DiffDecision, type SideBySideDiffProps } from "./SideBySideDiff";
+export { SPLIT_VIEW_QUERY, SplitView, type SplitViewProps } from "./SplitView";
 export { StatusBadge, type StatusBadgeProps } from "./StatusBadge";
 export { UntrustedText, type UntrustedTextProps } from "./UntrustedText";

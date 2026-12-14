@@ -2016,6 +2016,16 @@
       "CvFinding": {
         "description": "One measured problem, tied to a rubric check and to a place in the document.",
         "properties": {
+          "boxes": {
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "title": "Boxes",
+            "type": "array"
+          },
           "confidence": {
             "default": "medium",
             "enum": [
@@ -2073,6 +2083,17 @@
             "additionalProperties": true,
             "title": "Measured",
             "type": "object"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
           },
           "rubric_id": {
             "title": "Rubric Id",
@@ -10921,6 +10942,22 @@
             "title": "Last Run At",
             "type": "string"
           },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "pinned": {
+            "default": false,
+            "title": "Pinned",
+            "type": "boolean"
+          },
           "query": {
             "title": "Query",
             "type": "string"
@@ -10945,6 +10982,36 @@
           "last_run_at"
         ],
         "title": "SearchSummaryOut",
+        "type": "object"
+      },
+      "SearchUpdateRequest": {
+        "description": "Save (pin), rename or unpin a search. Only the fields sent change.",
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "pinned": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pinned"
+          }
+        },
+        "title": "SearchUpdateRequest",
         "type": "object"
       },
       "SettingsStatusOut": {
@@ -11009,6 +11076,127 @@
           "session_token_budget"
         ],
         "title": "SettingsStatusOut",
+        "type": "object"
+      },
+      "SkillCheckItemOut": {
+        "properties": {
+          "evidence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SkillEvidenceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "skill": {
+            "title": "Skill",
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "tag",
+              "title",
+              "description"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "found",
+              "not_found"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "skill",
+          "source",
+          "status"
+        ],
+        "title": "SkillCheckItemOut",
+        "type": "object"
+      },
+      "SkillEvidenceOut": {
+        "description": "Where a skill was found: one chunk of the user's own indexed documents.",
+        "properties": {
+          "chunk_id": {
+            "title": "Chunk Id",
+            "type": "string"
+          },
+          "doc_name": {
+            "title": "Doc Name",
+            "type": "string"
+          },
+          "document_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Id"
+          },
+          "snippet": {
+            "title": "Snippet",
+            "type": "string"
+          }
+        },
+        "required": [
+          "chunk_id",
+          "doc_name",
+          "document_id",
+          "snippet"
+        ],
+        "title": "SkillEvidenceOut",
+        "type": "object"
+      },
+      "SkillsCheckOut": {
+        "description": "A word match of a listing's skills against the user's documents. No model call.",
+        "properties": {
+          "chunks_indexed": {
+            "title": "Chunks Indexed",
+            "type": "integer"
+          },
+          "has_documents": {
+            "title": "Has Documents",
+            "type": "boolean"
+          },
+          "listing_id": {
+            "title": "Listing Id",
+            "type": "integer"
+          },
+          "method": {
+            "const": "lexical",
+            "default": "lexical",
+            "title": "Method",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "skills": {
+            "items": {
+              "$ref": "#/components/schemas/SkillCheckItemOut"
+            },
+            "title": "Skills",
+            "type": "array"
+          }
+        },
+        "required": [
+          "listing_id",
+          "has_documents",
+          "chunks_indexed",
+          "skills",
+          "note"
+        ],
+        "title": "SkillsCheckOut",
         "type": "object"
       },
       "SourceErrorOut": {
@@ -12500,6 +12688,65 @@
           }
         },
         "summary": "Get Cv Review",
+        "tags": [
+          "ats"
+        ]
+      }
+    },
+    "/api/v1/ats/documents/{document_id}/file": {
+      "get": {
+        "description": "The uploaded PDF exactly as uploaded, for the page preview (its owner only).\n\nShown in the page (`inline`), never cached, and with the same headers as the exports.\nWord files answer 404: they have no fixed pages to preview.",
+        "operationId": "get_cv_original_pdf_api_v1_ats_documents__document_id__file_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "document_id",
+            "required": true,
+            "schema": {
+              "title": "Document Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {}
+            },
+            "description": "The uploaded PDF"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Get Cv Original Pdf",
         "tags": [
           "ats"
         ]
@@ -15323,6 +15570,69 @@
         ]
       }
     },
+    "/api/v1/discovery/listings/{listing_id}/skills-check": {
+      "get": {
+        "description": "Quick skills check: which of the listing's skills (its tags, and known skills in its\ntitle and text) appear word for word in your own indexed documents, each with the chunk\nit was found in. A word match, not a fit analysis; no model is called.",
+        "operationId": "skills_check_api_v1_discovery_listings__listing_id__skills_check_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "listing_id",
+            "required": true,
+            "schema": {
+              "title": "Listing Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkillsCheckOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Skills Check",
+        "tags": [
+          "discovery"
+        ]
+      }
+    },
     "/api/v1/discovery/listings/{listing_id}/ungroup": {
       "post": {
         "description": "Split a listing off its cross-posting group.",
@@ -15454,7 +15764,7 @@
     },
     "/api/v1/discovery/searches": {
       "get": {
-        "description": "The user's searches: criteria and when each last ran.",
+        "description": "The user's searches: saved (pinned) ones first, then the others, each group most\nrecently run first; with the criteria, name and when each last ran.",
         "operationId": "list_searches_api_v1_discovery_searches_get",
         "responses": {
           "200": {
@@ -15721,6 +16031,77 @@
           }
         },
         "summary": "Get Search Page",
+        "tags": [
+          "discovery"
+        ]
+      },
+      "patch": {
+        "description": "Save a search (`pinned: true`, optionally with a `name`), rename it, or unpin it.\n`name: \"\"` or `null` removes the name. Fields left out are not changed.",
+        "operationId": "update_search_api_v1_discovery_searches__search_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "search_id",
+            "required": true,
+            "schema": {
+              "title": "Search Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchSummaryOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Update Search",
         "tags": [
           "discovery"
         ]

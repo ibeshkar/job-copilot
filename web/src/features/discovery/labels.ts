@@ -231,3 +231,50 @@ export function retryWait(
 export function countLabel(count: number, singular: string, plural = `${singular}s`): string {
   return `${count} ${count === 1 ? singular : plural}`;
 }
+
+const PROVIDER_NAMES: Record<string, string> = {
+  arbeitnow: "Arbeitnow",
+  greenhouse: "Greenhouse",
+  linkedin: "LinkedIn",
+  stepstone: "Stepstone",
+  xing: "XING",
+  manual: "Manual",
+};
+
+/** A provider id as people write it ("stepstone" → "Stepstone"). */
+export function providerName(provider: string): string {
+  return PROVIDER_NAMES[provider] ?? provider;
+}
+
+/**
+ * Where a result came from, in two or three words: "LinkedIn alert", "Stepstone alert",
+ * "Arbeitnow", "Greenhouse", "Manual".
+ */
+export function resultSourceLabel(listing: Pick<Listing, "provider" | "source_kind">): string {
+  if (listing.source_kind === "manual_entry") return "Manual";
+  const name = providerName(listing.provider);
+  return listing.source_kind === "imported_alert" ? `${name} alert` : name;
+}
+
+/**
+ * How old a role is, short: "just now", "35m ago", "2h ago", "1d ago", "3w ago"; for anything
+ * older than 8 weeks the date. `null` for a missing date.
+ */
+export function ageLabel(
+  iso: string | null | undefined,
+  nowMs: number,
+  options: DateOptions = {},
+): string | null {
+  const date = parse(iso);
+  if (!date) return null;
+  const minutes = Math.max(0, Math.floor((nowMs - date.getTime()) / 60_000));
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes}m ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.floor(hours / 24);
+  if (days < 14) return `${days}d ago`;
+  const weeks = Math.floor(days / 7);
+  if (weeks <= 8) return `${weeks}w ago`;
+  return formatDate(date.toISOString(), options);
+}

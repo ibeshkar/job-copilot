@@ -57,7 +57,9 @@ describe("StartView", () => {
     );
     renderAts(<StartView listing="7" job="3" />);
     await userEvent.upload(fileInput(), pdf());
-    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/cv/12?listing=7&job=3"));
+    await waitFor(() =>
+      expect(router.push).toHaveBeenCalledWith("/cv/12?tab=tailor&listing=7&job=3"),
+    );
     expect(calls.find((call) => call.method === "POST")?.path).toBe("/api/v1/ats/documents");
   });
 
@@ -177,8 +179,8 @@ describe("StartView", () => {
   });
 
   it("carries only well-formed job references to the review", () => {
-    expect(carriedQuery({ listing: "7", job: "3" })).toBe("?listing=7&job=3");
-    expect(carriedQuery({ job: "3" })).toBe("?job=3");
+    expect(carriedQuery({ listing: "7", job: "3" })).toBe("?tab=tailor&listing=7&job=3");
+    expect(carriedQuery({ job: "3" })).toBe("?tab=tailor&job=3");
     expect(carriedQuery({ listing: "7&tab=export", job: "x" })).toBe("");
     expect(carriedQuery({})).toBe("");
   });

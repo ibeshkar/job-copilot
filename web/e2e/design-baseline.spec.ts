@@ -64,6 +64,8 @@ const ROUTES: Route[] = [
   { name: "jobs-sources", path: "/jobs/sources", signedIn: true },
   { name: "cv", path: "/cv", signedIn: true },
   { name: "cv-document", path: (ids) => `/cv/${ids.documentId}`, signedIn: true },
+  { name: "cv-tailor", path: (ids) => `/cv/${ids.documentId}?tab=tailor`, signedIn: true },
+  { name: "cv-versions", path: (ids) => `/cv/${ids.documentId}?tab=versions`, signedIn: true },
   { name: "gmail", path: "/gmail", signedIn: true },
   { name: "chat", path: "/chat", signedIn: true },
   // The same route with a saved chat open (the salary estimate, as in the chat mockup).

@@ -25,6 +25,7 @@ from pathlib import Path
 from sqlmodel import Session, select
 
 from app.ats import suggest
+from app.ats.boxes import locate_findings
 from app.ats.checks import measure, run_checks, section_reports
 from app.ats.content import apply_ops, build_content
 from app.ats.errors import NoReadableTextError, ReviewLimitError, RevisionNotApprovedError
@@ -416,6 +417,8 @@ def create_review(filename: str, data: bytes, data_origin: str = "upload") -> Cv
     parser, intended = section_reports(extraction)
     measurements = measure(extraction, parser, intended)
     findings = run_checks(extraction, parser, intended, measurements)
+    if file_type == "pdf" and extraction.status == "ok":
+        findings = locate_findings(data, findings)
     review = ReviewData(
         extraction=extraction,
         sections_parser=parser,
@@ -1031,6 +1034,32 @@ def export_file(revision_id: int, file_type: FileType) -> tuple[bytes, str, str]
         if hashlib.sha256(data).hexdigest() != row.sha256:
             raise NotFoundError(f"Export {row.id} does not match its verified checksum")
         return data, _export_name(_content(revision), file_type), MIME[file_type]
+
+
+def _download_name(filename: str, file_type: str) -> str:
+    """The uploaded name for a download header: ASCII letters, digits, "-", "_" and "." only."""
+    stem = unicodedata.normalize("NFKD", filename).rsplit(".", 1)[0]
+    stem = re.sub(r"[^A-Za-z0-9._-]+", "_", stem).strip("._")[:80]
+    return f"{stem or 'CV'}.{file_type}"
+
+
+def original_pdf(document_id: int) -> tuple[bytes, str]:
+    """(bytes, file name) of the user's own uploaded PDF, exactly as uploaded.
+
+    For the page preview in CV Studio. Word files have no fixed pages to preview.
+
+    Raises:
+        NotFoundError: another user's or an unknown document, a Word file, or a stored file
+            that no longer matches the upload's checksum.
+    """
+    with repo.session_scope() as session:
+        document = _document(session, document_id)
+        if document.file_type != "pdf":
+            raise NotFoundError(f"CV document {document_id} is not a PDF")
+        data = _read_file(document.storage_name)
+        if hashlib.sha256(data).hexdigest() != document.sha256:
+            raise NotFoundError(f"CV document {document_id} does not match its checksum")
+        return data, _download_name(document.filename, "pdf")
 
 
 def _link_out(session: Session, job: Job) -> CvJobLinkOut:

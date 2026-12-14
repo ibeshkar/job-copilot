@@ -31,9 +31,16 @@ import type { CvDocument, CvReview } from "./types";
 
 export const CV_PATH = "/cv";
 
-/** `?listing=7` (and `&job=3` once saved) carried from the Jobs page to the review that opens. */
+/**
+ * `?tab=tailor&listing=7` (and `&job=3` once saved): the job Find jobs' "Tailor my CV" sent,
+ * carried to the review that opens, which then shows Tailor to job with that job chosen.
+ */
 export function carriedQuery(params: { job?: string | null; listing?: string | null }): string {
   const query = new URLSearchParams();
+  const fromJob =
+    (params.listing && /^\d{1,9}$/.test(params.listing)) ||
+    (params.job && /^\d{1,9}$/.test(params.job));
+  if (fromJob) query.set("tab", "tailor");
   if (params.listing && /^\d{1,9}$/.test(params.listing)) query.set("listing", params.listing);
   if (params.job && /^\d{1,9}$/.test(params.job)) query.set("job", params.job);
   const text = query.toString();
@@ -167,8 +174,8 @@ export function StartView({ job = null, listing = null }: StartViewProps) {
       <div className={classes.stack}>
         {query ? (
           <p className={classes.statusLine} role="status" data-testid="ats-carried-job">
-            You came here from a job. Upload or open a CV; the job is offered under “Tailor to a
-            job” in the review.
+            You came here from a job. Upload or open a CV: it opens on “Tailor to job” with that job
+            chosen.
           </p>
         ) : null}
 

@@ -453,7 +453,7 @@ export function EditsPanel({
           <div className={classes.actions}>
             <span className={classes.note}>No tailoring edit yet.</span>
             <Button variant="default" onClick={onOpenTailoring}>
-              Tailor to a job
+              Open Tailor to job
             </Button>
           </div>
         ) : (

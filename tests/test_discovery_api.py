@@ -522,7 +522,7 @@ def test_the_openapi_schema_is_typed_for_the_generated_web_client(client) -> Non
         for method, operation in methods.items()
     }
 
-    assert len(operations) == 23
+    assert len(operations) == 25  # P4: PATCH /searches/{id}, GET /listings/{id}/skills-check
     for (method, path), operation in operations.items():
         assert operation["tags"] == ["discovery"]
         success = next(code for code in operation["responses"] if code.startswith("2"))

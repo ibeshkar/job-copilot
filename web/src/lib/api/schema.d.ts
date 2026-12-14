@@ -89,6 +89,29 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/ats/documents/{document_id}/file": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Cv Original Pdf
+     * @description The uploaded PDF exactly as uploaded, for the page preview (its owner only).
+     *
+     *     Shown in the page (`inline`), never cached, and with the same headers as the exports.
+     *     Word files answer 404: they have no fixed pages to preview.
+     */
+    get: operations["get_cv_original_pdf_api_v1_ats_documents__document_id__file_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/ats/documents/{document_id}/revisions": {
     parameters: {
       query?: never;
@@ -807,6 +830,28 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/discovery/listings/{listing_id}/skills-check": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Skills Check
+     * @description Quick skills check: which of the listing's skills (its tags, and known skills in its
+     *     title and text) appear word for word in your own indexed documents, each with the chunk
+     *     it was found in. A word match, not a fit analysis; no model is called.
+     */
+    get: operations["skills_check_api_v1_discovery_listings__listing_id__skills_check_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/discovery/listings/{listing_id}/ungroup": {
     parameters: {
       query?: never;
@@ -857,7 +902,8 @@ export interface paths {
     };
     /**
      * List Searches
-     * @description The user's searches: criteria and when each last ran.
+     * @description The user's searches: saved (pinned) ones first, then the others, each group most
+     *     recently run first; with the criteria, name and when each last ran.
      */
     get: operations["list_searches_api_v1_discovery_searches_get"];
     put?: never;
@@ -891,7 +937,12 @@ export interface paths {
     delete: operations["delete_search_api_v1_discovery_searches__search_id__delete"];
     options?: never;
     head?: never;
-    patch?: never;
+    /**
+     * Update Search
+     * @description Save a search (`pinned: true`, optionally with a `name`), rename it, or unpin it.
+     *     `name: ""` or `null` removes the name. Fields left out are not changed.
+     */
+    patch: operations["update_search_api_v1_discovery_searches__search_id__patch"];
     trace?: never;
   };
   "/api/v1/discovery/sources": {
@@ -3582,6 +3633,8 @@ export interface components {
      * @description One measured problem, tied to a rubric check and to a place in the document.
      */
     CvFinding: {
+      /** Boxes */
+      boxes?: number[][];
       /**
        * Confidence
        * @default medium
@@ -3618,6 +3671,8 @@ export interface components {
       measured?: {
         [key: string]: unknown;
       };
+      /** Page */
+      page?: number | null;
       /** Rubric Id */
       rubric_id: string;
       /**
@@ -7292,12 +7347,29 @@ export interface components {
        * Format: date-time
        */
       last_run_at: string;
+      /** Name */
+      name?: string | null;
+      /**
+       * Pinned
+       * @default false
+       */
+      pinned: boolean;
       /** Query */
       query: string;
       /** Run Count */
       run_count: number;
       /** Total */
       total: number;
+    };
+    /**
+     * SearchUpdateRequest
+     * @description Save (pin), rename or unpin a search. Only the fields sent change.
+     */
+    SearchUpdateRequest: {
+      /** Name */
+      name?: string | null;
+      /** Pinned */
+      pinned?: boolean | null;
     };
     /**
      * SettingsStatusOut
@@ -7329,6 +7401,58 @@ export interface components {
       web_search_available: boolean;
       /** Web Search Configured */
       web_search_configured: boolean;
+    };
+    /** SkillCheckItemOut */
+    SkillCheckItemOut: {
+      evidence?: components["schemas"]["SkillEvidenceOut"] | null;
+      /** Skill */
+      skill: string;
+      /**
+       * Source
+       * @enum {string}
+       */
+      source: "tag" | "title" | "description";
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "found" | "not_found";
+    };
+    /**
+     * SkillEvidenceOut
+     * @description Where a skill was found: one chunk of the user's own indexed documents.
+     */
+    SkillEvidenceOut: {
+      /** Chunk Id */
+      chunk_id: string;
+      /** Doc Name */
+      doc_name: string;
+      /** Document Id */
+      document_id: number | null;
+      /** Snippet */
+      snippet: string;
+    };
+    /**
+     * SkillsCheckOut
+     * @description A word match of a listing's skills against the user's documents. No model call.
+     */
+    SkillsCheckOut: {
+      /** Chunks Indexed */
+      chunks_indexed: number;
+      /** Has Documents */
+      has_documents: boolean;
+      /** Listing Id */
+      listing_id: number;
+      /**
+       * Method
+       * @default lexical
+       * @constant
+       */
+      method: "lexical";
+      /** Note */
+      note: string;
+      /** Skills */
+      skills: components["schemas"]["SkillCheckItemOut"][];
     };
     /**
      * SourceErrorOut
@@ -8026,6 +8150,55 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  get_cv_original_pdf_api_v1_ats_documents__document_id__file_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        document_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The uploaded PDF */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/pdf": unknown;
+        };
       };
       /** @description Unauthorized */
       401: {
@@ -10194,6 +10367,55 @@ export interface operations {
       };
     };
   };
+  skills_check_api_v1_discovery_listings__listing_id__skills_check_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        listing_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SkillsCheckOut"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
   ungroup_listing_api_v1_discovery_listings__listing_id__ungroup_post: {
     parameters: {
       query?: never;
@@ -10463,6 +10685,59 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  update_search_api_v1_discovery_searches__search_id__patch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        search_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SearchUpdateRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SearchSummaryOut"];
+        };
       };
       /** @description Unauthorized */
       401: {

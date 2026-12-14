@@ -30,6 +30,7 @@ export const atsKeys = {
   all: ["ats"] as const,
   documents: ["ats", "documents"] as const,
   review: (documentId: number) => ["ats", "documents", documentId] as const,
+  file: (documentId: number) => ["ats", "files", documentId] as const,
   revisions: (documentId: number) => ["ats", "documents", documentId, "revisions"] as const,
   tailoring: (documentId: number, jobId: number) =>
     ["ats", "documents", documentId, "tailoring", jobId] as const,
@@ -76,6 +77,26 @@ export function useCvReview(documentId: number | null) {
         unwrap(
           await api.GET("/api/v1/ats/documents/{document_id}", {
             params: { path: { document_id: documentId ?? 0 } },
+            signal,
+          }),
+        ),
+      ),
+  });
+}
+
+/** The uploaded PDF itself, for the page preview. Never changes, so it is fetched once. */
+export function useCvOriginalPdf(documentId: number, enabled: boolean) {
+  return useQuery<ArrayBuffer, ApiError>({
+    queryKey: atsKeys.file(documentId),
+    enabled,
+    staleTime: Infinity,
+    retry: false,
+    queryFn: ({ signal }) =>
+      call(async () =>
+        unwrap(
+          await api.GET("/api/v1/ats/documents/{document_id}/file", {
+            params: { path: { document_id: documentId } },
+            parseAs: "arrayBuffer",
             signal,
           }),
         ),

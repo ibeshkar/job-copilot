@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
   brand,
   contrast,
+  indicatorNames,
+  indicators,
   stageTokenNames,
   stages,
   surfaces,
@@ -32,6 +34,7 @@ describe("palette", () => {
     expect(Object.keys(surfaces.dark).sort()).toEqual(Object.keys(surfaces.light).sort());
     expect(Object.keys(stages.dark).sort()).toEqual(Object.keys(stages.light).sort());
     expect(Object.keys(tones.dark).sort()).toEqual(Object.keys(tones.light).sort());
+    expect(Object.keys(indicators.dark).sort()).toEqual(Object.keys(indicators.light).sort());
   });
 });
 
@@ -78,6 +81,12 @@ describe.each(schemes)("%s scheme", (scheme) => {
     ["text on suggestion", s.text, s.suggestion],
     ["muted text on suggestion", s.textMuted, s.suggestion],
     ["text on highlight", s.text, s.highlight],
+    // CV Studio issue cards: the "Extracted" and "Suggested fix" labels.
+    ["amber tone label on extracted", tones[scheme].amber.fg, s.extracted],
+    ["green tone label on suggestion", tones[scheme].green.fg, s.suggestion],
+    // Find jobs' quick skills check: ✓ and ⚠ marks in tone colours on the info panel.
+    ["green tone text on info (skill found)", tones[scheme].green.fg, s.info],
+    ["amber tone text on info (skill not found)", tones[scheme].amber.fg, s.info],
   ])("%s meets AA for text", (_name, fg, bg) => {
     expect(contrast(fg, bg)).toBeGreaterThanOrEqual(AA_TEXT);
   });
@@ -94,6 +103,8 @@ describe.each(schemes)("%s scheme", (scheme) => {
     ["primary fill on surface", s.primary, s.surface],
     ["primary fill on page", s.primary, s.page],
     ["Gmail mark on surface", s.gmailMark, s.surface],
+    // The drawn PDF page is white in both schemes.
+    ["page mark outline on a white page", s.pageMarkStroke, "#FFFFFF"],
     ["Gmail mark on info", s.gmailMark, s.info],
     ["accent border (selected card) on surface", s.accent, s.surface],
     ["accent outline (drop target) on lane", s.accent, s.lane],
@@ -110,6 +121,11 @@ describe.each(schemes)("%s scheme", (scheme) => {
   it.each(toneNames)("badge tone %s meets AA for text", (tone) => {
     const pair = tones[scheme][tone];
     expect(contrast(pair.fg, pair.bg)).toBeGreaterThanOrEqual(AA_TEXT);
+  });
+
+  it.each(indicatorNames)("indicator dot %s meets 3:1 on surface and lane", (name) => {
+    expect(contrast(indicators[scheme][name], s.surface)).toBeGreaterThanOrEqual(AA_UI);
+    expect(contrast(indicators[scheme][name], s.lane)).toBeGreaterThanOrEqual(AA_UI);
   });
 
   it.each(stageTokenNames)("stage chip %s meets AA for text", (stage) => {

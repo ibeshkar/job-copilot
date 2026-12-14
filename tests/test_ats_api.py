@@ -816,14 +816,14 @@ def test_every_ats_operation_is_typed_in_the_openapi_schema(alice) -> None:
         if path.startswith(API)
         for method, operation in item.items()
     }
-    assert len(operations) == 22
+    assert len(operations) == 23  # P4: GET /documents/{id}/file (the PDF preview)
     names = {operation["operationId"].split("_api_")[0] for operation in operations.values()}
     assert len(names) == len(operations)  # stable, unique function names
     assert {"upload_cv", "get_cv_review", "accept_cv_suggestion", "export_cv_revision"} <= names
     for (method, path), operation in operations.items():
         assert operation["tags"] == ["ats"]
         success = next(code for code in operation["responses"] if code.startswith("2"))
-        if success == "204" or path.endswith("/exports/{file_type}"):
+        if success == "204" or path.endswith(("/exports/{file_type}", "/file")):
             continue
         content = operation["responses"][success]["content"]["application/json"]["schema"]
         typed = content.get("$ref") or content.get("items", {}).get("$ref")
@@ -834,3 +834,56 @@ def test_every_ats_operation_is_typed_in_the_openapi_schema(alice) -> None:
     # FastAPI rename both models ("app__ats__views__…") and break the generated web client.
     assert not [name for name in schema["components"]["schemas"] if "app__ats" in name]
     assert "CvReviewOut" in schema["components"]["schemas"]
+
+
+# ---------------------------------------------------------------- page preview (CV Studio)
+
+
+def test_word_files_and_text_without_a_match_have_no_boxes(alice):
+    word = review(alice, "two_column_header_table.docx")
+    assert word["findings"], "the Word sample has findings"
+    assert all(item["boxes"] == [] and item["page"] is None for item in word["findings"])
+
+
+def test_the_review_stores_the_boxes_with_its_findings(alice):
+    created = review(alice, "two_column_header_table.pdf")
+    document_id = created["document"]["id"]
+    again = alice.get(f"{API}/documents/{document_id}").json()
+    contact = next(f for f in again["findings"] if f["key"] == "header_footer_contact")
+    assert contact["page"] == 1 and len(contact["boxes"]) == 2
+    assert again["findings"] == created["findings"]
+
+
+def test_the_uploaded_pdf_is_served_inline_to_its_owner_only(clients):
+    alice, bob = clients
+    document_id = review(alice, "two_column_header_table.pdf")["document"]["id"]
+
+    response = alice.get(f"{API}/documents/{document_id}/file")
+    assert response.status_code == 200
+    assert response.content == (FIXTURES / "two_column_header_table.pdf").read_bytes()
+    assert response.headers["content-type"] == "application/pdf"
+    assert response.headers["content-disposition"] == (
+        'inline; filename="two_column_header_table.pdf"'
+    )
+    assert response.headers["x-content-type-options"] == "nosniff"
+    assert response.headers["cache-control"] == "private, no-store"
+
+    assert bob.get(f"{API}/documents/{document_id}/file").status_code == 404
+    alice.cookies.clear()
+    assert alice.get(f"{API}/documents/{document_id}/file").status_code == 401
+
+
+def test_a_word_file_has_no_pdf_to_preview(alice):
+    document_id = review(alice, "clean_single_column.docx")["document"]["id"]
+    assert alice.get(f"{API}/documents/{document_id}/file").status_code == 404
+
+
+def test_a_hostile_upload_name_does_not_reach_the_header(alice):
+    data = (FIXTURES / "two_column_header_table.pdf").read_bytes()
+    created = upload(alice, 'evil"\r\nX-Injected: 1;.pdf', data)
+    assert created.status_code == 201, created.text
+    response = alice.get(f"{API}/documents/{created.json()['document']['id']}/file")
+    assert response.status_code == 200
+    assert "x-injected" not in response.headers
+    disposition = response.headers["content-disposition"]
+    assert disposition.startswith('inline; filename="') and disposition.count('"') == 2

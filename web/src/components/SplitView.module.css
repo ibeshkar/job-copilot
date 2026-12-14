@@ -1,0 +1,76 @@
+/* List about 39% / detail about 61% from 960 px; one pane at a time below. On wide screens
+   both panes fit the window under the header and scroll on their own, so the list never
+   makes the page long and the open role stays in view. */
+
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 39fr) minmax(0, 61fr);
+  gap: var(--mantine-spacing-md);
+  align-items: start;
+}
+
+.list,
+.detail {
+  position: sticky;
+  top: calc(var(--jc-shell-header-height) + var(--mantine-spacing-md));
+  max-height: calc(100dvh - var(--jc-shell-header-height) - 2 * var(--mantine-spacing-md));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+  min-width: 0;
+  padding: var(--mantine-spacing-md);
+  border: 1px solid var(--jc-color-border);
+  border-radius: var(--jc-radius-panel);
+  background: var(--jc-color-lane);
+}
+
+.detail {
+  min-width: 0;
+  padding: var(--mantine-spacing-lg);
+  border: 1px solid var(--jc-color-border);
+  border-radius: var(--jc-radius-panel);
+  background: var(--jc-color-surface);
+}
+
+.detail:focus {
+  outline: none;
+}
+
+.back {
+  align-self: flex-start;
+  margin: calc(-1 * var(--mantine-spacing-xs)) 0 var(--mantine-spacing-sm)
+    calc(-1 * var(--mantine-spacing-sm));
+}
+
+.list[hidden],
+.detail[hidden] {
+  display: none;
+}
+
+@media (max-width: 59.99em) {
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .list,
+  .detail {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .list {
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+
+  .detail {
+    padding: var(--mantine-spacing-md);
+  }
+}

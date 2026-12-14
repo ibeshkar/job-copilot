@@ -5,8 +5,9 @@ Read this first in every redesign session, together with `prompts/RULES.md` and
 
 ## Status
 
-- **Current phase:** P3 (company logos) done, on branch `redesign/ui`, not pushed; waiting
-  for the P3 gate. Next: P4.
+- **Current phase:** P4 (Find jobs + CV Studio) **done**: Part A (Find jobs) and Part B (CV
+  Studio) committed on `redesign/ui`, not pushed. Waiting for the P4 review; P5 not started.
+  P3 gate: `tld` was declared in `pyproject.toml` (commit `chore(deps): declare tld`).
 - **P2 gate: approved** by the user on 13 Dec 2026, with two small fixes (board height and the
   sideways scroll hint, see "P2 follow-up" below). P3–P6 may now run.
 
@@ -21,7 +22,9 @@ Read this first in every redesign session, together with `prompts/RULES.md` and
   Icon.tsx`). Feature pages still import Tabler icons directly; a global rule
   (`svg.tabler-icon { stroke-width: 1.8 }`) gives them the same stroke. Each page moves to
   `<Icon>` when its phase restyles it (P4, P5, P6). The board's new parts (cards, columns,
-  list, menus, toast, Gmail chip) use `<Icon>`; the drawer's history list does not yet.
+  list, menus, toast, Gmail chip) use `<Icon>`; the drawer's history list does not yet. Find
+  jobs (search, results, role, saved searches, sources page) uses `<Icon>` since P4a, CV Studio
+  (`web/src/features/ats/`) since P4b. `IconSize` gained 14 (inside a badge or chip).
 - `web/DESIGN.md` still describes the old look under a note that names what changed; P8
   rewrites it.
 
@@ -31,17 +34,17 @@ Run on 13 Dec 2026 on `main` at `f95abfd` (before any redesign change), macOS, P
 Node 24.22.3, Next.js 16.4.6. All green. "Final" is the same suite on the P0 commit (new
 fixture test included).
 
-| Check | Baseline (main) | Final (P0) | P1 | P2 | P3 | Duration (P3) |
-|---|---|---|---|---|---|---|
-| `uv run ruff format --check .` | 342 files formatted | 344 files formatted | 344 files formatted | 344 files formatted | 348 files formatted | < 1 s |
-| `uv run ruff check .` | all passed | all passed | all passed | all passed | all passed | < 1 s |
-| `uv run pytest` | 2,180 passed, 14 `live` deselected, 0 failed | 2,187 passed (+7 new), 14 `live` deselected, 0 failed | 2,187 passed, 14 deselected, 0 failed | 2,194 passed (+7: card fields, starting stage), 14 deselected, 0 failed | 2,258 passed (+64: domain resolver, platforms, Greenhouse, Gmail senders, user override, backfill migration, PATCH and display API, two-user isolation), 14 deselected, 0 failed | 62 s |
-| `JOBCOPILOT_OFFLINE=true uv run python -m evals.offline.run` | 19 / 19 cases; claim precision 1.0, recall 1.0; schema-valid 163 / 169, invalid accepted 0; approvals 12 / 12; cost $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | 3 s |
-| `npm run lint` | passed (0 warnings) | passed (0 warnings) | passed (0 warnings); Prettier clean | passed (0 warnings); Prettier clean | passed (0 warnings); Prettier clean | 6 s |
-| `npm run typecheck` | passed | passed | passed | passed | passed | 2 s |
-| `npm test` (Vitest) | 71 files, 889 passed | 71 files, 889 passed | 73 files, 1,011 passed (+122: tokens, theme defaults, initials, nav, board stage filter) | 73 files, 1,045 passed (+34: card anatomy, sorting, list view, Closed column, per-column Add, Gmail chip, CompanyLogo, FilterMenu, SortMenu, 3 contrast pairs) | 77 files, 1,086 passed (+36: logo address and rules, CompanyLogo image/404/alt/sizes, Settings switch, domain editor, logo tile contrast, CSP) | 12 s |
-| `npm run build` | passed (17 static pages generated) | passed (17 static pages) | passed | passed | passed | 30 s |
-| `npm run e2e` (Playwright) | 38 passed, 1 skipped | 38 passed, 1 skipped (same test); 39 tests listed, the `@design-baseline` spec excluded | 38 passed, 1 skipped (same test) | 38 passed, 1 skipped (same test) | 45 passed (+7: `logos.spec.ts` 6, `shell.spec.ts` CSP images 1), 1 skipped (same test) | 78 s |
+| Check | Baseline (main) | Final (P0) | P1 | P2 | P3 | P4a | P4b | Duration (P4b) |
+|---|---|---|---|---|---|---|---|---|
+| `uv run ruff format --check .` | 342 files formatted | 344 files formatted | 344 files formatted | 344 files formatted | 348 files formatted | 350 files formatted | 352 files formatted | < 1 s |
+| `uv run ruff check .` | all passed | all passed | all passed | all passed | all passed | all passed | all passed | < 1 s |
+| `uv run pytest` | 2,180 passed, 14 `live` deselected, 0 failed | 2,187 passed (+7 new), 14 `live` deselected, 0 failed | 2,187 passed, 14 deselected, 0 failed | 2,194 passed (+7: card fields, starting stage), 14 deselected, 0 failed | 2,258 passed (+64: domain resolver, platforms, Greenhouse, Gmail senders, user override, backfill migration, PATCH and display API, two-user isolation), 14 deselected, 0 failed | 2,270 passed (+12: saved searches save/rename/unpin/delete, restore, pinned first and never pruned, limits, two-user isolation; skills check found/not found/no documents/other user's documents/cache/zero model calls; job-type tags; migration 50 upgrade), 14 deselected, 0 failed | 2,283 passed (+13: boxes on the page for header/footer, two-column reading order, every box on its page, no match → no box, cut excerpt, repeated line once, clean samples; API: Word file has none, review stores them, original PDF inline to its owner only, Word file 404, hostile file name), 14 deselected, 0 failed in 2 of 3 runs; 1 run had 1 failure in `test_checkpointing.py` thread race (see P4b open issues) | 65 s |
+| `JOBCOPILOT_OFFLINE=true uv run python -m evals.offline.run` | 19 / 19 cases; claim precision 1.0, recall 1.0; schema-valid 163 / 169, invalid accepted 0; approvals 12 / 12; cost $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | 3 s |
+| `npm run lint` | passed (0 warnings) | passed (0 warnings) | passed (0 warnings); Prettier clean | passed (0 warnings); Prettier clean | passed (0 warnings); Prettier clean | passed (0 warnings); Prettier clean | passed (0 warnings); Prettier clean | 6 s |
+| `npm run typecheck` | passed | passed | passed | passed | passed | passed | passed | 2 s |
+| `npm test` (Vitest) | 71 files, 889 passed | 71 files, 889 passed | 73 files, 1,011 passed (+122: tokens, theme defaults, initials, nav, board stage filter) | 73 files, 1,045 passed (+34: card anatomy, sorting, list view, Closed column, per-column Add, Gmail chip, CompanyLogo, FilterMenu, SortMenu, 3 contrast pairs) | 77 files, 1,086 passed (+36: logo address and rules, CompanyLogo image/404/alt/sizes, Settings switch, domain editor, logo tile contrast, CSP) | 78 files, 1,105 passed (+19 net: search bar menus and re-search on close, all pages read, sort and source filter, URL selection and Back, filter problems, detail pane chips/full text, Apply → "Did you apply?", Tailor and fit analysis, skills panel, result card, saved searches menu, labels, SplitView, 2 contrast pairs; old SearchForm/pagination/"Review my CV" cases replaced) | 79 files, 1,134 passed (+29 net: readability panel, issue card actions and outcomes, page preview toolbar/highlights/no-box note/fallbacks, header Export CV and Upload CV, three tabs and legacy addresses, `tab=tailor` from Find jobs, indicator and page-mark contrast pairs) | 14 s |
+| `npm run build` | passed (17 static pages generated) | passed (17 static pages) | passed | passed | passed | passed | passed; pdf.js only in the `/cv/[documentId]` chunks, worker served from `_next/static/media` | 30 s |
+| `npm run e2e` (Playwright) | 38 passed, 1 skipped | 38 passed, 1 skipped (same test); 39 tests listed, the `@design-baseline` spec excluded | 38 passed, 1 skipped (same test) | 38 passed, 1 skipped (same test) | 45 passed (+7: `logos.spec.ts` 6, `shell.spec.ts` CSP images 1), 1 skipped (same test) | 45 passed, 1 skipped (same test); `discovery.spec.ts` rewritten for the new page (4 tests) | 46 passed (+1: Word file in CV Studio from `tab=tailor`), 1 skipped (same test); `ats.spec.ts` rewritten for CV Studio | 89 s |
 
 Failures that already exist: none. The one skipped e2e test is skipped by design
 (`chat.spec.ts` "an answer stopped by the chat budget…" needs the API started with
@@ -376,7 +379,7 @@ listings in the answer). `_problems.txt`: none in both.
   results show initials; only Greenhouse boards on a company site and employer links get logos.
 - Review-queue messages show the employer's sender domain; ATS senders (and the fixture's
   `.example` addresses) give initials.
-- `tld` is used directly but only declared transitively; adding it to `pyproject.toml` would
+- (Resolved before P4: `tld` is now declared in `pyproject.toml`.) `tld` was used directly but only declared transitively; adding it to `pyproject.toml` would
   pin it on purpose (no version change). Not done: RULES asks before dependency changes.
 - **Incident (disclosed):** while checking the backend in this phase, one pytest run was
   started with `-o addopts=""`, which dropped `-m 'not live'`: the 14 `live` tests ran with
@@ -385,6 +388,205 @@ listings in the answer). `_problems.txt`: none in both.
   later run used the configured options. Not related to logos (no logo code calls a model).
 - With a real key, logos were not seen in this phase (no live calls); the address format
   follows Logo.dev's documentation and is checked in unit and e2e tests.
+
+### P4a · Find jobs (14 Dec 2026)
+
+**Summary.** Find jobs is one search bar with filter menus, the results list beside the open
+role (SplitView), saved searches, and a quick skills check that cites the user's documents.
+No model call anywhere in it.
+
+**Backend.**
+
+- Saved searches: `discovery_search.name` (nullable) and `pinned` (bool), migration
+  `_m50_saved_search_name_pin` (number 50, discovery block; idempotent; upgrade test keeps every
+  old search unnamed and unpinned). `PATCH /discovery/searches/{id}` saves, renames, unsaves
+  (`name` ≤ 80 characters, at most 20 saved, 422 on the field otherwise); `GET /searches` lists
+  saved ones first; saved ones are never pruned with the oldest 50. Another user's search: 404.
+- `GET /discovery/listings/{id}/skills-check` (`app/discovery/skills.py`): the listing's tags
+  (minus job-type words) and a fixed vocabulary found in its title and text, looked up word for
+  word in the user's own chunks with the BM25 index of `app/rag/lexical.py`; found → chunk id,
+  document name and id, the line; else `not_found`. Cached per user, listing and documents
+  fingerprint. A test asserts zero chat and embedding builder calls.
+- Tests: `tests/test_discovery_saved_searches.py` (new, 11), `test_migrations.py` (+1).
+  `test_discovery_api.py`'s OpenAPI operation count went from 23 to 25 on purpose (the two new
+  endpoints).
+- Docs: `docs/DISCOVERY.md` (§9 data, §11 API, saved searches, quick skills check),
+  `docs/USER_GUIDE.md` "Finding jobs".
+
+**Frontend.**
+
+- Header: "Find jobs", **Saved searches** (Popover: save the search on screen under a name;
+  open, rename, unsave, delete saved ones; five recent searches), **Job sources** link. The tabs
+  Search | Saved and imported stay (deliberate: the reference has no second view; stored
+  listings need one).
+- Search bar: role or keywords (search icon) and location (pin icon) in one field group,
+  primary **Search**. Menus: Remote & hybrid (work modes, "or remote within"), Experience,
+  Date posted, All sources (count per source; narrows the results on screen, no new search),
+  More filters (keywords any/all, language, include unknown, include imported/manual listings,
+  the example, clear). A criteria menu that changed searches again when it closes (once, not
+  per tick); a change made during a search runs after it. Problems inside closed menus are
+  named under the bar.
+- The web app reads every stored page of a search (50 per page, at most 200 results) and sorts
+  (Best match = server order, Newest = posting date else first seen) and filters by source in
+  the browser: no backend change for sort/source.
+- Address: `?search=ID` (search on screen; a new search replaces it, a reload keeps it) and
+  `?listing=ID` (open role; Back/forward and shared links work).
+- `SplitView` (shared, `web/src/components/`): list ≈39 % / detail ≈61 %, both panes fit the
+  window and scroll on their own; under 960 px one pane at a time, scroll position and focus
+  restored on Back. In the gallery.
+- Result card: logo 40, role, company, place · mode, source label ("LinkedIn alert",
+  "Stepstone alert", "Arbeitnow", "Greenhouse", "Manual") · age, "…" menu (open posting, hide
+  with confirmation, ungroup when grouped). Selected: blue outline and selected fill.
+- Role (detail pane, `ListingCard`): logo 48, title 30/38, company · place, chips only for
+  stated facts (work mode, language, posted date; no employment type), **Apply on company site**
+  (records the click, never marks applied) → non-blocking **Did you apply?** (**Yes, I applied**
+  calls confirm-applied; **Not yet**), **Save** / **Saved** (links to the board card), quick
+  skills check, **About the role** (full text, untrusted, ~70ch), "Where this listing comes
+  from" (origin labels, facts with "Not provided", tags, match, other sources, board status,
+  link problems, open original posting, "I submitted my application", remove).
+- Quick skills check: info panel, ✓ skill — found in <document> (links to
+  `/memory#document-ID`, the document is highlighted there) with the quoted line, ⚠ "not
+  found in your documents"; **Run full fit analysis** saves the role if needed, starts the
+  existing workflow and opens its board card; **Tailor my CV** → `/cv?tab=tailor&listing=…&job=…`
+  (CV Studio's tab comes in P4b). Note under the panel as specified.
+- `/jobs/sources`: same panels and chips; icons through `<Icon>`; "Back to Find jobs".
+- Removed: `SearchForm.tsx` (replaced by `SearchBar.tsx`), the "Search shown" select and the
+  result pagination of the search view, "Show full description", "Review my CV against it".
+- Tests: `SearchView.test.tsx` and `ListingCard.test.tsx` rewritten, `findJobs.test.tsx` new,
+  SplitView in `components.test.tsx`, `tokens.test.ts` (+2 pairs: green and amber tone text on
+  info), `web/src/test/navigation.ts` (fake router whose `replace` updates search params).
+  e2e `discovery.spec.ts` rewritten: example → search → URL, sort, source menu, rejected link,
+  save a search, sources/import, grouped role, skills check without documents, save → Saved,
+  Apply opens a tab and does not mark applied, "Did you apply?", dialog "Not yet", "Yes, I
+  applied" marks applied (board API checked at each step), reload keeps search and role, saved
+  search restores typed-over criteria; refresh during a search; keyboard only (menus, Search,
+  open role, actions); 390 px list/detail/Back with scroll and focus.
+
+**Screenshots.** `docs/design/screenshots/p4/` (`DESIGN_LOGOS=1`, mockup fixture): `jobs` and
+`jobs-sources` at 1585×992, 1280×800, 768×1024, 390×844, light and dark. `_problems.txt`: none.
+
+**Differences from `reference/02-find-jobs.png`.**
+
+- Fixed during review: list made the page 4,000 px tall (panes now scroll on their own); title
+  wrapped beside the chips (header now wraps chips under the title only when needed); the bar
+  was taller than the Search button (hidden labels took space); "Full Time" tag listed as a
+  skill; quoted lines kept "•".
+- Remain, data: invented companies and stand-in logos; "Berlin" instead of "Berlin, Germany"
+  (the example search); the first result is an Arbeitnow role, not a LinkedIn alert; the
+  fixture description has no "What you'll do" list.
+- Remain, deliberate: tabs Search | Saved and imported, and the "Job sources" link; the
+  "Fixture data" status line with "Search details" (sources and their state must stay
+  reachable); "More filters" menu (every criterion kept); the panel is titled "Quick skills
+  check" with document links and quoted lines, not "How your CV matches" ("listed in your CV"
+  would claim more than a word match); **Run full fit analysis** in the panel; **Save** instead
+  of "Saved" until saved; no "Full-time" chip (the sources do not state employment type); the
+  header has no breadcrumb, search or bell (P7).
+
+**Open issues.**
+
+- `docs/assets/jobs-search.png` in the user guide shows the old page (P8 refreshes assets).
+- ~~CV Studio does not read `tab=tailor` yet~~: done in P4b.
+- A search keeps at most 200 results (unchanged); "N jobs" counts the stored ones.
+- ~~`TailoringPanel` still says "Back to Jobs"~~: "Back to Find jobs" since P4b.
+
+### P4b · CV Studio (14 Dec 2026)
+
+**Summary.** The ATS review is now CV Studio: header actions, three tabs kept in the address,
+the uploaded PDF drawn with pdf.js beside an "ATS readability" panel, issues marked on the page
+only where their exact text was found. No model call anywhere in it.
+
+**Backend.**
+
+- Findings of a PDF carry `page` and `boxes` (`[x0, y0, x1, y1]` in PDF points, top-left
+  origin, one per matched line) from pdfplumber's character positions (`app/ats/boxes.py`).
+  Computed when the review runs and stored with the finding in `ats_document.review_json`;
+  new fields with defaults, so no migration (older reviews have no boxes). Only exact
+  whole-word matches of every " / " part on one page; otherwise no box. Word files: none.
+- `GET /ats/documents/{id}/file` (`get_cv_original_pdf`): the uploaded PDF to its owner only
+  (other user 404, signed out 401, Word file 404), `Content-Disposition: inline` with an
+  ASCII-only name, `nosniff`, `private, no-store`, checksum compared with the upload's.
+- Date formats: **not added** (deliberate). Checked on 14 Dec 2026: Greenhouse, Recruitee,
+  Workday and the Textkernel column article say nothing about dates; SmartRecruiters' glossary
+  only notes that writers put the month or the day first; Textkernel's developer pages list
+  missing job dates and vertical date ranges as resume-quality notes and say those are not
+  parser failures; Affinda only says dates are extracted. None states mixed formats as a
+  parsing problem.
+- Tests: `tests/test_ats_boxes.py` (new, 8), `tests/test_ats_api.py` (+5).
+  `test_ats_api.py`'s OpenAPI operation count went from 22 to 23 on purpose (the new endpoint).
+- Docs: `docs/ATS.md` §4 (place on the page; why no date check), §7 (endpoint, headers, pdf.js),
+  `docs/USER_GUIDE.md` "ATS CV review".
+
+**Frontend.**
+
+- Dependency: `pdfjs-dist` 6.5.438 (exact), allowed for CV Studio only. Loaded by dynamic
+  import in `features/ats/pdf.ts`; the worker is bundled from the package
+  (`new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url)`), never a CDN. Build
+  check: the 460 KB library chunk is reached only from a loader referenced by
+  `cv/[documentId]`'s client manifest.
+- Header: breadcrumb CV Studio / file name, "CV Studio" (Fixture badge for samples), **…**
+  (All reviews, Delete this review), **Upload CV** (secondary), **Export CV** (primary menu:
+  PDF or Word of the approved revision, exported on demand; without approval it says so and
+  offers "Open Versions to approve").
+- Tabs `?tab=` ATS review (default, not written) | Tailor to job | Versions (count badge of
+  undecided edits). Old addresses map: `findings`/`text` → ATS review (text opens the extracted
+  text drawer), `edits`/`export` → Versions, `tailoring` → Tailor. `?issue=` keeps the open
+  issue (`none` = all closed), `?extracted=1` the drawer. `/cv?listing&job` from Find jobs →
+  `tab=tailor` with the job chosen.
+- ATS review: page preview ≈56 % / review ≈44 %, both fit the window and scroll on their own
+  (≥1024 px), stacked below. Toolbar: file name (cut with "…"), zoom − % + (50–200 %), page
+  ‹ n / m ›. Highlights from `boxes` (page-mark fill and outline, comment marker), the issue's
+  page is turned to; a note says when an issue is not marked ("no single exact place in the
+  file"). Word files and PDFs that fail to draw show the reading-order text as a page, the
+  issue's lines highlighted.
+- Review panel: "ATS readability", "N checks passed | M issues", IssueCards (severity dot,
+  title, first sentence of the impact, **Extracted** amber box, **Suggested fix** green box,
+  **Apply fix** / **Dismiss** for a single pending edit with the outcome "Fix applied:
+  revision N was made. Your original file is kept." / "Dismissed…", "Details and sources" with
+  location, numbers, certainty and vendor pages), passed checks with ✓, **View extracted text
+  ↗** (drawer), the disclaimer, all measurements, vendor pages, file facts. The scanned notice
+  stays.
+- Tailor and Versions: existing panels restyled in the tab body; Versions = status line, edits
+  (3fr) beside Approve and Export (2fr). Labels: "Back to Find jobs", "Open Tailor to job".
+- Tokens: `indicators` (red, amber, green, neutral dots; light and dark), `pageMark` and
+  `pageMarkStroke`; contrast tests for all of them. Every icon in `features/ats` goes through
+  `<Icon>`.
+- Tests: `ReadabilityPanel.test.tsx` (renamed from FindingsPanel, rewritten),
+  `DocumentPreview.test.tsx` (new), `ReviewView.test.tsx` (rewritten), `StartView.test.tsx`,
+  `TailoringPanel.test.tsx`, `tokens.test.ts`. e2e `ats.spec.ts` rewritten: two-column sample →
+  6 issues, pdf.js canvas, contact issue → 2 highlights, columns issue → no box and the note,
+  zoom, drawer, Apply fix ×3 and Dismiss (each a new revision, original kept), Export CV before
+  and after approval (header Word download equals the report's file), reload on `tab=versions`;
+  clean sample; Word sample from `tab=tailor` → reading-order page, `/file` 404; scanned; own
+  wording; keyboard only (zoom, Apply fix); 390 px with dark mode. Design baseline routes
+  `cv-tailor` and `cv-versions` added.
+
+**Screenshots.** `docs/design/screenshots/p4/` (mockup fixture): `cv` and `cv-document` at
+1585×992, 1280×800, 768×1024, 390×844, light and dark; `cv-tailor` and `cv-versions` at
+1585×992 and 390×844. `_problems.txt`: none.
+
+**Differences from `reference/03-cv-studio.png`.**
+
+- Fixed during review: preview toolbar wrapped at 1280 px (now one line; the file name is cut
+  with "…"); the review column made the page taller than the window (it now scrolls on its
+  own like the preview); "Versions (1 to decide)" wrapped the tabs at 390 px (now a count
+  badge, the full words stay its accessible name).
+- Remain, data: one issue, not two (no date check, above); the extracted excerpt is long (the
+  sample repeats its header line on page 2); the issue text is the rubric's, not the mockup's.
+- Remain, deliberate: all 10 passed checks are listed, not 3 (each is a measured result);
+  **…** menu in the header (All reviews, Delete) and a Fixture badge; the page fits the pane
+  width at 100 %, so its text is smaller than in the mockup (zoom is there); "Details and
+  sources", the disclaimer, measurements and file facts below the issues (every claim shows
+  its source); the Apply-fix hint under the buttons.
+
+**Open issues.**
+
+- `tests/test_checkpointing.py::test_get_checkpointer_is_one_object_per_file_even_when_threads_race`
+  failed once in three full runs (8 threads racing to open one file); it passed 5 of 5 alone and
+  in the next two full runs. Untouched by P4; looks like a timing-dependent test.
+- `docs/assets/cv-review-edit.png` in the user guide shows the old page (P8 refreshes assets).
+- PDF boxes exist only for reviews made after this phase; reopening an older review shows the
+  page with the note instead of a highlight.
+- Highlights are rectangles per line; an excerpt cut with "…" marks only the found prefix.
 
 ### Baseline notes (what already looks broken or inconsistent)
 
@@ -429,9 +631,10 @@ the redesign, so they are not regressions:
 
 - Companies are invented (Wellenreiter Mode SE instead of Zalando, Kontor Bank AG instead of
   N26, …); the user is "Alex Novak (demo)" (decision 10).
-- CV Studio will show **one** issue, not two: no check flags inconsistent date formats today
-  (the fixture CV has them: `03/2021`, `Jan 2018`, `2015-2017`, `Sept. 2011`). Adding such a
-  check is not in the plan's backend table.
+- CV Studio shows **one** issue, not two: there is no "Inconsistent date format" check (the
+  fixture CV has `03/2021`, `Jan 2018`, `2015-2017`, `Sept. 2011`). Deliberate since P4b: no
+  current ATS vendor page we could open says that mixed date formats make parsing fail (see
+  `docs/ATS.md` §4 and the P4b entry).
 - The Gmail interview move has no interview time: times are not read from email (optional
   backend item in P5). Only the manually planned Tidewater Labs interview has a date and time.
 - The Inbox has one job alert from the mailbox; the Stepstone and XING alerts are imported

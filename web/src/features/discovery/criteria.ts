@@ -2,7 +2,7 @@
 // Why: the form holds what a person types ("Berlin, Hamburg" in one field, "" for "any");
 //      the API wants lists and nulls. Both directions live here so they can be tested and
 //      so "Use the example" and "show the last search again" fill the form the same way.
-// Used by: SearchForm.tsx, SearchView.tsx, SourcesView.tsx (portal links).
+// Used by: SearchBar.tsx, SearchView.tsx, SourcesView.tsx (portal links).
 
 import type { SearchCriteria, Seniority, WorkMode } from "./types";
 

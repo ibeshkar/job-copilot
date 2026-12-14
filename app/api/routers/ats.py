@@ -139,6 +139,29 @@ def delete_cv_document(document_id: int, _user: CurrentUser) -> Response:
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
+@router.get(
+    "/documents/{document_id}/file",
+    response_class=Response,
+    responses={200: {"content": {PDF_MIME: {}}, "description": "The uploaded PDF"}},
+)
+def get_cv_original_pdf(document_id: int, _user: CurrentUser) -> Response:
+    """The uploaded PDF exactly as uploaded, for the page preview (its owner only).
+
+    Shown in the page (`inline`), never cached, and with the same headers as the exports.
+    Word files answer 404: they have no fixed pages to preview.
+    """
+    data, file_name = service.original_pdf(document_id)
+    return Response(
+        content=data,
+        media_type=PDF_MIME,
+        headers={
+            "Content-Disposition": f'inline; filename="{file_name}"',
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "private, no-store",
+        },
+    )
+
+
 @router.get("/documents/{document_id}/revisions")
 def list_cv_revisions(document_id: int, _user: CurrentUser) -> list[CvRevisionSummaryOut]:
     """Every revision, the original first. The original is never changed or removed."""

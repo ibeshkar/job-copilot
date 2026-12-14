@@ -1,34 +1,37 @@
-// What: the "Search" view of the Jobs page — the form, the running search, the summary and
-//       the result cards with pagination.
+// What: the "Search" view of Find jobs — the search bar and its filter menus, the running
+//       search, a short line about where the results come from (with the full search details
+//       one click away), and the results beside the open role.
 // Why: a search is a background run on the server. This view
 //      - starts one per click (an Idempotency-Key per click, `useStartRun`),
 //      - follows it (`useTrackedRun`; a refresh during a search shows the same run again),
-//      - and afterwards reads pages from the stored result (`GET /discovery/searches/{id}`).
-//      Opening the page again shows the latest search from `GET /discovery/searches`; nothing
-//      is ever started on mount.
+//      - and afterwards reads the stored result (`GET /discovery/searches/{id}`), all of it, so
+//        "N jobs", the sort and the source filter describe the whole result.
+//      The search on screen is in the address (`?search=ID`), the open role too (`?listing=ID`);
+//      opening the page again shows the latest search. Nothing is ever started on mount.
 // Used by: src/app/(app)/jobs/JobsView.tsx.
 
 "use client";
 
-import { Button, NativeSelect, Pagination, Skeleton, Title } from "@mantine/core";
+import { Button, Skeleton } from "@mantine/core";
+import { IconChevronDown, IconChevronUp } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { EmptyState, ErrorAlert, LinkButton, RunProgress } from "@/components";
+import { EmptyState, ErrorAlert, Icon, LinkButton, RunProgress, SortMenu } from "@/components";
 import { runStorageKey, useStartRun, useTrackedRun } from "@/hooks";
 import type { ApiError } from "@/lib/api";
 import { useStoredValue, writeStored } from "@/lib/browser-storage";
 
 import {
-  DEFAULT_PAGE_SIZE,
   discoveryKeys,
   fetchExampleSearch,
-  PAGE_SIZES,
+  MAX_PAGE_SIZE,
   SEARCH_RUN_SUBJECT,
   startSearch,
   useSearches,
-  useSearchPage,
+  useSearchResults,
 } from "./api";
 import {
   apiFieldErrors,
@@ -41,11 +44,12 @@ import {
   type SearchFormValues,
 } from "./criteria";
 import classes from "./discovery.module.css";
-import { countLabel, formatDateTime } from "./labels";
-import { ListingCard } from "./ListingCard";
-import { SearchForm } from "./SearchForm";
-import { SearchSummary } from "./SearchSummary";
-import type { ExampleSearch, SearchCriteria, SearchPage } from "./types";
+import { countLabel, formatDateTime, providerName } from "./labels";
+import { ListingsSplit, parseListingParam, type SplitItem } from "./ListingsSplit";
+import results from "./results.module.css";
+import { SearchBar, type SourceChoice } from "./SearchBar";
+import { ResultOriginBadge, SearchSummary } from "./SearchSummary";
+import type { ExampleSearch, SearchCriteria, SearchPage, SearchResult } from "./types";
 
 /**
  * Where the form of the running search is kept for this browser tab, so that a refresh during
@@ -54,33 +58,123 @@ import type { ExampleSearch, SearchCriteria, SearchPage } from "./types";
  */
 const FORM_STORAGE_KEY = runStorageKey(`${SEARCH_RUN_SUBJECT}:form`);
 
+export type ResultSort = "best" | "newest";
+
+const SORTS = [
+  { value: "best", label: "Best match" },
+  { value: "newest", label: "Newest" },
+] as const;
+
+function time(iso: string | null | undefined): number {
+  const value = iso ? Date.parse(iso) : Number.NaN;
+  return Number.isNaN(value) ? 0 : value;
+}
+
+/** The results in the chosen order: the server's (best match first) or newest first. */
+export function sortResults(items: readonly SearchResult[], sort: ResultSort): SearchResult[] {
+  if (sort === "best") return [...items];
+  return [...items].sort(
+    (a, b) =>
+      time(b.listing.posted_at ?? b.listing.first_seen_at) -
+      time(a.listing.posted_at ?? a.listing.first_seen_at),
+  );
+}
+
+/** Each provider among the results with how many results it has, most first. */
+export function sourceChoices(items: readonly SearchResult[]): SourceChoice[] {
+  const counts = new Map<string, number>();
+  for (const item of items) {
+    counts.set(item.listing.provider, (counts.get(item.listing.provider) ?? 0) + 1);
+  }
+  return [...counts.entries()]
+    .map(([value, count]) => ({ value, label: providerName(value), count }))
+    .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+}
+
+function parseSearchParam(value: string | null): number | null {
+  return parseListingParam(value);
+}
+
+function sameCriteria(a: SearchCriteria, b: SearchCriteria): boolean {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
 function ResultsSkeleton() {
   return (
-    <div className={classes.results} role="status" aria-label="Loading results">
+    <div className={results.resultList} role="status" aria-label="Loading results">
       {[0, 1, 2].map((index) => (
-        <div key={index} className={classes.card}>
-          <Skeleton height={20} width="55%" />
-          <Skeleton height={14} width="35%" />
-          <Skeleton height={48} />
-          <Skeleton height={30} width="70%" />
+        <div key={index} className={results.resultCard}>
+          <Skeleton height={40} width={40} />
+          <div className={results.resultText}>
+            <Skeleton height={20} width="70%" />
+            <Skeleton height={14} width="40%" mt={6} />
+            <Skeleton height={14} width="55%" mt={6} />
+          </div>
         </div>
       ))}
     </div>
   );
 }
 
+/** One line about the results' origin and sources; the full search details fold out. */
+function SearchDetails({
+  page,
+  onRetry,
+  retrying,
+}: {
+  page: SearchPage;
+  onRetry: () => void;
+  retrying: boolean;
+}) {
+  // A source that failed is worth seeing at once.
+  const [opened, setOpened] = useState(page.partial);
+  const live = page.sources.filter((source) => source.source !== "saved");
+  return (
+    <div className={classes.stack}>
+      <div className={classes.inline} data-testid="search-status">
+        <span data-testid="result-origin-short" data-origin={page.data_origin}>
+          <ResultOriginBadge origin={page.data_origin} />
+        </span>
+        <span className={classes.muted}>
+          {page.data_origin === "fixture" ? "Built-in sample feeds, not live sources. " : null}
+          {countLabel(live.length, "source")} searched {formatDateTime(page.ran_at)}
+          {page.partial ? " · some did not deliver complete data" : ""}
+        </span>
+        <Button
+          variant="subtle"
+          size="compact-sm"
+          onClick={() => setOpened((value) => !value)}
+          aria-expanded={opened}
+          rightSection={<Icon icon={opened ? IconChevronUp : IconChevronDown} size={16} />}
+        >
+          {opened ? "Hide search details" : "Search details"}
+        </Button>
+      </div>
+      {opened ? <SearchSummary page={page} onRetry={onRetry} retrying={retrying} /> : null}
+    </div>
+  );
+}
+
 export function SearchView() {
   const queryClient = useQueryClient();
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
   const roleRef = useRef<HTMLInputElement>(null);
-  const resultsRef = useRef<HTMLHeadingElement>(null);
 
-  const [edited, setEdited] = useState<SearchFormValues | null>(null);
+  // What the user typed, for the search it was typed over: opening another search (Saved
+  // searches) shows that search's criteria instead.
+  const [draft, setDraft] = useState<{ searchId: number | null; values: SearchFormValues } | null>(
+    null,
+  );
   const [clientErrors, setClientErrors] = useState<SearchFormErrors>({});
-  const [selection, setSelection] = useState<{ searchId: number; page: number } | null>(null);
-  const [pageSize, setPageSize] = useState<number>(DEFAULT_PAGE_SIZE);
+  const [sort, setSort] = useState<ResultSort>("best");
+  const [hidden, setHidden] = useState<{ searchId: number | null; providers: string[] }>({
+    searchId: null,
+    providers: [],
+  });
 
   const searches = useSearches();
-
   const tracked = useTrackedRun<SearchPage>(SEARCH_RUN_SUBJECT);
 
   // The search this tab last ran to the end. A fixture search can finish before the first
@@ -90,17 +184,52 @@ export function SearchView() {
   const finishedRunId = tracked.run?.status === "succeeded" ? tracked.run.id : null;
   const finishedSearchId =
     tracked.run?.status === "succeeded" ? (tracked.run.result?.search_id ?? null) : null;
+  const handledRun = useRef<string | null>(null);
+  // Runs started from this page. Only those replace the search in the address: a run that
+  // finished before the page was opened must not, or a reload of `?search=…` would jump.
+  const startedHere = useRef(new Set<string>());
+  /** The criteria of the last search started here, as JSON. */
+  const submitted = useRef<string | null>(null);
+  /** A criteria menu closed while a search ran: search again once it has finished. */
+  const pendingRerun = useRef(false);
+
+  const starter = useStartRun<SearchCriteria, SearchPage>({
+    start: (criteria, context) => startSearch(criteria, MAX_PAGE_SIZE, context.headers),
+    onStarted: (started) => {
+      startedHere.current.add(started.id);
+      tracked.track(started);
+    },
+  });
+
   useEffect(() => {
-    if (finishedRunId === null) return;
+    if (finishedRunId === null || handledRun.current === finishedRunId) return;
+    handledRun.current = finishedRunId;
     void queryClient.invalidateQueries({ queryKey: discoveryKeys.searches });
     void queryClient.invalidateQueries({ queryKey: discoveryKeys.listings });
     void queryClient.invalidateQueries({ queryKey: discoveryKeys.sources });
-  }, [finishedRunId, queryClient]);
-
-  const starter = useStartRun<SearchCriteria, SearchPage>({
-    start: (criteria, context) => startSearch(criteria, pageSize, context.headers),
-    onStarted: tracked.track,
-  });
+    if (!startedHere.current.has(finishedRunId) || finishedSearchId === null) return;
+    void queryClient.invalidateQueries({ queryKey: discoveryKeys.searchResults(finishedSearchId) });
+    // Criteria changed while this search ran stay in the bar, now over the new search; a
+    // menu closed meanwhile searches again with them.
+    const carried =
+      draft !== null && JSON.stringify(formToCriteria(draft.values)) !== submitted.current
+        ? draft.values
+        : null;
+    setDraft(carried === null ? null : { searchId: finishedSearchId, values: carried });
+    if (carried !== null && pendingRerun.current) {
+      pendingRerun.current = false;
+      if (Object.keys(validateForm(carried)).length === 0) {
+        const criteria = formToCriteria(carried);
+        submitted.current = JSON.stringify(criteria);
+        writeStored("session", FORM_STORAGE_KEY, JSON.stringify(carried));
+        starter.start(criteria);
+      }
+    }
+    const next = new URLSearchParams(params.toString());
+    next.set("search", String(finishedSearchId));
+    next.delete("listing");
+    router.replace(`${pathname}?${next.toString()}`, { scroll: false });
+  }, [finishedRunId, finishedSearchId, queryClient, params, pathname, router, draft, starter]);
 
   const example = useMutation<ExampleSearch, ApiError, void>({
     mutationFn: fetchExampleSearch,
@@ -111,13 +240,12 @@ export function SearchView() {
     },
   });
 
-  // Which search is on screen: the one picked here (an earlier search, or another page), else
-  // the one this tab just ran, else the latest the server knows.
+  // Which search is on screen: the one in the address, else the one this tab just ran, else
+  // the latest the server knows.
   const latestId = searches.data?.[0]?.id ?? null;
-  const searchId = selection?.searchId ?? finishedSearchId ?? latestId;
-  const page = selection !== null && selection.searchId === searchId ? selection.page : 1;
-  const results = useSearchPage(searchId, page, pageSize);
-  const shown = results.data ?? null;
+  const searchId = parseSearchParam(params.get("search")) ?? finishedSearchId ?? latestId;
+  const answer = useSearchResults(searchId);
+  const shown = answer.data && answer.data.search_id === searchId ? answer.data : null;
 
   const storedForm = useStoredValue("session", FORM_STORAGE_KEY);
   const shownCriteria =
@@ -130,34 +258,46 @@ export function SearchView() {
     }
     return shownCriteria ? criteriaToForm(shownCriteria) : EMPTY_FORM;
   }, [tracked.isActive, storedForm, shownCriteria]);
+  const edited = draft !== null && draft.searchId === searchId ? draft.values : null;
   const values = edited ?? baseForm;
+  const setEdited = (next: SearchFormValues | null): void =>
+    setDraft(next === null ? null : { searchId, values: next });
 
   const serverErrors = starter.error ? apiFieldErrors(starter.error.fields) : null;
   const errors: SearchFormErrors = { ...(serverErrors?.errors ?? {}), ...clientErrors };
   const busy = starter.isStarting || tracked.isActive;
 
+  const run = (criteria: SearchCriteria, form: SearchFormValues): void => {
+    submitted.current = JSON.stringify(criteria);
+    writeStored("session", FORM_STORAGE_KEY, JSON.stringify(form));
+    starter.start(criteria);
+  };
+
   const submit = (): void => {
     const problems = validateForm(values);
     setClientErrors(problems);
     if (Object.keys(problems).length > 0 || busy) return;
-    writeStored("session", FORM_STORAGE_KEY, JSON.stringify(values));
-    setSelection(null);
-    starter.start(formToCriteria(values));
+    run(formToCriteria(values), values);
+  };
+
+  /** A criteria menu closed: search again only when the criteria of the search shown changed. */
+  const filtersClosed = (): void => {
+    if (edited === null) return;
+    if (busy) {
+      pendingRerun.current = true;
+      return;
+    }
+    const criteria = formToCriteria(edited);
+    // Before the first search the menus only fill the form: "Search" starts it.
+    if (!shownCriteria || sameCriteria(criteria, shownCriteria)) return;
+    submit();
   };
 
   /** The same search again: how a source that failed or was rate limited is retried. */
   const searchAgain = (): void => {
     if (busy || !shown) return;
-    writeStored("session", FORM_STORAGE_KEY, JSON.stringify(criteriaToForm(shown.criteria)));
-    setSelection(null);
     setEdited(null);
-    starter.start(shown.criteria);
-  };
-
-  const goToPage = (next: number): void => {
-    if (searchId === null) return;
-    setSelection({ searchId, page: next });
-    resultsRef.current?.focus();
+    run(shown.criteria, criteriaToForm(shown.criteria));
   };
 
   const useExample = (): void => {
@@ -168,9 +308,19 @@ export function SearchView() {
   const noSearchYet = searches.isSuccess && searches.data.length === 0 && searchId === null;
   const runFailed = tracked.run?.status === "failed" || tracked.run?.status === "interrupted";
 
+  const hiddenProviders = hidden.searchId === searchId ? hidden.providers : [];
+  const allResults = shown?.results ?? [];
+  const sources = sourceChoices(allResults);
+  const items: SplitItem[] = sortResults(allResults, sort)
+    .filter((result) => !hiddenProviders.includes(result.listing.provider))
+    .map((result) => ({
+      listing: result.listing,
+      match: { matched: result.matched, unknown: result.unknown },
+    }));
+
   return (
-    <div className={classes.stack}>
-      <SearchForm
+    <div className={classes.stack} data-current-search={searchId ?? undefined}>
+      <SearchBar
         values={values}
         errors={errors}
         onChange={(next) => {
@@ -178,6 +328,7 @@ export function SearchView() {
           if (Object.keys(clientErrors).length > 0) setClientErrors({});
         }}
         onSubmit={submit}
+        onFiltersClosed={filtersClosed}
         onUseExample={useExample}
         onClear={() => {
           setEdited(EMPTY_FORM);
@@ -189,6 +340,9 @@ export function SearchView() {
         starting={starter.isStarting}
         searching={tracked.isActive}
         roleRef={roleRef}
+        sources={sources}
+        hiddenSources={hiddenProviders}
+        onHiddenSourcesChange={(providers) => setHidden({ searchId, providers })}
       />
       <ErrorAlert
         error={example.error}
@@ -233,7 +387,7 @@ export function SearchView() {
       {noSearchYet && !busy ? (
         <EmptyState
           title="No search yet"
-          description="Enter a role and a place above and choose “Search jobs”. Results from your enabled sources appear here, each labelled with where it came from. To see how it works, fill in the example: Senior Android Engineer, Berlin or remote in Germany, Kotlin or Jetpack Compose."
+          description="Enter a role and a place above and choose “Search”. Results from your enabled sources appear here, each labelled with where it came from. To see how it works, fill in the example: Senior Android Engineer, Berlin or remote in Germany, Kotlin or Jetpack Compose."
           action={
             <Button variant="default" onClick={useExample} loading={example.isPending}>
               Use the example search
@@ -247,109 +401,66 @@ export function SearchView() {
         />
       ) : null}
 
-      {searchId !== null && results.isLoading ? <ResultsSkeleton /> : null}
+      {searchId !== null && answer.isLoading ? <ResultsSkeleton /> : null}
       {searchId !== null ? (
         <ErrorAlert
-          error={results.error}
+          error={answer.error}
           title="Couldn't load the results"
-          onRetry={() => void results.refetch()}
-          retrying={results.isFetching}
+          onRetry={() => void answer.refetch()}
+          retrying={answer.isFetching}
         />
       ) : null}
 
       {shown ? (
         <>
-          {searches.data && searches.data.length > 1 ? (
-            <NativeSelect
-              label="Search shown"
-              description="Your earlier searches are kept. Choosing one shows its stored results; nothing is searched again."
-              value={String(shown.search_id)}
-              onChange={(event) => {
-                setSelection({ searchId: Number(event.currentTarget.value), page: 1 });
-                setEdited(null);
-              }}
-              data={searches.data.map((search) => ({
-                value: String(search.id),
-                label: `${search.query} — ${formatDateTime(search.last_run_at) ?? ""} (${countLabel(search.total, "result")})`,
-              }))}
-              maw="40rem"
-            />
-          ) : null}
-
-          <SearchSummary page={shown} onRetry={searchAgain} retrying={busy} />
-
-          <section className={classes.stack} aria-labelledby="discovery-results-heading">
-            <div className={classes.panelHeader}>
-              <Title
-                order={2}
-                size="h4"
-                id="discovery-results-heading"
-                className={classes.heading}
-                tabIndex={-1}
-                ref={resultsRef}
-              >
-                Results
-              </Title>
-              <p className={classes.muted} role="status" data-testid="result-count">
-                {countLabel(shown.total, "result")}
-                {shown.pages > 1 ? ` · page ${shown.page} of ${shown.pages}` : ""}
-                {results.isPlaceholderData ? " · loading…" : ""}
-              </p>
-            </div>
-
-            {shown.total === 0 ? (
-              <div className={classes.panel} data-testid="no-results">
-                <Title order={3} size="h5" className={classes.heading}>
-                  Nothing matched this search
-                </Title>
-                <ul className={classes.bulletList}>
-                  <li>Every word of the role must be in the job title: try fewer words.</li>
-                  <li>Remove a filter such as language, posting date or work mode.</li>
-                  <li>
-                    The sources only hold their newest listings.{" "}
-                    <Link href="/jobs/sources">Add a company board or check your sources</Link>.
-                  </li>
-                </ul>
-              </div>
-            ) : (
-              <ul className={classes.results} data-testid="results">
-                {shown.results.map((result) => (
-                  <li key={result.listing.id}>
-                    <ListingCard
-                      listing={result.listing}
-                      match={{ matched: result.matched, unknown: result.unknown }}
-                    />
-                  </li>
-                ))}
-              </ul>
-            )}
-
-            {shown.total > 0 ? (
-              <nav className={classes.pagination} aria-label="Result pages">
-                <NativeSelect
-                  label="Results per page"
-                  value={String(pageSize)}
-                  onChange={(event) => {
-                    setPageSize(Number(event.currentTarget.value));
-                    setSelection({ searchId: shown.search_id, page: 1 });
-                  }}
-                  data={PAGE_SIZES.map((size) => ({ value: String(size), label: String(size) }))}
-                  w="9rem"
+          <SearchDetails key={shown.search_id} page={shown} onRetry={searchAgain} retrying={busy} />
+          <ListingsSplit
+            listLabel="Search results"
+            items={items}
+            head={
+              <>
+                <h2 className={results.listTitle} role="status" data-testid="result-count">
+                  {countLabel(shown.total, "job")}
+                  {hiddenProviders.length > 0 ? ` · ${items.length} shown` : ""}
+                  {answer.isPlaceholderData ? " · loading…" : ""}
+                </h2>
+                <SortMenu
+                  options={SORTS}
+                  value={sort}
+                  onChange={setSort}
+                  label="Sort results"
+                  showValue
                 />
-                {shown.pages > 1 ? (
-                  <Pagination
-                    total={shown.pages}
-                    value={shown.page}
-                    onChange={goToPage}
-                    getControlProps={(control) => ({ "aria-label": `${control} page` })}
-                    getItemProps={(item) => ({ "aria-label": `Page ${item}` })}
-                  />
-                ) : null}
-              </nav>
-            ) : null}
-          </section>
+              </>
+            }
+            empty={
+              <div className={classes.panel} data-testid="no-results">
+                <h3 className={classes.heading}>
+                  {shown.total === 0
+                    ? "Nothing matched this search"
+                    : "No results from these sources"}
+                </h3>
+                {shown.total === 0 ? (
+                  <ul className={classes.bulletList}>
+                    <li>Every word of the role must be in the job title: try fewer words.</li>
+                    <li>Remove a filter such as language, posting date or work mode.</li>
+                    <li>
+                      The sources only hold their newest listings.{" "}
+                      <Link href="/jobs/sources">Add a company board or check your sources</Link>.
+                    </li>
+                  </ul>
+                ) : (
+                  <Button variant="default" onClick={() => setHidden({ searchId, providers: [] })}>
+                    Show all sources
+                  </Button>
+                )}
+              </div>
+            }
+          />
         </>
       ) : null}
     </div>
   );
 }
+
+export { SORTS as RESULT_SORTS };

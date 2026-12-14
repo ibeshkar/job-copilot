@@ -47,6 +47,8 @@ import {
   brand,
   navy,
   overlayColor,
+  indicatorNames,
+  indicators,
   red,
   shadows,
   slate,
@@ -311,6 +313,8 @@ export const cssVariablesResolver: CSSVariablesResolver = () => {
       "--jc-color-extracted": s.extracted,
       "--jc-color-suggestion": s.suggestion,
       "--jc-color-highlight": s.highlight,
+      "--jc-color-page-mark": s.pageMark,
+      "--jc-color-page-mark-stroke": s.pageMarkStroke,
       "--jc-color-gmail-mark": s.gmailMark,
       "--jc-color-logo-tile": s.logoTile,
       "--jc-color-danger": s.danger,
@@ -334,6 +338,9 @@ export const cssVariablesResolver: CSSVariablesResolver = () => {
     for (const tone of toneNames) {
       vars[`--jc-tone-${tone}-bg`] = tones[scheme][tone].bg;
       vars[`--jc-tone-${tone}-fg`] = tones[scheme][tone].fg;
+    }
+    for (const name of indicatorNames) {
+      vars[`--jc-indicator-${name}`] = indicators[scheme][name];
     }
     for (const stage of stageTokenNames) {
       vars[`--jc-stage-${stage}-dot`] = stages[scheme][stage].dot;
