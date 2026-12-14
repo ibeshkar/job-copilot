@@ -180,6 +180,15 @@ class GmailMoveOut(BaseModel):
     can_undo: bool = False
 
 
+class GmailInterviewOut(BaseModel):
+    """The interview start local rules found in an invitation: a proposal the user confirms
+    (it then becomes the card's next action) or dismisses. Never the text it came from."""
+
+    at: datetime  # UTC
+    timezone: str  # the IANA zone it was stated in, e.g. "Europe/Berlin"
+    state: Literal["proposed", "confirmed", "dismissed"]
+
+
 class GmailEvidenceOut(BaseModel):
     """What is kept about one job-related message."""
 
@@ -207,6 +216,7 @@ class GmailEvidenceOut(BaseModel):
     outcome_reason: str = ""
     created_card: bool = False
     move: GmailMoveOut | None = None
+    interview: GmailInterviewOut | None = None
 
 
 class GmailEvidenceListOut(BaseModel):
@@ -274,6 +284,82 @@ class GmailUndoOut(BaseModel):
     event_id: int
     from_status: str  # where the card was
     to_status: str  # where it is again
+    message: str
+
+
+# ---------------------------------------------------------------- the Inbox's updates list
+
+UpdateTab = Literal["all", "review", "alerts"]
+# What the row's status chip says: the board was changed; the user must decide; a job-alert
+# email's listings went to Find jobs; linked to a card that stayed where it was; dismissed in
+# the review queue; the move was undone.
+UpdateState = Literal["board_updated", "needs_review", "job_alert", "linked", "dismissed", "undone"]
+
+
+class GmailUpdateJobOut(BaseModel):
+    """The card a message is about, as it is now."""
+
+    id: int
+    title: str
+    company: str
+    company_domain: str | None = None
+    status: str
+    next_action: str | None = None
+    next_action_date: datetime | None = None
+
+
+class GmailAlertUpdateOut(BaseModel):
+    """One imported job-alert email: its listings went to Find jobs, never to the board."""
+
+    import_id: int
+    portal: str  # linkedin | stepstone | xing
+    portal_label: str  # "LinkedIn"
+    portal_domain: str | None = None  # for its logo, e.g. "linkedin.com"
+    created: int
+    updated: int
+    skipped: int
+    listing_count: int  # created + updated
+    # True: the import kept which listings it made, so Find jobs can show exactly them.
+    has_listing_ids: bool
+
+
+class GmailUpdateOut(BaseModel):
+    """One row of the Inbox: a kept message (with its review item, if any) or an imported
+    job-alert email. Structured data only: no body, snippet or excerpt exists to return."""
+
+    id: str  # "message-<evidence id>" | "alert-<import id>"
+    kind: Literal["message", "alert"]
+    state: UpdateState
+    date: datetime
+    data_origin: DataOrigin
+    detected_type: str  # "Interview invitation", "Application received", "Job alert", …
+    message: GmailEvidenceOut | None = None
+    job: GmailUpdateJobOut | None = None
+    review: GmailReviewItemOut | None = None
+    alert: GmailAlertUpdateOut | None = None
+
+
+class GmailUpdateCountsOut(BaseModel):
+    all: int
+    review: int  # open review items
+    alerts: int
+
+
+class GmailUpdatesOut(BaseModel):
+    """A page of the Inbox, newest first. `next_cursor` asks for the next page."""
+
+    items: list[GmailUpdateOut]
+    next_cursor: str | None = None
+    counts: GmailUpdateCountsOut
+    # The connected mailbox's address, for "Open in Gmail" (`authuser`); None for the demo
+    # mailbox, whose messages do not exist in Gmail.
+    gmail_account: str | None = None
+
+
+class GmailInterviewDecisionOut(BaseModel):
+    """What confirming or dismissing an interview-time proposal did."""
+
+    update: GmailUpdateOut
     message: str
 
 

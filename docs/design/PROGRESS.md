@@ -5,9 +5,8 @@ Read this first in every redesign session, together with `prompts/RULES.md` and
 
 ## Status
 
-- **Current phase:** P4 **accepted** (14 Dec 2026) with four fixes, done in "P4 follow-up"
-  below (commit `redesign(p4): fill window, description text, fix wording`). P5 (Inbox and
-  Copilot Chat) runs next in the same session.
+- **Current phase:** P5 (Inbox and Copilot Chat). P5a Inbox done (below); P5b Copilot Chat
+  next. P4 **accepted** (14 Dec 2026) with four fixes, done in "P4 follow-up" below.
   P3 gate: `tld` was declared in `pyproject.toml` (commit `chore(deps): declare tld`).
 - **P2 gate: approved** by the user on 13 Dec 2026, with two small fixes (board height and the
   sideways scroll hint, see "P2 follow-up" below). P3–P6 may now run.
@@ -25,7 +24,7 @@ Read this first in every redesign session, together with `prompts/RULES.md` and
   `<Icon>` when its phase restyles it (P4, P5, P6). The board's new parts (cards, columns,
   list, menus, toast, Gmail chip) use `<Icon>`; the drawer's history list does not yet. Find
   jobs (search, results, role, saved searches, sources page) uses `<Icon>` since P4a, CV Studio
-  (`web/src/features/ats/`) since P4b. `IconSize` gained 14 (inside a badge or chip).
+  (`web/src/features/ats/`) since P4b, the Inbox (`web/src/features/gmail/`) since P5a. `IconSize` gained 14 (inside a badge or chip).
 - `web/DESIGN.md` still describes the old look under a note that names what changed; P8
   rewrites it.
 
@@ -35,17 +34,17 @@ Run on 13 Dec 2026 on `main` at `f95abfd` (before any redesign change), macOS, P
 Node 24.22.3, Next.js 16.4.6. All green. "Final" is the same suite on the P0 commit (new
 fixture test included).
 
-| Check | Baseline (main) | Final (P0) | P1 | P2 | P3 | P4a | P4b | Duration (P4b) |
-|---|---|---|---|---|---|---|---|---|
-| `uv run ruff format --check .` | 342 files formatted | 344 files formatted | 344 files formatted | 344 files formatted | 348 files formatted | 350 files formatted | 352 files formatted | < 1 s |
-| `uv run ruff check .` | all passed | all passed | all passed | all passed | all passed | all passed | all passed | < 1 s |
-| `uv run pytest` | 2,180 passed, 14 `live` deselected, 0 failed | 2,187 passed (+7 new), 14 `live` deselected, 0 failed | 2,187 passed, 14 deselected, 0 failed | 2,194 passed (+7: card fields, starting stage), 14 deselected, 0 failed | 2,258 passed (+64: domain resolver, platforms, Greenhouse, Gmail senders, user override, backfill migration, PATCH and display API, two-user isolation), 14 deselected, 0 failed | 2,270 passed (+12: saved searches save/rename/unpin/delete, restore, pinned first and never pruned, limits, two-user isolation; skills check found/not found/no documents/other user's documents/cache/zero model calls; job-type tags; migration 50 upgrade), 14 deselected, 0 failed | 2,283 passed (+13: boxes on the page for header/footer, two-column reading order, every box on its page, no match → no box, cut excerpt, repeated line once, clean samples; API: Word file has none, review stores them, original PDF inline to its owner only, Word file 404, hostile file name), 14 deselected, 0 failed in 2 of 3 runs; 1 run had 1 failure in `test_checkpointing.py` thread race (see P4b open issues) | 65 s |
-| `JOBCOPILOT_OFFLINE=true uv run python -m evals.offline.run` | 19 / 19 cases; claim precision 1.0, recall 1.0; schema-valid 163 / 169, invalid accepted 0; approvals 12 / 12; cost $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | 3 s |
-| `npm run lint` | passed (0 warnings) | passed (0 warnings) | passed (0 warnings); Prettier clean | passed (0 warnings); Prettier clean | passed (0 warnings); Prettier clean | passed (0 warnings); Prettier clean | passed (0 warnings); Prettier clean | 6 s |
-| `npm run typecheck` | passed | passed | passed | passed | passed | passed | passed | 2 s |
-| `npm test` (Vitest) | 71 files, 889 passed | 71 files, 889 passed | 73 files, 1,011 passed (+122: tokens, theme defaults, initials, nav, board stage filter) | 73 files, 1,045 passed (+34: card anatomy, sorting, list view, Closed column, per-column Add, Gmail chip, CompanyLogo, FilterMenu, SortMenu, 3 contrast pairs) | 77 files, 1,086 passed (+36: logo address and rules, CompanyLogo image/404/alt/sizes, Settings switch, domain editor, logo tile contrast, CSP) | 78 files, 1,105 passed (+19 net: search bar menus and re-search on close, all pages read, sort and source filter, URL selection and Back, filter problems, detail pane chips/full text, Apply → "Did you apply?", Tailor and fit analysis, skills panel, result card, saved searches menu, labels, SplitView, 2 contrast pairs; old SearchForm/pagination/"Review my CV" cases replaced) | 79 files, 1,134 passed (+29 net: readability panel, issue card actions and outcomes, page preview toolbar/highlights/no-box note/fallbacks, header Export CV and Upload CV, three tabs and legacy addresses, `tab=tailor` from Find jobs, indicator and page-mark contrast pairs) | 14 s |
-| `npm run build` | passed (17 static pages generated) | passed (17 static pages) | passed | passed | passed | passed | passed; pdf.js only in the `/cv/[documentId]` chunks, worker served from `_next/static/media` | 30 s |
-| `npm run e2e` (Playwright) | 38 passed, 1 skipped | 38 passed, 1 skipped (same test); 39 tests listed, the `@design-baseline` spec excluded | 38 passed, 1 skipped (same test) | 38 passed, 1 skipped (same test) | 45 passed (+7: `logos.spec.ts` 6, `shell.spec.ts` CSP images 1), 1 skipped (same test) | 45 passed, 1 skipped (same test); `discovery.spec.ts` rewritten for the new page (4 tests) | 46 passed (+1: Word file in CV Studio from `tab=tailor`), 1 skipped (same test); `ats.spec.ts` rewritten for CV Studio | 89 s |
+| Check | Baseline (main) | Final (P0) | P1 | P2 | P3 | P4a | P4b | P5a | Duration (P4b) |
+|---|---|---|---|---|---|---|---| --- |---|
+| `uv run ruff format --check .` | 342 files formatted | 344 files formatted | 344 files formatted | 344 files formatted | 348 files formatted | 350 files formatted | 352 files formatted | 358 files formatted | < 1 s |
+| `uv run ruff check .` | all passed | all passed | all passed | all passed | all passed | all passed | all passed | all passed | < 1 s |
+| `uv run pytest` | 2,180 passed, 14 `live` deselected, 0 failed | 2,187 passed (+7 new), 14 `live` deselected, 0 failed | 2,187 passed, 14 deselected, 0 failed | 2,194 passed (+7: card fields, starting stage), 14 deselected, 0 failed | 2,258 passed (+64: domain resolver, platforms, Greenhouse, Gmail senders, user override, backfill migration, PATCH and display API, two-user isolation), 14 deselected, 0 failed | 2,270 passed (+12: saved searches save/rename/unpin/delete, restore, pinned first and never pruned, limits, two-user isolation; skills check found/not found/no documents/other user's documents/cache/zero model calls; job-type tags; migration 50 upgrade), 14 deselected, 0 failed | 2,283 passed (+13: boxes on the page for header/footer, two-column reading order, every box on its page, no match → no box, cut excerpt, repeated line once, clean samples; API: Word file has none, review stores them, original PDF inline to its owner only, Word file 404, hostile file name), 14 deselected, 0 failed in 2 of 3 runs; 1 run had 1 failure in `test_checkpointing.py` thread race (see P4b open issues) | 2,327 passed (+30: interview time EN/DE/ambiguous 22, Inbox API 7, migration 51/60 upgrade 1), 14 deselected, 0 failed | 65 s |
+| `JOBCOPILOT_OFFLINE=true uv run python -m evals.offline.run` | 19 / 19 cases; claim precision 1.0, recall 1.0; schema-valid 163 / 169, invalid accepted 0; approvals 12 / 12; cost $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | 3 s |
+| `npm run lint` | passed (0 warnings) | passed (0 warnings) | passed (0 warnings); Prettier clean | passed (0 warnings); Prettier clean | passed (0 warnings); Prettier clean | passed (0 warnings); Prettier clean | passed (0 warnings); Prettier clean | passed (0 warnings); Prettier clean | 6 s |
+| `npm run typecheck` | passed | passed | passed | passed | passed | passed | passed | passed | 2 s |
+| `npm test` (Vitest) | 71 files, 889 passed | 71 files, 889 passed | 73 files, 1,011 passed (+122: tokens, theme defaults, initials, nav, board stage filter) | 73 files, 1,045 passed (+34: card anatomy, sorting, list view, Closed column, per-column Add, Gmail chip, CompanyLogo, FilterMenu, SortMenu, 3 contrast pairs) | 77 files, 1,086 passed (+36: logo address and rules, CompanyLogo image/404/alt/sizes, Settings switch, domain editor, logo tile contrast, CSP) | 78 files, 1,105 passed (+19 net: search bar menus and re-search on close, all pages read, sort and source filter, URL selection and Back, filter problems, detail pane chips/full text, Apply → "Did you apply?", Tailor and fit analysis, skills panel, result card, saved searches menu, labels, SplitView, 2 contrast pairs; old SearchForm/pagination/"Review my CV" cases replaced) | 79 files, 1,134 passed (+29 net: readability panel, issue card actions and outcomes, page preview toolbar/highlights/no-box note/fallbacks, header Export CV and Upload CV, three tabs and legacy addresses, `tab=tailor` from Find jobs, indicator and page-mark contrast pairs) | 81 files, 1,162 passed (+28: Inbox helpers 11, Inbox list and update 11, Gmail page tabs and settings, `?alert=` filter, 2 contrast pairs) | 14 s |
+| `npm run build` | passed (17 static pages generated) | passed (17 static pages) | passed | passed | passed | passed | passed; pdf.js only in the `/cv/[documentId]` chunks, worker served from `_next/static/media` | passed | 30 s |
+| `npm run e2e` (Playwright) | 38 passed, 1 skipped | 38 passed, 1 skipped (same test); 39 tests listed, the `@design-baseline` spec excluded | 38 passed, 1 skipped (same test) | 38 passed, 1 skipped (same test) | 45 passed (+7: `logos.spec.ts` 6, `shell.spec.ts` CSP images 1), 1 skipped (same test) | 45 passed, 1 skipped (same test); `discovery.spec.ts` rewritten for the new page (4 tests) | 46 passed (+1: Word file in CV Studio from `tab=tailor`), 1 skipped (same test); `ats.spec.ts` rewritten for CV Studio | 47 passed, 1 skipped (same test); `gmail.spec.ts` rewritten for the Inbox (4 tests) | 89 s |
 
 Failures that already exist: none. The one skipped e2e test is skipped by design
 (`chat.spec.ts` "an answer stopped by the chat budget…" needs the API started with
@@ -652,6 +651,80 @@ Commit `redesign(p4): fill window, description text, fix wording`.
 - **Screenshots** retaken in `docs/design/screenshots/p4/` (`DESIGN_LOGOS=1`): `board`,
   `board-list`, `jobs`, `cv-document`, `cv-tailor`, `cv-versions` at 1585×992, 1280×800,
   768×1024, 390×844, light and dark. `_problems.txt`: none.
+
+### P5a · Inbox (14 Dec 2026)
+
+Commit `redesign(p5a): Inbox with updates list, event card and interview time`. URL stays
+`/gmail` (`?tab=review|alerts`, `?update=message-N|alert-N`, `?view=settings`).
+
+**Backend.**
+- `GET /gmail/updates?tab=all|review|alerts&cursor=&limit=` (`app/gmail/updates.py`): one
+  per-user list of the kept messages and the imported job-alert emails, newest first, with an
+  opaque cursor (pages of up to 100), counts per tab and each row's state (`board_updated`,
+  `needs_review`, `job_alert`, `linked`, `dismissed`, `undone`). Nothing in it comes from a
+  body: subject, sender domain/name, matched words, extracted employer/role, the card and its
+  move.
+- **Interview time** (`app/gmail/interview_time.py`, fixed rules, no model): one date with a
+  time next to it in an interview invitation (EN and DE: "December 16 at 10:00 CET",
+  "am 16.12. um 10 Uhr", "at 10:00 CET on Tuesday, December 16"). No zone → Europe/Berlin.
+  Nothing is proposed when it is unclear (two times, a relative day, no time, past, > 1 year).
+  Kept: the moment, its zone and the proposal's state; never the text.
+  `POST /gmail/evidence/{id}/interview/confirm` sets the card's next action "Interview" with
+  that date and time (same path as the board's edit); `…/dismiss` changes nothing else.
+- Job-alert imports keep their listing ids (`listing_ids_json`), so "Show them in Find jobs"
+  opens exactly those (`GET /discovery/listings?alert_import=<id>`, `/jobs?view=saved&alert=`).
+- Migrations 51 (`alert_import_listings`) and 60 (`gmail_interview_proposal`), test
+  `test_inbox_upgrade_keeps_alert_imports_and_mail_evidence`. The mockup mailbox's invitation
+  names a time (`[[date+2]] at 10:00 CET`, rendered by the fixture client).
+- Tests: `tests/test_gmail_interview_time.py` (22: English, German, ambiguous, past, year
+  rollover), `tests/test_gmail_updates.py` (7: list and pages, no body sentence in any Inbox,
+  evidence or review response, no body-like column in any Gmail table, undo, a second sync
+  changes nothing, confirm sets `next_action_date`, dismiss, two-user isolation, bad tab or
+  cursor → 422). Docs: `docs/GMAIL.md` §1, §6a, §8, §11; `docs/DISCOVERY.md` §9.
+
+**Frontend** (`web/src/features/gmail/`: `InboxView`, `UpdateRow`, `EventCard`, `inbox.ts`,
+`inbox.module.css`).
+- Header: "Inbox", the fixture badge, the Gmail chip ("Synced 2 min ago", not a link here),
+  **Settings** and **Sync now**. Tabs All updates / Needs review (count) / Job alerts.
+- Split view (37 % list): search ("Search messages", filters the loaded rows, no request), rows
+  with logo, name, type, time and a status chip; the open row has a blue leading edge on the
+  selected fill. "Show older updates" loads the next page. Fills the window (measured and in
+  e2e at 1585 × 992 and 1280 × 800); phones show the list, then the update with "Back to the
+  Inbox".
+- Update: sender domain, date, "Open in Gmail" (live account; the demo says "Sample message,
+  not in Gmail"), subject, **What we detected** (state, kind, the matched words with where they
+  were found, one line that the email itself is not kept), then **Application updated**: role,
+  company, stage change, the interview time with Confirm time / Dismiss, View application and
+  Undo change (asks first). Review items show their candidates and decision in the same card;
+  job alerts say how many listings came and link to them.
+- Settings (`?view=settings`, breadcrumbs Inbox / Settings): the connection facts, the window,
+  the demo mailbox, the full change timeline and the data controls that used to fill the page.
+- The Gmail feature uses `<Icon>` everywhere now (Notice and StageChange moved).
+- Tests: `inbox.test.ts` (11), `InboxView.test.tsx` (11: rows, client search, older pages,
+  empty review tab, detail without body text, Open in Gmail link, subject markup as text,
+  confirm time, undo dialog, embedded review, alert link), `GmailView.test.tsx` updated,
+  2 contrast pairs (accent edge on selected and on lane), `?alert=` parsing.
+- Changed on purpose (no assertion weakened): the header's "1 to review" link became the tab's
+  count; the review queue and the timeline moved from the page into the Inbox (review) and
+  Settings (timeline); `GmailView.test.tsx` and `gmail.spec.ts` follow them there. The e2e
+  journey now also checks the Inbox row, the update's evidence, that no body sentence is on
+  the page, undo from the Inbox, the review tab emptying, and the fill-window check.
+
+**Differences from `reference/04-inbox.png`.**
+- No email body (privacy rule): "What we detected" stands where the mockup shows the email.
+- The mockup's "Open in Gmail" shows for a live account only; the demo mailbox says so instead.
+  **Not verified** against a real Gmail account (no account in this environment): the link is
+  `https://mail.google.com/mail/?authuser=<address>#all/<thread id>` (docs/GMAIL.md §11).
+- A Settings link in the header (the timeline and data controls need a home).
+- The interview time line says "Interview time in the email:" and has Confirm/Dismiss; the
+  mockup shows the time alone (it is not on the card until the user confirms).
+- No breadcrumb on the top-level page (as every top-level page since P1); header search and
+  bell are P7.
+- Mockup data: the fixture's names and logos, not the mockup's.
+
+**Screenshots** in `docs/design/screenshots/p5/` (`DESIGN_LOGOS=1`): `gmail`, `gmail-update`,
+`gmail-review`, `gmail-alerts`, `gmail-settings`, `board` at 1585×992, 1280×800, 768×1024,
+390×844, light and dark. `_problems.txt`: none.
 
 ### Baseline notes (what already looks broken or inconsistent)
 

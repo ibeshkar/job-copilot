@@ -250,14 +250,14 @@ no board event (`test_no_board_event_is_written_by_search_import_or_opening_link
 ## 9. Data
 
 Tables (`app/discovery/models.py`, created by `create_all`; migration 50 adds the saved-search
-columns to databases made before them):
+columns and migration 51 the alert imports' listing ids to databases made before them):
 
 | Table | Content |
 |---|---|
 | `discovery_listing` | One role from one source for one user: provider, provider job id, labels (`source_kind`: `live_search`, `imported_alert`, `manual_entry`; `data_origin`: `live`, `fixture`), title, company, location, work mode, seniority, language, posting date, plain-text description (max 20,000 characters), tags, validated links and `link_status`, group id, first seen / last seen / fetched, and the user's actions (opened, application link opened, saved → `Job.id`, applied confirmed) |
 | `discovery_source` | Per user and source (per board for Greenhouse): enabled, alert opt-in and when, last successful fetch, last count, last error, back-off until |
 | `discovery_search` | Per user and set of criteria: the criteria, when it ran, how often, the ordered result ids with scores and each source's status; `name` (the user's name for it, else its query is shown) and `pinned` (a saved search). The newest 50 unpinned searches are kept; pinned ones (at most 20) are never pruned |
-| `discovery_alert_import` | Per user, portal and message id: when it was received and the counts. Never the body |
+| `discovery_alert_import` | Per user, portal and message id: when it was received, the counts and the ids of the listings it created or updated (`listing_ids_json`, since migration 51; earlier imports have `[]`). Never the body. The Inbox lists these rows and opens exactly their listings with `GET /discovery/listings?alert_import=<id>` (UI: `/jobs?view=saved&alert=<id>`; another user's import answers 404) |
 
 ## 10. Offline mode and fixtures
 

@@ -272,3 +272,58 @@ def test_saved_search_upgrade_keeps_every_search_unnamed_and_unpinned(tmp_path) 
         (3, '{"role": "Android"}', '{"items": [{"id": 1}]}', 1, 3, None, False),
     ]
     assert migrations.migrate(engine) == []
+
+
+def test_inbox_upgrade_keeps_alert_imports_and_mail_evidence(tmp_path) -> None:
+    """A populated database from before P5 gets `listing_ids_json` on alert imports (empty:
+    the old imports did not keep their listings) and the interview-proposal columns on Gmail
+    evidence (no proposal: nothing is re-read from mail). Every row stays as it was."""
+    from datetime import UTC, datetime
+
+    from app.discovery.models import AlertImport
+    from app.gmail.models import GmailAccount, GmailEvidence
+
+    db = tmp_path / "app.db"
+    engine = create_engine(f"sqlite:///{db}")
+    migrations.migrate(engine)
+    when = datetime(2026, 12, 1, 9, 0, tzinfo=UTC)
+    with Session(engine) as session:
+        session.add(User(id=2, email="u2@example.com", namespace="u2"))
+        session.add(GmailAccount(id=1, user_id=2, email="u2@example.com", window_after=when.date()))
+        session.add(
+            AlertImport(
+                user_id=2, portal="linkedin", message_id="a1", data_origin="live", created=3
+            )
+        )
+        session.add(
+            GmailEvidence(
+                user_id=2,
+                account_id=1,
+                message_id="m1",
+                thread_id="t1",
+                internal_date=when,
+                direction="received",
+                sender_domain="acme.example",
+                subject="Interview invitation",
+                kind="interview_invitation",
+                confidence=0.9,
+                outcome="moved",
+            )
+        )
+        session.commit()
+    # Back to the schema before P5: migrations 51 and 60 not applied.
+    with sqlite3.connect(db) as conn:
+        conn.execute("ALTER TABLE discovery_alert_import DROP COLUMN listing_ids_json")
+        for column in ("interview_at", "interview_tz", "interview_state"):
+            conn.execute(f"ALTER TABLE gmail_evidence DROP COLUMN {column}")
+        conn.execute("DELETE FROM schema_migrations WHERE version IN (51, 60)")
+
+    assert migrations.migrate(engine) == [51, 60]
+
+    with Session(engine) as session:
+        alert = session.exec(select(AlertImport)).one()
+        row = session.exec(select(GmailEvidence)).one()
+    assert (alert.portal, alert.created, alert.listing_ids_json) == ("linkedin", 3, "[]")
+    assert (row.message_id, row.subject, row.outcome) == ("m1", "Interview invitation", "moved")
+    assert (row.interview_at, row.interview_tz, row.interview_state) == (None, None, None)
+    assert migrations.migrate(engine) == []

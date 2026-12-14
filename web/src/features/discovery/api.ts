@@ -259,6 +259,7 @@ export function useListings(filters: ListingFilters, page: number, pageSize: num
                 data_origin: filters.dataOrigin || undefined,
                 saved: filters.saved === "" ? undefined : filters.saved === "yes",
                 q: filters.q.trim() || undefined,
+                alert_import: filters.alertImport ? Number(filters.alertImport) : undefined,
                 page,
                 page_size: pageSize,
               },

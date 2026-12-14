@@ -7,6 +7,7 @@
 
 import {
   keepPreviousData,
+  useInfiniteQuery,
   useMutation,
   useQuery,
   useQueryClient,
@@ -22,6 +23,7 @@ import type {
   GmailDisconnect,
   GmailEvidenceList,
   GmailFixtureState,
+  GmailInterviewDecision,
   GmailLabel,
   GmailOAuthStart,
   GmailPreviewState,
@@ -31,8 +33,10 @@ import type {
   GmailStatus,
   GmailSyncState,
   GmailUndo,
+  GmailUpdates,
   SyncWindow,
 } from "./types";
+import type { InboxTab } from "./inbox";
 
 export const gmailKeys = {
   all: ["gmail"] as const,
@@ -44,7 +48,11 @@ export const gmailKeys = {
   latestSync: ["gmail", "sync", "latest"] as const,
   review: ["gmail", "review"] as const,
   evidence: ["gmail", "evidence"] as const,
+  updates: (tab: InboxTab) => ["gmail", "updates", tab] as const,
 };
+
+/** Rows per Inbox page; more load with "Show more". */
+export const UPDATES_PAGE_SIZE = 50;
 
 /** The board's cards (owned by the board page; read here to name cards). */
 export const boardKey = ["jobs", "board"] as const;
@@ -160,6 +168,29 @@ export function useGmailEvidence(enabled: boolean) {
   });
 }
 
+/** The Inbox list of one tab, page by page (newest first). */
+export function useGmailUpdates(tab: InboxTab, enabled: boolean) {
+  return useInfiniteQuery<GmailUpdates, ApiError>({
+    queryKey: gmailKeys.updates(tab),
+    enabled,
+    initialPageParam: null,
+    queryFn: ({ signal, pageParam }) =>
+      call(() =>
+        api.GET("/api/v1/gmail/updates", {
+          params: {
+            query: {
+              tab,
+              cursor: (pageParam as string | null) ?? undefined,
+              limit: UPDATES_PAGE_SIZE,
+            },
+          },
+          signal,
+        }),
+      ),
+    getNextPageParam: (last) => last.next_cursor ?? undefined,
+  });
+}
+
 export function useBoardCards(enabled: boolean) {
   return useQuery<Board, ApiError>({
     queryKey: boardKey,
@@ -263,6 +294,24 @@ export function useUndoMove() {
         api.POST("/api/v1/gmail/events/{event_id}/undo", {
           params: { path: { event_id: eventId } },
         }),
+      ),
+    onSettled: () => refreshGmail(queryClient),
+  });
+}
+
+/** Confirm the proposed interview time (it becomes the card's next action) or dismiss it. */
+export function useInterviewDecision() {
+  const queryClient = useQueryClient();
+  return useMutation<GmailInterviewDecision, ApiError, { evidenceId: number; confirm: boolean }>({
+    mutationFn: ({ evidenceId, confirm }) =>
+      call(() =>
+        confirm
+          ? api.POST("/api/v1/gmail/evidence/{evidence_id}/interview/confirm", {
+              params: { path: { evidence_id: evidenceId } },
+            })
+          : api.POST("/api/v1/gmail/evidence/{evidence_id}/interview/dismiss", {
+              params: { path: { evidence_id: evidenceId } },
+            }),
       ),
     onSettled: () => refreshGmail(queryClient),
   });

@@ -28,6 +28,7 @@ from app.gmail.schemas import (
     GmailCandidateOut,
     GmailEvidenceListOut,
     GmailEvidenceOut,
+    GmailInterviewOut,
     GmailJobEvidenceOut,
     GmailMoveOut,
     GmailReviewItemOut,
@@ -132,6 +133,11 @@ def _evidence_out(
         outcome_reason=row.outcome_reason,
         created_card=row.created_card,
         move=moves.get(row.event_id) if row.event_id is not None else None,
+        interview=GmailInterviewOut(
+            at=aware(row.interview_at), timezone=row.interview_tz, state=row.interview_state
+        )
+        if row.interview_at is not None and row.interview_tz and row.interview_state
+        else None,
     )
 
 

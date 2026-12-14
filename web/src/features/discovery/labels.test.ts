@@ -141,4 +141,12 @@ describe("parseJobsQuery", () => {
       filters: { ...NO_FILTERS, provider: "linkedin", sourceKind: "imported_alert" },
     });
   });
+
+  it("opens one imported alert email's listings from the Inbox; a malformed id is ignored", () => {
+    expect(parseJobsQuery({ view: "saved", alert: "12" })).toEqual({
+      view: "saved",
+      filters: { ...NO_FILTERS, alertImport: "12" },
+    });
+    expect(parseJobsQuery({ view: "saved", alert: "12; drop" }).filters.alertImport).toBe("");
+  });
 });

@@ -36,6 +36,7 @@ from app.db import repo
 from app.db.models import Job, JobStatus
 from app.gmail import clock
 from app.gmail.classify import (
+    INTERVIEW_INVITATION,
     JOB_ALERT,
     KIND_LABELS,
     OTHER,
@@ -50,6 +51,7 @@ from app.gmail.errors import (
     ImportRequiredError,
     MessageGoneError,
 )
+from app.gmail.interview_time import InterviewTime, find_interview_time
 from app.gmail.match import (
     ACTION_CREATE,
     ACTION_IGNORE,
@@ -62,6 +64,7 @@ from app.gmail.match import (
     plan,
 )
 from app.gmail.models import (
+    INTERVIEW_PROPOSED,
     OUTCOME_LINKED,
     OUTCOME_MOVED,
     OUTCOME_PENDING,
@@ -122,6 +125,8 @@ class Inspected:
 
     message: MailMessage
     result: Classification
+    # Interview invitations: the start time local rules found (only the moment and zone).
+    interview: InterviewTime | None = None
 
 
 @dataclass(frozen=True)
@@ -298,6 +303,7 @@ def inspect(
     if label_id and label_id not in message.label_ids:
         return None
     result = classify(_facts(message, with_body=False))
+    full: MailMessage | None = None
     if result.needs_body:
         try:
             full = client.get_message(message_id, full=True)
@@ -307,7 +313,18 @@ def inspect(
         result = classify(_facts(full, with_body=True))
     if result.kind == OTHER:
         return None
-    return Inspected(message, result)
+    interview = None
+    if result.kind == INTERVIEW_INVITATION and not message.is_sent:
+        if full is None:
+            try:
+                full = client.get_message(message_id, full=True)
+            except MessageGoneError:
+                return None
+            stats.bodies_read += 1
+        # Read in memory only; the evidence keeps the moment and zone, never the text.
+        text = f"{message.headers.get('subject', '')}\n{full.readable_text}"
+        interview = find_interview_time(text, message.internal_date)
+    return Inspected(message, result, interview)
 
 
 def _known_ids(session: Session, account_id: int, ids: list[str]) -> set[str]:
@@ -385,6 +402,9 @@ def _evidence_row(account: GmailAccount, item: Inspected) -> GmailEvidence:
         req_id=result.req_id,
         employer=V.clean_line(result.employer)[: C.COMPANY_MAX_CHARS] if result.employer else None,
         role=V.clean_line(result.role)[: C.JOB_TITLE_MAX_CHARS] if result.role else None,
+        interview_at=item.interview.at if item.interview else None,
+        interview_tz=item.interview.timezone if item.interview else None,
+        interview_state=INTERVIEW_PROPOSED if item.interview else None,
         processed_at=clock.now(),
     )
 

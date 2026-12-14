@@ -149,7 +149,9 @@ export function SavedListingsView({ initialFilters }: SavedListingsViewProps) {
       <p className={classes.muted} role="status" data-testid="listing-count">
         {message ? `${message} ` : null}
         {data
-          ? `${countLabel(data.total, "listing")}${filtered ? " match your filters" : ""}${
+          ? `${countLabel(data.total, "listing")}${
+              applied.alertImport ? " from the job-alert email opened in the Inbox" : ""
+            }${filtered ? " match your filters" : ""}${
               data.pages > 1 ? ` · page ${data.page} of ${data.pages}` : ""
             }${listings.isPlaceholderData ? " · loading…" : ""}`
           : null}

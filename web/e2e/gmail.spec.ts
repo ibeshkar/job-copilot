@@ -12,7 +12,13 @@
 
 import { expect, test, type Page } from "@playwright/test";
 
-import { SCREENSHOT_DIR, authStatus, ensureSignedIn, watchPage } from "./helpers";
+import {
+  SCREENSHOT_DIR,
+  authStatus,
+  ensureSignedIn,
+  expectFillsWindow,
+  watchPage,
+} from "./helpers";
 
 const CSRF = { "X-Requested-With": "jobcopilot" };
 const SCOPE = "https://www.googleapis.com/auth/gmail.readonly";
@@ -120,6 +126,23 @@ async function openGmail(page: Page): Promise<void> {
 }
 
 const pageState = (page: Page) => page.getByTestId("gmail-page");
+
+/** The Inbox's settings: connection facts, the demo mailbox, the timeline, data controls. */
+async function openSettings(page: Page): Promise<void> {
+  await page.goto("/gmail?view=settings");
+  await expect(page.getByRole("heading", { level: 1, name: "Inbox settings" })).toBeVisible();
+  await expect(pageState(page)).toHaveAttribute("data-view", "settings");
+}
+
+async function openInbox(page: Page): Promise<void> {
+  await page.goto("/gmail");
+  await expect(page.getByRole("heading", { level: 1, name: "Inbox" })).toBeVisible();
+  await expect(pageState(page)).toHaveAttribute("data-view", "inbox");
+}
+
+/** The Inbox row of one email. */
+const inboxRow = (page: Page, messageId: string) =>
+  page.locator(`[data-testid="inbox-row"][data-message-id="${messageId}"]`);
 
 /** Ticks the consent box and connects the sample mailbox. */
 async function connectSampleMailbox(page: Page): Promise<void> {
@@ -274,8 +297,16 @@ test.describe("Gmail tracking (offline, synthetic mailbox)", () => {
       ).toBeChecked();
       await page.getByRole("button", { name: "Import and start syncing" }).click();
       await expect(pageState(page)).toHaveAttribute("data-state", "imported");
+      // The Inbox: the Synced chip, Sync now, Settings and the three tabs.
+      await expect(pageState(page)).toHaveAttribute("data-view", "inbox");
       await expect(page.getByRole("button", { name: "Sync now" })).toBeEnabled();
       await expect(page.getByTestId("gmail-last-result")).toContainText("6 cards created");
+      await expect(page.getByTestId("gmail-sync-chip")).toContainText("Synced");
+      for (const name of ["All updates", /^Needs review/, "Job alerts"]) {
+        await expect(page.getByRole("tab", { name })).toBeVisible();
+      }
+      // The connection's facts are under Settings.
+      await openSettings(page);
       await expect(page.getByTestId("gmail-last-success")).not.toContainText("Not yet");
       await expect(page.getByTestId("gmail-next-sync")).toContainText("every");
 
@@ -299,7 +330,7 @@ test.describe("Gmail tracking (offline, synthetic mailbox)", () => {
       expect(afterSync).toHaveLength(afterImport.length);
       expect(afterSync.find((card) => card.id === cardId)?.status).toBe("interview");
 
-      // The page shows the previous stage, the date, the source email and the reason.
+      // Settings' timeline shows the previous stage, the date, the source email and the reason.
       const moved = page.locator(
         `[data-testid="gmail-timeline-entry"][data-message-id="${INVITATION}"]`,
       );
@@ -335,7 +366,44 @@ test.describe("Gmail tracking (offline, synthetic mailbox)", () => {
       await moved.scrollIntoViewIfNeeded();
       await wholePage(page, "gmail-timeline.png");
 
-      // The ambiguous same-company reply waits in the review queue.
+      // ---- The Inbox: the same move as an update, with its evidence and no email text ---
+      await openInbox(page);
+      const invitationRow = inboxRow(page, INVITATION);
+      await expect(invitationRow).toContainText("Nordlicht Robotics");
+      await expect(invitationRow).toContainText("Interview invitation");
+      await expect(invitationRow).toContainText("Board updated");
+      await invitationRow.getByRole("link").click();
+      const event = page.getByTestId("inbox-event");
+      await expect(event.getByRole("heading", { level: 2 })).toContainText(
+        "Einladung zum Vorstellungsgespräch",
+      );
+      await expect(event.getByTestId("inbox-open-in-gmail")).toHaveText(
+        "Sample message, not in Gmail",
+      );
+      await expect(event.getByTestId("inbox-detected")).toContainText("Interview invitation");
+      await expect(event.getByTestId("inbox-detected")).toContainText(
+        "einladung zum vorstellungsgespräch",
+      );
+      const application = event.getByRole("region", { name: "Application updated" });
+      await expect(application).toContainText(FOLLOWED.title);
+      await expect(application.getByTestId("stage-change")).toHaveAttribute("data-from", "applied");
+      await expect(application.getByTestId("stage-change")).toHaveAttribute("data-to", "interview");
+      await expect(application.getByRole("link", { name: "View application" })).toHaveAttribute(
+        "href",
+        `/board?job=${cardId}`,
+      );
+      // The fixture's invitation asks for slots; it names no time, so none is proposed.
+      await expect(event.getByTestId("inbox-interview")).toHaveCount(0);
+      // Nothing of the email's text is on the page, only its subject and the matched words.
+      await expect(page.getByText("Bitte nennen Sie uns zwei Termine")).toHaveCount(0);
+      await expectFillsWindow(page, "the Inbox");
+      await page.screenshot({ path: `${SCREENSHOT_DIR}/gmail-inbox.png` });
+
+      // The ambiguous same-company reply waits under "Needs review".
+      await page.getByRole("tab", { name: "Needs review: 1 waiting" }).click();
+      await expect(page).toHaveURL(/tab=review/);
+      await expect(page.getByTestId("inbox-row")).toHaveCount(1);
+      await expect(page.getByTestId("inbox-row")).toHaveAttribute("data-message-id", AMBIGUOUS);
       const queue = page.getByTestId("gmail-review-item");
       await expect(queue).toHaveCount(1);
       await expect(queue).toHaveAttribute("data-message-id", AMBIGUOUS);
@@ -348,15 +416,16 @@ test.describe("Gmail tracking (offline, synthetic mailbox)", () => {
       await expect(
         queue.getByRole("radio", { name: /Backend Engineer — Falkenberg Systems/ }),
       ).toBeVisible();
-      await expect(page.getByTestId("gmail-review-count")).toHaveText("1 waiting");
-      await expect(page.getByRole("link", { name: /1 to review/ })).toBeVisible();
-      await queue.scrollIntoViewIfNeeded();
-      await queue.screenshot({ path: `${SCREENSHOT_DIR}/gmail-review.png` });
+      await expectFillsWindow(page, "the Inbox, needs review");
+      await page
+        .getByTestId("inbox-event")
+        .screenshot({ path: `${SCREENSHOT_DIR}/gmail-review.png` });
 
       // ---- Sync again: no duplicate cards, no duplicate transitions --------------------
       const evidenceBefore = await evidence(page);
       const movesBefore = evidenceBefore.filter((item) => item.move !== null).length;
       const historyBefore = await getJson<unknown[]>(page, `/api/v1/jobs/${cardId}/history`);
+      const rowsBefore = await page.request.get("/api/v1/gmail/updates?limit=100");
       await syncNow(page, /No new application mail\./);
       const evidenceAfter = await evidence(page);
       expect(await boardCards(page)).toHaveLength(afterSync.length);
@@ -366,29 +435,40 @@ test.describe("Gmail tracking (offline, synthetic mailbox)", () => {
         historyBefore.length,
       );
       expect((await gmailStatus(page)).review_open).toBe(1);
+      const rowsAfter = await page.request.get("/api/v1/gmail/updates?limit=100");
+      expect(await rowsAfter.json()).toEqual(await rowsBefore.json());
+      await expect(page.getByTestId("inbox-row")).toHaveCount(1);
+
+      // ---- Undo the move from the Inbox --------------------------------------------------
+      await page.getByRole("tab", { name: "All updates" }).click();
+      await inboxRow(page, INVITATION).getByRole("link").click();
+      await application
+        .getByRole("button", { name: `Undo change: ${FOLLOWED_NAME} back to Applied` })
+        .click();
+      const dialog = page.getByRole("dialog", { name: "Undo this change?" });
+      await expect(dialog).toBeVisible();
+      await expect(dialog).toContainText("goes back from Interview to Applied");
+      await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
+      await dialog.getByRole("button", { name: "Undo change" }).click();
+      await expect(dialog).toBeHidden();
+      await expect(page.getByTestId("gmail-notice")).toContainText(
+        "The change was undone: the card is back at Applied.",
+      );
+      await expect(application.getByTestId("inbox-undone")).toBeVisible();
+      await expect(application.getByRole("button", { name: /^Undo change/ })).toHaveCount(0);
+      await expect(inboxRow(page, INVITATION)).toContainText("Change undone");
+      expect((await boardCards(page)).find((card) => card.id === cardId)?.status).toBe("applied");
+
+      // Settings' timeline says the same; an older move of the card says why it has no Undo.
+      await openSettings(page);
       const applied = evidenceAfter.filter(
         (item) => item.outcome === "moved" || item.outcome === "linked",
       ).length;
       await page.getByRole("button", { name: `Show all ${applied} changes` }).click();
       await expect(page.getByTestId("gmail-timeline-entry")).toHaveCount(applied);
-      await expect(page.getByTestId("gmail-review-item")).toHaveCount(1);
-
-      // ---- Undo the move ----------------------------------------------------------------
-      await expect(moved).toHaveAttribute("data-undo", "available");
-      await moved
-        .getByRole("button", { name: `Undo the move of ${FOLLOWED_NAME} to Interview` })
-        .click();
-      const dialog = page.getByRole("dialog", { name: "Undo this move?" });
-      await expect(dialog).toBeVisible();
-      await expect(dialog).toContainText("goes back from Interview to Applied");
-      await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
-      await dialog.getByRole("button", { name: "Undo the move" }).click();
-      await expect(dialog).toBeHidden();
       await expect(moved).toHaveAttribute("data-undo", "undone");
       await expect(moved.getByTestId("gmail-move-undone")).toContainText("Undone.");
       await expect(moved.getByRole("button", { name: /Undo the move/ })).toHaveCount(0);
-      expect((await boardCards(page)).find((card) => card.id === cardId)?.status).toBe("applied");
-      // An older move of the same card is not the latest one: no Undo, and the entry says why.
       const older = page
         .locator('[data-testid="gmail-timeline-entry"][data-undo="superseded"]')
         .first();
@@ -401,30 +481,30 @@ test.describe("Gmail tracking (offline, synthetic mailbox)", () => {
       await expect(pageState(page)).toHaveAttribute("data-state", "imported");
       await expect(page.getByRole("button", { name: "Sync now" })).toBeEnabled();
       await expect(moved).toHaveAttribute("data-undo", "undone");
-      await expect(page.getByTestId("gmail-review-item")).toHaveCount(1);
       expect((await boardCards(page)).find((card) => card.id === cardId)?.status).toBe("applied");
       // The same email does not move the card again.
       await syncNow(page, /No new application mail\./);
       expect((await boardCards(page)).find((card) => card.id === cardId)?.status).toBe("applied");
 
-      // ---- Resolve the review item: it leaves the queue ---------------------------------
+      // ---- Resolve the review item: it leaves "Needs review" ----------------------------
+      await page.goto("/gmail?tab=review");
       const item = page.getByTestId("gmail-review-item");
+      await expect(item).toHaveCount(1);
       const link = item.getByRole("button", { name: /^Link message to card:/ });
       await expect(link).toBeDisabled();
       await item.getByRole("radio", { name: /Backend Engineer — Falkenberg Systems/ }).check();
       await link.click();
-      await expect(page.getByTestId("gmail-review-outcome")).toContainText(
-        "The message was linked.",
-      );
+      await expect(page.getByTestId("gmail-notice")).toContainText("The message was linked.");
       await expect(page.getByTestId("gmail-review-item")).toHaveCount(0);
-      await expect(page.getByTestId("gmail-review-empty")).toBeVisible();
-      await expect(page.getByTestId("gmail-review-count")).toHaveText("0 waiting");
+      await expect(page.getByTestId("inbox-empty")).toContainText("Nothing needs your review");
+      await expect(page.getByRole("tab", { name: "Needs review: 0 waiting" })).toBeVisible();
       const backend = (await boardCards(page)).find(
         (card) => card.title === "Backend Engineer" && card.company === "Falkenberg Systems",
       );
       expect(backend?.status).toBe("interview");
 
-      // ---- Disconnect -----------------------------------------------------------------
+      // ---- Disconnect (in Settings) -------------------------------------------------------
+      await openSettings(page);
       await page.getByRole("button", { name: "Disconnect Gmail" }).click();
       const confirm = page.getByRole("dialog", { name: "Disconnect Gmail?" });
       await expect(confirm).toContainText("The scheduled sync stops");
@@ -595,15 +675,34 @@ test.describe("Gmail tracking (offline, synthetic mailbox)", () => {
       await previewAndImport(page);
       await noSidewaysScroll(page, "after the import");
 
+      await openSettings(page);
       await page.getByRole("button", { name: "Deliver the next sample emails" }).click();
       await expect(page.getByTestId("gmail-fixture-delivered")).toBeVisible();
       await syncNow(page, /3 cards moved/);
-      await expect(page.getByTestId("gmail-review-item")).toHaveCount(1);
       await expect(
         page.locator(`[data-testid="gmail-timeline-entry"][data-message-id="${INVITATION}"]`),
       ).toBeVisible();
-      await noSidewaysScroll(page, "with the review queue and the timeline");
+      await noSidewaysScroll(page, "settings with the timeline");
+      await wholePage(page, "gmail-mobile-settings.png");
+
+      // The Inbox on a phone: the list, then one update with a Back button.
+      await openInbox(page);
+      await expect(inboxRow(page, INVITATION)).toBeVisible();
+      await expect(page.getByTestId("inbox-event")).toHaveCount(0);
+      await noSidewaysScroll(page, "the Inbox list");
       await wholePage(page, "gmail-mobile.png");
+      await inboxRow(page, INVITATION).getByRole("link").click();
+      await expect(page.getByTestId("inbox-event")).toBeVisible();
+      await expect(inboxRow(page, INVITATION)).toBeHidden();
+      await noSidewaysScroll(page, "an open update");
+      await wholePage(page, "gmail-mobile-update.png");
+      await page.getByRole("button", { name: "Back to the Inbox" }).click();
+      await expect(inboxRow(page, INVITATION)).toBeVisible();
+      await page.getByRole("tab", { name: "Needs review: 1 waiting" }).click();
+      await page.getByTestId("inbox-row").first().getByRole("link").click();
+      await expect(page.getByTestId("gmail-review-item")).toHaveCount(1);
+      await noSidewaysScroll(page, "a message under review");
+      await openSettings(page);
 
       // The confirmation dialog fits as well.
       await page.getByRole("button", { name: "Disconnect Gmail" }).click();

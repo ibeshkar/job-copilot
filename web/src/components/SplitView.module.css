@@ -1,4 +1,4 @@
-/* List about 39% / detail about 61% from 960 px; one pane at a time below. On wide screens
+/* List about 39% / detail about 61% (or the share the caller sets) from 960 px; one pane at a time below. On wide screens
    the split takes the height its page leaves (the page root has data-fill-viewport and every
    wrapper on the way data-fill, see shell.module.css) and both panes scroll on their own, so
    the list never makes the page long and the open role stays in view. */
@@ -6,7 +6,7 @@
 .split {
   display: grid;
   flex: 1 1 auto;
-  grid-template-columns: minmax(0, 39fr) minmax(0, 61fr);
+  grid-template-columns: minmax(0, var(--split-list, 39fr)) minmax(0, var(--split-detail, 61fr));
   grid-template-rows: minmax(0, 1fr);
   gap: var(--mantine-spacing-md);
   align-items: stretch;

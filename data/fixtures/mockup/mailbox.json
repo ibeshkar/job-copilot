@@ -1,5 +1,5 @@
 {
-  "description": "SYNTHETIC mailbox for the redesign's mockup fixture (app/offline/seed_mockup.py). Same shape as data/fixtures/gmail/mailbox.json. Every person, employer and message is invented; employer domains use the reserved .example TLD; the LinkedIn sender domain is real so portal detection is exercised, the content is made up. Dates are relative to the moment the seed runs. It yields one interview invitation that moves a card, two messages for the review queue and one job alert. history_floor is high so the stored history cursor stays ahead of the demo mailbox that a later 'Sync now' reads.",
+  "description": "SYNTHETIC mailbox for the redesign's mockup fixture (app/offline/seed_mockup.py). Same shape as data/fixtures/gmail/mailbox.json. Every person, employer and message is invented; employer domains use the reserved .example TLD; the LinkedIn sender domain is real so portal detection is exercised, the content is made up. Dates are relative to the moment the seed runs; [[date+N]] in a body is the message's day plus N days. It yields one interview invitation that moves a card, two messages for the review queue and one job alert. history_floor is high so the stored history cursor stays ahead of the demo mailbox that a later 'Sync now' reads.",
   "profile": {
     "emailAddress": "alex.novak@example.com"
   },
@@ -29,7 +29,7 @@
       "from": "Nordlicht Mobility Recruiting <recruiting@nordlicht-mobility.example>",
       "to": "alex.novak@example.com",
       "subject": "Interview invitation: Senior Android Engineer",
-      "body": "Hi Alex,\n\nThank you for your application for the Senior Android Engineer position at Nordlicht Mobility GmbH. We would like to invite you to a video interview with our Android team. Please reply with two time slots that suit you next week.\n\nBest regards,\nRecruiting Team\nNordlicht Mobility GmbH"
+      "body": "Hi Alex,\n\nThank you for your application for the Senior Android Engineer position at Nordlicht Mobility GmbH. We'd like to invite you to a video interview with our Android team on [[date+2]] at 10:00 CET.\n\nBest regards,\nRecruiting Team\nNordlicht Mobility GmbH"
     },
     {
       "id": "mk02",

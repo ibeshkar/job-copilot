@@ -212,16 +212,20 @@ def list_listings(
     data_origin: Literal["live", "fixture"] | None = None,
     saved: bool | None = None,
     q: Annotated[str | None, Query(max_length=100)] = None,
+    alert_import: Annotated[int | None, Query(ge=1)] = None,
     page: PageNumber = 1,
     page_size: PageSize = 20,
 ) -> ListingPageOut:
-    """Stored listings (search matches, imported alerts, manual entries) with label filters."""
+    """Stored listings (search matches, imported alerts, manual entries) with label filters.
+    `alert_import`: only the listings one imported job-alert email created or updated (the
+    Inbox's "Imported N listings")."""
     return service.list_listings(
         source_kind=source_kind,
         provider=provider,
         data_origin=data_origin,
         saved=saved,
         q=q,
+        alert_import=alert_import,
         page=page,
         page_size=page_size,
     )

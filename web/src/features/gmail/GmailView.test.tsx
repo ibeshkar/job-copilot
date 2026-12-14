@@ -1,9 +1,10 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { IDEMPOTENCY_HEADER } from "@/lib/api";
 import { apiError, makeRun } from "@/test/fixtures";
+import { fakeNavigation } from "@/test/navigation";
 import { renderWithProviders } from "@/test/render";
 
 import { GmailView } from "./GmailView";
@@ -17,13 +18,22 @@ import {
   makePreview,
   makePreviewRow,
   makeReviewItem,
+  makeReviewUpdate,
   makeStatus,
+  makeUpdate,
+  makeUpdates,
   mockApi,
   P,
   type CallInit,
   type Routes,
 } from "./test-utils";
 import type { GmailStatus } from "./types";
+
+vi.mock("next/navigation", async () => (await import("@/test/navigation")).navigationModule);
+
+// The Inbox (`/gmail`); `/gmail?view=settings` for the connection, demo and data controls.
+beforeEach(() => fakeNavigation.reset("/gmail"));
+const openSettings = () => fakeNavigation.reset("/gmail?view=settings");
 
 const SYNC_RESULT = {
   ok: true,
@@ -58,6 +68,7 @@ function server(status: GmailStatus, options: { offline?: boolean } = {}) {
       [P.latestSync]: { run: null, result: null },
       [P.review]: { items: [], open_count: 0 },
       [P.evidence]: { items: [], total: 0 },
+      [P.updates]: makeUpdates([]),
       [P.board]: makeBoard([makeCard({ id: 1 })]),
     },
     POST: {},
@@ -142,10 +153,9 @@ describe("<GmailView> — one view per mailbox state", () => {
     expect(screen.getByRole("button", { name: "Disconnect Gmail" })).toBeEnabled();
   });
 
-  it("imported: account, origin, last successful sync, next sync, review count in the header, Sync now", async () => {
+  it("imported: the Inbox with the Synced chip, Settings, Sync now and the review count on its tab", async () => {
     const { routes } = server(importedStatus({ review_open: 1, data_origin: "fixture" }));
-    routes.GET![P.review] = { items: [makeReviewItem()], open_count: 1 };
-    routes.GET![P.evidence] = { items: [makeEvidence()], total: 1 };
+    routes.GET![P.updates] = makeUpdates([makeUpdate(), makeReviewUpdate()]);
     routes.GET![P.latestSync] = {
       run: makeRun({ id: "old", kind: "gmail_sync", subject: "gmail:1", status: "succeeded" }),
       result: SYNC_RESULT,
@@ -153,6 +163,49 @@ describe("<GmailView> — one view per mailbox state", () => {
     renderWithProviders(<GmailView />);
     await pageState("imported");
 
+    expect(screen.getByTestId("gmail-page")).toHaveAttribute("data-view", "inbox");
+    expect(syncButton()).toBeEnabled();
+    expect(screen.getByTestId("gmail-sync-chip")).toHaveTextContent(/Synced/);
+    expect(screen.getByRole("link", { name: "Settings" })).toHaveAttribute(
+      "href",
+      "/gmail?view=settings",
+    );
+    // The review count moved from a header link to the "Needs review" tab.
+    const tabs = screen.getByRole("tablist", { name: "Inbox views" });
+    expect(within(tabs).getByRole("tab", { name: "All updates" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(within(tabs).getByRole("tab", { name: "Needs review: 1 waiting" })).toBeVisible();
+    expect(within(tabs).getByRole("tab", { name: "Job alerts" })).toBeVisible();
+    expect(await screen.findByTestId("gmail-last-result")).toHaveTextContent(
+      "3 cards moved, 1 message needs your review",
+    );
+    expect(await screen.findAllByTestId("inbox-row")).toHaveLength(2);
+    expect(screen.queryByTestId("gmail-syncing")).not.toBeInTheDocument();
+    // One filled button in the view (View application in the open update); nothing to set up.
+    expect(
+      screen.queryByRole("button", { name: /Connect|Preview matches|Import and/ }),
+    ).not.toBeInTheDocument();
+    // No demo control on the Inbox itself.
+    expect(
+      screen.queryByRole("button", { name: "Deliver the next sample emails" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("settings: account, origin, last successful sync, next sync and what happened", async () => {
+    const { routes } = server(importedStatus({ review_open: 1, data_origin: "fixture" }));
+    routes.GET![P.evidence] = { items: [makeEvidence()], total: 1 };
+    routes.GET![P.latestSync] = {
+      run: makeRun({ id: "old", kind: "gmail_sync", subject: "gmail:1", status: "succeeded" }),
+      result: SYNC_RESULT,
+    };
+    openSettings();
+    renderWithProviders(<GmailView />);
+    await pageState("imported");
+
+    expect(screen.getByTestId("gmail-page")).toHaveAttribute("data-view", "settings");
+    expect(screen.getByRole("heading", { level: 1, name: "Inbox settings" })).toBeVisible();
     expect(syncButton()).toBeEnabled();
     expect(screen.getByTestId("gmail-account")).toHaveTextContent("a•••@example.com");
     expect(screen.getByTestId("gmail-account")).toHaveTextContent("Fixture data");
@@ -165,19 +218,11 @@ describe("<GmailView> — one view per mailbox state", () => {
       "2026-12-02T07:15:00Z",
     );
     expect(screen.getByTestId("gmail-next-sync")).toHaveTextContent("every 15 minutes");
-    expect(
-      screen.getByRole("link", { name: "1 to review: go to the review queue" }),
-    ).toHaveAttribute("href", "#review");
     expect(await screen.findByTestId("gmail-last-result")).toHaveTextContent(
       "3 cards moved, 1 message needs your review",
     );
-    expect(await screen.findByTestId("gmail-review-item")).toBeVisible();
     expect(await screen.findByTestId("gmail-timeline-entry")).toBeVisible();
-    expect(screen.queryByTestId("gmail-syncing")).not.toBeInTheDocument();
-    // One filled button in the view: Sync now.
-    expect(
-      screen.queryByRole("button", { name: /Connect|Preview matches|Import and/ }),
-    ).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Disconnect Gmail" })).toBeEnabled();
     // No demo control for a real mailbox.
     expect(
       screen.queryByRole("button", { name: "Deliver the next sample emails" }),
@@ -199,7 +244,7 @@ describe("<GmailView> — one view per mailbox state", () => {
     await pageState("syncing");
 
     expect(syncButton()).toBeDisabled();
-    expect(screen.getByTestId("gmail-syncing")).toHaveTextContent("Syncing…");
+    expect(screen.getByTestId("gmail-sync-chip")).toHaveTextContent("Syncing…");
     const progress = await screen.findByRole("region", { name: "Checking for new mail" });
     expect(progress).toHaveAttribute("data-run-id", "run-live");
     expect(within(progress).getByRole("heading", { name: "Checking for new mail" })).toBeVisible();
@@ -213,7 +258,10 @@ describe("<GmailView> — one view per mailbox state", () => {
     renderWithProviders(<GmailView />);
     await pageState("syncing");
     expect(syncButton()).toBeDisabled();
-    expect(screen.getByTestId("gmail-syncing")).toBeVisible();
+    expect(screen.getByTestId("gmail-sync-chip")).toHaveTextContent("Syncing…");
+
+    openSettings();
+    expect(await screen.findByTestId("gmail-syncing")).toBeVisible();
   });
 
   it("reconnect needed: explains, the primary action is Reconnect, no Sync now", async () => {
@@ -290,18 +338,23 @@ describe("<GmailView> — actions", () => {
       routes.GET![P.run] = finished;
       routes.GET![P.latestSync] = { run: finished, result: SYNC_RESULT };
       routes.GET![P.review] = { items: [makeReviewItem()], open_count: 1 };
+      routes.GET![P.updates] = makeUpdates([makeReviewUpdate()]);
       state.status = importedStatus({ review_open: 1, last_sync_at: "2026-12-02T08:00:00Z" });
       return makeRun({ id: "run-2", kind: "gmail_sync", subject: "gmail:1", status: "queued" });
     };
     renderWithProviders(<GmailView />);
     await pageState("imported");
-    expect(screen.queryByTestId("gmail-review-item")).not.toBeInTheDocument();
+    expect(await screen.findByTestId("inbox-empty")).toBeVisible();
 
     await user.click(screen.getByRole("button", { name: "Sync now" }));
 
     expect(await screen.findByTestId("gmail-last-result")).toHaveTextContent("3 cards moved");
+    // The new message waiting for a decision is listed, open, and counted on its tab.
+    const row = await screen.findByTestId("inbox-row");
+    expect(row).toHaveTextContent("Needs review");
+    await user.click(within(row).getByRole("link", { name: "Falkenberg Systems" }));
     expect(await screen.findByTestId("gmail-review-item")).toBeVisible();
-    expect(await screen.findByRole("link", { name: /1 to review/ })).toBeVisible();
+    expect(await screen.findByRole("tab", { name: "Needs review: 1 waiting" })).toBeVisible();
     const starts = api.to("POST", P.sync);
     expect(starts).toHaveLength(1);
     expect(String(starts[0]?.init.params?.header?.[IDEMPOTENCY_HEADER] ?? "")).not.toBe("");
@@ -472,6 +525,7 @@ describe("<GmailView> — actions", () => {
         status: state.status,
       };
     };
+    openSettings();
     renderWithProviders(<GmailView />);
     await pageState("imported");
 
@@ -516,6 +570,7 @@ describe("<GmailView> — actions", () => {
         status: state.status,
       };
     };
+    openSettings();
     renderWithProviders(<GmailView />);
     await pageState("imported");
 
@@ -548,6 +603,7 @@ describe("<GmailView> — actions", () => {
       { offline: true },
     );
     routes.POST![P.fixtureAdvance] = { ...fixture, step: 1 };
+    openSettings();
     renderWithProviders(<GmailView />);
     await pageState("imported");
 

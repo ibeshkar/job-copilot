@@ -4,7 +4,7 @@
 import { VisuallyHidden } from "@mantine/core";
 import { IconArrowRight } from "@tabler/icons-react";
 
-import { StatusBadge, UntrustedText } from "@/components";
+import { Icon, StatusBadge, UntrustedText } from "@/components";
 import { isBoardStage } from "@/theme/status";
 
 import classes from "./gmail.module.css";
@@ -33,7 +33,7 @@ export function StageChange({ from, to, undone = false }: StageChangeProps) {
       <VisuallyHidden>from </VisuallyHidden>
       <Stage status={from} />
       <span className={classes.arrow}>
-        <IconArrowRight size={14} aria-hidden="true" />
+        <Icon icon={IconArrowRight} size={14} />
         <VisuallyHidden>to</VisuallyHidden>
       </span>
       <Stage status={to} />

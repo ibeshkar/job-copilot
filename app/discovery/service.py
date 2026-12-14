@@ -624,6 +624,7 @@ def list_listings(
     data_origin: str | None = None,
     saved: bool | None = None,
     q: str | None = None,
+    alert_import: int | None = None,
     page: int = 1,
     page_size: int = 20,
 ) -> ListingPageOut:
@@ -635,11 +636,22 @@ def list_listings(
         data_origin: live | fixture.
         saved: True = only listings on the board; False = only those not on it.
         q: words that must appear in the title or company.
+        alert_import: only the listings this imported alert email created or updated.
+
+    Raises:
+        InvalidInputError: unknown label.
+        NotFoundError: `alert_import` is not one of the user's imports.
     """
     if source_kind is not None and source_kind not in SOURCE_KINDS:
         raise InvalidInputError({"source_kind": "Unknown label."})
     with repo.session_scope() as session:
         query = select(JobListing).where(JobListing.user_id == current_user_id())
+        if alert_import is not None:
+            imported = session.get(AlertImport, alert_import)
+            if imported is None or imported.user_id != current_user_id():
+                raise NotFoundError("No such alert import.")
+            ids = [i for i in json.loads(imported.listing_ids_json or "[]") if isinstance(i, int)]
+            query = query.where(col(JobListing.id).in_(ids))
         if source_kind:
             query = query.where(JobListing.source_kind == source_kind)
         if provider:
