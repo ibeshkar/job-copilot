@@ -7,7 +7,7 @@
 
 "use client";
 
-import { Button, Loader, Title } from "@mantine/core";
+import { Button, Loader, Title, VisuallyHidden } from "@mantine/core";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
@@ -106,7 +106,7 @@ export function PastSessions({ jobId, past }: { jobId: number; past: SavedInterv
   );
 }
 
-function overviewStatus(row: InterviewOverview): string {
+export function overviewStatus(row: InterviewOverview): string {
   const finished =
     row.finished_count > 0
       ? `${row.finished_count} finished, last average ${formatScore(row.last_score)}`
@@ -145,21 +145,26 @@ export function OtherInterviews({ currentJobId }: { currentJobId: number }) {
       />
       <ul className={classes.pastList}>
         {others.map((row) => (
-          <li key={row.job_id} className={classes.pastItem}>
-            <Link href={interviewHref(row.job_id)} className={classes.otherLink}>
-              <UntrustedText text={row.title} as="span" preserveLineBreaks={false} />
+          <li key={row.job_id} className={`${classes.pastItem} ${classes.otherItem}`}>
+            <CompanyLogo name={row.company || null} domain={row.company_domain} size={32} />
+            <div className={classes.otherText}>
+              <Link href={interviewHref(row.job_id)} className={classes.otherLink}>
+                <UntrustedText text={row.title} as="span" preserveLineBreaks={false} />
+                {row.can_resume ? <VisuallyHidden>: resume</VisuallyHidden> : null}
+              </Link>
               {row.company ? (
-                <>
-                  {" at "}
-                  <CompanyLogo name={row.company} domain={row.company_domain} size={24} inline />
-                  <UntrustedText text={row.company} as="span" preserveLineBreaks={false} />
-                </>
+                <UntrustedText
+                  text={row.company}
+                  as="span"
+                  preserveLineBreaks={false}
+                  className={classes.muted}
+                />
               ) : null}
-              {row.can_resume ? " — resume" : ""}
-            </Link>
-            <p className={classes.muted} data-numeric>
-              {overviewStatus(row)}
-            </p>
+              <p className={classes.muted} data-numeric>
+                {overviewStatus(row)}
+              </p>
+            </div>
+            {row.can_resume ? <span className={classes.resume}>Resume</span> : null}
           </li>
         ))}
       </ul>

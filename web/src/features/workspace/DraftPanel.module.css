@@ -22,7 +22,7 @@
   margin: 0;
   padding: var(--mantine-spacing-md);
   border: 1px solid var(--jc-color-border);
-  border-radius: var(--mantine-radius-md);
+  border-radius: var(--jc-radius-card);
   background: var(--jc-color-surface);
 }
 

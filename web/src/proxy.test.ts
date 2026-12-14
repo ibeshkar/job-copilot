@@ -34,9 +34,9 @@ describe("proxy: session check", () => {
     }
   });
 
-  it("sends / to the board or to sign-in", () => {
+  it("sends / to the Overview or to sign-in", () => {
     expect(proxy(request("/")).headers.get("location")).toBe(`${ORIGIN}/login`);
-    expect(proxy(request("/", "jc_session=tok")).headers.get("location")).toBe(`${ORIGIN}/board`);
+    expect(proxy(request("/", "jc_session=tok")).headers.get("location")).toBe(`${ORIGIN}/overview`);
   });
 
   it("treats an empty cookie value as signed out", () => {

@@ -1,0 +1,99 @@
+/* A vertical line with one source marker per move; the latest move is on top. */
+
+.timeline {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  position: relative;
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  gap: var(--mantine-spacing-sm);
+  align-items: start;
+  padding-bottom: var(--mantine-spacing-md);
+}
+
+/* The line between two markers. */
+.item:not(:last-child)::before {
+  position: absolute;
+  top: 32px;
+  bottom: 0;
+  left: 15px;
+  width: 2px;
+  background: var(--jc-color-divider);
+  content: "";
+}
+
+.marker {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 2px solid var(--jc-color-surface);
+  border-radius: 50%;
+  background: var(--jc-color-selected);
+  color: var(--jc-color-accent);
+}
+
+.item[data-source="gmail"] .marker {
+  background: var(--jc-tone-red-bg);
+  color: var(--jc-color-gmail-mark);
+}
+
+.item[data-undone] .marker {
+  background: var(--jc-color-sunken);
+  color: var(--jc-color-text-muted);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding-top: 4px;
+}
+
+.move {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin: 0;
+  color: var(--jc-color-text-secondary);
+}
+
+.item[data-undone] .move > :not(.undone) {
+  opacity: 0.6;
+}
+
+.undone {
+  padding: 0 8px;
+  border-radius: 10px;
+  background: var(--jc-color-sunken);
+  color: var(--jc-color-text-secondary);
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.meta {
+  margin: 0;
+  color: var(--jc-color-text-secondary);
+  font-size: var(--mantine-font-size-sm);
+  line-height: 20px;
+}
+
+.reason {
+  margin: 0;
+  color: var(--jc-color-text);
+  font-size: var(--mantine-font-size-sm);
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}

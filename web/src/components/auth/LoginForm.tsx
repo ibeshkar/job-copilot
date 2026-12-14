@@ -14,7 +14,7 @@ import { useEffect } from "react";
 import { ErrorAlert } from "@/components/ErrorAlert";
 import { useAuthStatus, useSessionQuery } from "@/hooks/useSession";
 import { api, unwrap } from "@/lib/api";
-import { REGISTER_PATH } from "@/lib/routes";
+import { HOME_PATH, REGISTER_PATH } from "@/lib/routes";
 
 import { AuthCard } from "./AuthCard";
 import classes from "./auth.module.css";
@@ -59,7 +59,7 @@ export function LoginForm({ next }: LoginFormProps) {
   );
 
   const registerHref =
-    next === "/board" ? REGISTER_PATH : `${REGISTER_PATH}?next=${encodeURIComponent(next)}`;
+    next === HOME_PATH ? REGISTER_PATH : `${REGISTER_PATH}?next=${encodeURIComponent(next)}`;
 
   return (
     <AuthCard

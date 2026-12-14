@@ -127,7 +127,7 @@ export function BoardView() {
   const user = useUser();
   const queryClient = useQueryClient();
   const wide = useMediaQuery(BOARD_COLUMNS_QUERY, true, { getInitialValueInEffect: false });
-  // "?stage=interview" (the sidebar's Interview prep link until P6) shows that stage only.
+  // "?stage=interview" (an Overview tile, a stage link) shows that stage only.
   const stageParam = params.get("stage");
   const onlyStage: BoardStage | null = stageParam && isBoardStage(stageParam) ? stageParam : null;
   const view = viewFromParam(params.get("view"));

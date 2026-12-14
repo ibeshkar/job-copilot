@@ -44,10 +44,11 @@
 
 .card {
   min-width: 0;
-  padding: var(--mantine-spacing-md);
+  padding: var(--mantine-spacing-md) var(--mantine-spacing-lg);
   border: 1px solid var(--jc-color-border);
-  border-radius: var(--mantine-radius-md);
+  border-radius: var(--jc-radius-panel);
   background: var(--jc-color-surface);
+  box-shadow: var(--jc-shadow-card);
 }
 
 .cardStack {

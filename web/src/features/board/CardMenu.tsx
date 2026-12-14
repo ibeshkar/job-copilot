@@ -28,9 +28,17 @@ export interface CardMenuProps {
   onDetails: (card: JobCard) => void;
   /** True while this card's move request is in flight. */
   moving?: boolean;
+  /** Show "Open job page" (not for Help's practice cards, which have no page). */
+  withJobPage?: boolean;
 }
 
-export function CardMenu({ card, onMove, onDetails, moving = false }: CardMenuProps) {
+export function CardMenu({
+  card,
+  onMove,
+  onDetails,
+  moving = false,
+  withJobPage = true,
+}: CardMenuProps) {
   return (
     <Menu position="bottom-end" withinPortal shadow="md" width={220}>
       <Menu.Target>
@@ -64,13 +72,15 @@ export function CardMenu({ card, onMove, onDetails, moving = false }: CardMenuPr
         >
           Details and history
         </Menu.Item>
-        <Menu.Item
-          component={Link}
-          href={`/board/${card.id}`}
-          leftSection={<Icon icon={IconExternalLink} size={16} />}
-        >
-          Open job page
-        </Menu.Item>
+        {withJobPage ? (
+          <Menu.Item
+            component={Link}
+            href={`/board/${card.id}`}
+            leftSection={<Icon icon={IconExternalLink} size={16} />}
+          >
+            Open job page
+          </Menu.Item>
+        ) : null}
       </Menu.Dropdown>
     </Menu>
   );

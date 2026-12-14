@@ -79,7 +79,8 @@ async function signIn(page: Page): Promise<void> {
   await page.getByRole("textbox", { name: "Email" }).fill(email);
   await page.getByRole("textbox", { name: "Password", exact: true }).fill(E2E_PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/\/board$/);
+  await expect(page).toHaveURL(/\/overview$/);
+  await page.goto("/board");
 }
 
 /** Pretends the server is online (offline_mode: false); the rest of the answer is real. */

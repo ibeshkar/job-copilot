@@ -275,9 +275,10 @@ test.describe("copilot chat", () => {
     await expect(page.getByRole("heading", { level: 2, name: "Recent chats" })).toBeVisible();
     await expect(page.getByRole("link", { name: "New chat" })).toHaveAttribute("href", "/chat");
     await expect(composer(page)).toHaveAttribute("placeholder", "Ask a follow-up…");
+    // "Add documents" opens the Documents group of Memory (since P6).
     await expect(page.getByRole("link", { name: "Add documents" })).toHaveAttribute(
       "href",
-      "/memory",
+      "/memory#documents",
     );
 
     // Rate the answer: the thumb is pressed, and stays pressed after a reload (the server

@@ -36,6 +36,7 @@ ROUTER_MODULES = (
     "app.api.routers.chat",
     "app.api.routers.interview",
     "app.api.routers.insights",
+    "app.api.routers.overview",
     "app.api.routers.settings",
     "app.api.routers.help",
     "app.api.routers.gmail",

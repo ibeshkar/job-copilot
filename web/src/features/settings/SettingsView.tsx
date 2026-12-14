@@ -1,7 +1,7 @@
-// What: the settings page: account and sign-out, light or dark theme, company logos, what
-//       this server has set up (offline mode, AI, web search, Gmail), the model in use, the
-//       copilot's tool switches, and links to the pages where mailbox and job sources are
-//       managed.
+// What: the settings page in six sections (a list of them on the left): Account (sign-out,
+//       theme), AI model and key (offline mode, AI service, web search, the model in use),
+//       Tools (the copilot's tool switches), Company logos, Gmail (connection, token
+//       encryption) and Data and privacy (tracing, what is stored, usage, job sources).
 // Why: the user can see at a glance why a feature is or is not available. Only booleans and
 //      public names come from the server; there is no field for a key on this page because
 //      keys are set by whoever runs the server. The model is read-only for the same reason.
@@ -20,11 +20,22 @@ import {
   useMantineColorScheme,
 } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
-import { IconAlertTriangle, IconCheck, IconMinus } from "@tabler/icons-react";
+import {
+  IconAlertTriangle,
+  IconBrandGmail,
+  IconCheck,
+  IconCpu,
+  IconMinus,
+  IconPhoto,
+  IconShieldLock,
+  IconTool,
+  IconUserCircle,
+  type TablerIcon,
+} from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useId, type ReactNode } from "react";
 
-import { ErrorAlert, LinkButton, PageHeader, StatusBadge } from "@/components";
+import { ErrorAlert, Icon, LinkButton, PageHeader, StatusBadge } from "@/components";
 import {
   useAiKeyStatus,
   useAuthStatus,
@@ -58,42 +69,138 @@ import {
   type IntegrationState,
 } from "./settings-model";
 
-function Section({
-  id,
-  title,
-  lead,
-  children,
-}: {
-  id: string;
-  title: string;
-  lead?: string;
-  children: ReactNode;
-}) {
+/** The sections, in order (also the list on the left). */
+export const SETTINGS_SECTIONS = [
+  { id: "account", title: "Account", icon: IconUserCircle },
+  { id: "model", title: "AI model and key", icon: IconCpu },
+  { id: "tools", title: "Tools", icon: IconTool },
+  { id: "logos", title: "Company logos", icon: IconPhoto },
+  { id: "gmail", title: "Gmail", icon: IconBrandGmail },
+  { id: "privacy", title: "Data and privacy", icon: IconShieldLock },
+] as const satisfies readonly { id: string; title: string; icon: TablerIcon }[];
+
+type SectionId = (typeof SETTINGS_SECTIONS)[number]["id"];
+
+function Section({ id, lead, children }: { id: SectionId; lead?: string; children: ReactNode }) {
+  const section = SETTINGS_SECTIONS.find((candidate) => candidate.id === id)!;
   return (
     <section
+      id={id}
       className={classes.section}
       aria-labelledby={`${id}-title`}
       data-testid={`settings-${id}`}
     >
-      <Title order={2} size="h3" id={`${id}-title`} className={classes.sectionTitle}>
-        {title}
-      </Title>
-      {lead ? <p className={classes.sectionLead}>{lead}</p> : <div style={{ height: 12 }} />}
+      <div className={classes.sectionHead}>
+        <span className={classes.sectionIcon} aria-hidden="true">
+          <Icon icon={section.icon} size={22} />
+        </span>
+        <div className={classes.sectionHeading}>
+          <Title order={2} size="h3" id={`${id}-title`} className={classes.sectionTitle}>
+            {section.title}
+          </Title>
+          {lead ? <p className={classes.sectionLead}>{lead}</p> : null}
+        </div>
+      </div>
       {children}
     </section>
+  );
+}
+
+type Row = ReturnType<typeof integrationRows>[number];
+
+/** Status rows of the server (offline mode first when asked for). */
+function StatusRows({
+  status,
+  aiKey,
+  ids,
+  withOffline = false,
+}: {
+  status: ServerStatus;
+  aiKey?: AiKeyStatus | undefined;
+  ids: readonly Row["id"][];
+  withOffline?: boolean;
+}) {
+  return (
+    <ul className={classes.rows}>
+      {withOffline ? (
+        <li className={classes.row} data-testid="status-offline">
+          <div className={classes.rowText}>
+            <p className={classes.rowName}>Offline demo mode</p>
+            <p className={classes.rowNote}>
+              {status.offline_mode
+                ? "On. AI answers, web results and mailbox data come from built-in sample data. Nothing is sent to an outside service and nothing costs money."
+                : "Off. AI steps and searches use the real services this server is set up with."}
+            </p>
+          </div>
+          {status.offline_mode ? (
+            <StatusBadge kind="origin" value="fixture" label="On: sample data" />
+          ) : (
+            <StatusBadge kind="origin" value="live" label="Off: live" />
+          )}
+        </li>
+      ) : null}
+      {integrationRows(status)
+        .filter((row) => ids.includes(row.id))
+        .map((row) => (
+          <li key={row.id} className={classes.row} data-testid={`status-${row.id}`}>
+            <div className={classes.rowText}>
+              <p className={classes.rowName}>{row.name}</p>
+              <p className={classes.rowNote}>
+                {row.purpose}
+                {row.note ? ` ${row.note}` : ""}
+              </p>
+              {row.id === "ai" && aiKey && !status.offline_mode ? (
+                <p className={classes.rowNote} role="status">
+                  Key check: {aiKey.ok ? "the AI service accepts the server's key." : aiKey.message}
+                </p>
+              ) : null}
+            </div>
+            <StateLabel state={row.state}>{row.stateLabel}</StateLabel>
+          </li>
+        ))}
+    </ul>
+  );
+}
+
+/** Loading and error state of the server's status inside a section. */
+function StatusBlock({
+  status,
+  quiet = false,
+  children,
+}: {
+  /** Leave the error to the first section that shows the status (it offers Try again). */
+  quiet?: boolean;
+  status: {
+    error: ApiError | null;
+    isPending: boolean;
+    isFetching: boolean;
+    refetch: () => unknown;
+  };
+  children: ReactNode;
+}) {
+  return (
+    <>
+      <ErrorAlert
+        error={quiet ? null : status.error}
+        title="Couldn't load the server's status"
+        onRetry={() => void status.refetch()}
+        retrying={status.isFetching}
+      />
+      {status.isPending ? (
+        <Skeleton height={120} role="status" aria-label="Loading the server's status" />
+      ) : null}
+      {children}
+    </>
   );
 }
 
 function StateLabel({ state, children }: { state: IntegrationState; children: ReactNode }) {
   return (
     <span className={classes.state} data-state={state}>
-      {state === "ready" ? (
-        <IconCheck size={12} aria-hidden="true" />
-      ) : state === "limited" ? (
-        <IconAlertTriangle size={12} aria-hidden="true" />
-      ) : (
-        <IconMinus size={12} aria-hidden="true" />
-      )}
+      <Icon
+        icon={state === "ready" ? IconCheck : state === "limited" ? IconAlertTriangle : IconMinus}
+        size={14}
+      />
       {children}
     </span>
   );
@@ -106,7 +213,7 @@ function AccountSection() {
     onSignedOut: () => window.location.assign(LOGIN_PATH),
   });
   return (
-    <Section id="account" title="Account">
+    <Section id="account" lead="Who is signed in, and how the app looks in this browser.">
       <dl className={classes.facts}>
         <dt>Name</dt>
         <dd>{user.display_name || "Not set"}</dd>
@@ -118,10 +225,8 @@ function AccountSection() {
         <Button variant="default" onClick={() => signOut.mutate()} loading={signOut.isPending}>
           Sign out
         </Button>
-        <LinkButton href="/memory" variant="subtle">
-          What is stored about me
-        </LinkButton>
       </div>
+      <ThemeSetting />
     </Section>
   );
 }
@@ -171,16 +276,12 @@ function CompanyLogosSetting() {
   );
 }
 
-function AppearanceSection() {
+function ThemeSetting() {
   const { colorScheme, setColorScheme } = useMantineColorScheme();
   const labelId = useId();
   return (
-    <Section
-      id="appearance"
-      title="Appearance"
-      lead="Light, dark, or the same as your device (remembered in this browser), and company logos."
-    >
-      <Text id={labelId} size="sm" fw={500} mb={4}>
+    <div className={classes.setting}>
+      <Text id={labelId} size="sm" fw={600} mb={4}>
         Theme
       </Text>
       <SegmentedControl
@@ -193,74 +294,17 @@ function AppearanceSection() {
           { value: "auto", label: "Same as device" },
         ]}
       />
-      <CompanyLogosSetting />
-    </Section>
+      <Text size="xs" c="dimmed" mt={4}>
+        Remembered in this browser.
+      </Text>
+    </div>
   );
 }
 
-function ServerSection({
-  status,
-  aiKey,
-}: {
-  status: ServerStatus;
-  aiKey: AiKeyStatus | undefined;
-}) {
+function ModelDetails({ model, status }: { model: ModelInfo; status: ServerStatus | undefined }) {
   return (
-    <Section
-      id="server"
-      title="This server"
-      lead="What the person who runs this Job-Copilot server has set up. Keys are never shown and can't be entered here."
-    >
-      <ul className={classes.rows}>
-        <li className={classes.row} data-testid="status-offline">
-          <div className={classes.rowText}>
-            <p className={classes.rowName}>Offline demo mode</p>
-            <p className={classes.rowNote}>
-              {status.offline_mode
-                ? "On. AI answers, web results and mailbox data come from built-in sample data. Nothing is sent to an outside service and nothing costs money."
-                : "Off. AI steps and searches use the real services this server is set up with."}
-            </p>
-          </div>
-          {status.offline_mode ? (
-            <StatusBadge kind="origin" value="fixture" label="On: sample data" />
-          ) : (
-            <StatusBadge kind="origin" value="live" label="Off: live" />
-          )}
-        </li>
-        {integrationRows(status).map((row) => (
-          <li key={row.id} className={classes.row} data-testid={`status-${row.id}`}>
-            <div className={classes.rowText}>
-              <p className={classes.rowName}>{row.name}</p>
-              <p className={classes.rowNote}>
-                {row.purpose}
-                {row.note ? ` ${row.note}` : ""}
-              </p>
-              {row.id === "ai" && aiKey && !status.offline_mode ? (
-                <p className={classes.rowNote} role="status">
-                  Key check: {aiKey.ok ? "the AI service accepts the server's key." : aiKey.message}
-                </p>
-              ) : null}
-              {row.href ? (
-                <LinkButton href={row.href} variant="subtle" size="compact-sm" mt={4}>
-                  {row.hrefLabel}
-                </LinkButton>
-              ) : null}
-            </div>
-            <StateLabel state={row.state}>{row.stateLabel}</StateLabel>
-          </li>
-        ))}
-      </ul>
-    </Section>
-  );
-}
-
-function ModelSection({ model, status }: { model: ModelInfo; status: ServerStatus | undefined }) {
-  return (
-    <Section
-      id="model"
-      title="AI model"
-      lead="The model every AI step on this server runs with. It is a setting of the server, chosen by its administrator, so it can't be changed here."
-    >
+    <div className={classes.setting} data-testid="settings-model-details">
+      <h3 className={classes.subTitle}>The model in use</h3>
       <dl className={classes.facts}>
         <dt>Model</dt>
         <dd data-testid="model-name">{model.model}</dd>
@@ -311,7 +355,7 @@ function ModelSection({ model, status }: { model: ModelInfo; status: ServerStatu
           </Table>
         </Table.ScrollContainer>
       ) : null}
-    </Section>
+    </div>
   );
 }
 
@@ -329,7 +373,6 @@ function ToolsSection({ tools }: { tools: Tool[] }) {
   return (
     <Section
       id="tools"
-      title="Copilot tools"
       lead="What the copilot chat may use when it answers you. Your choice is saved for your account and applies to new messages."
     >
       <ul className={classes.rows}>
@@ -390,64 +433,102 @@ export function SettingsView() {
     <>
       <PageHeader
         title="Settings"
-        description="Your account, how the app looks, and what this server is set up to do."
+        description="Your account, the AI model, tools, logos, Gmail, and what happens to your data."
       />
-      <AccountSection />
-      <AppearanceSection />
+      <div className={classes.layout}>
+        <nav aria-label="Settings sections" className={classes.tocNav}>
+          <ul className={classes.toc}>
+            {SETTINGS_SECTIONS.map((section) => (
+              <li key={section.id}>
+                <a href={`#${section.id}`}>
+                  <Icon icon={section.icon} size={20} />
+                  {section.title}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <div className={classes.content}>
+          <AccountSection />
 
-      <ErrorAlert
-        error={status.error}
-        title="Couldn't load the server's status"
-        onRetry={() => void status.refetch()}
-        retrying={status.isFetching}
-      />
-      {status.isPending ? (
-        <Skeleton
-          height={220}
-          maw="52rem"
-          mb="lg"
-          role="status"
-          aria-label="Loading the server's status"
-        />
-      ) : null}
-      {status.data ? <ServerSection status={status.data} aiKey={aiKey.data} /> : null}
+          <Section
+            id="model"
+            lead="What every AI step on this server runs with. Keys and the model are set by whoever runs the server: they are never shown and can't be entered here."
+          >
+            <StatusBlock status={status}>
+              {status.data ? (
+                <StatusRows
+                  status={status.data}
+                  aiKey={aiKey.data}
+                  ids={["ai", "web_search"]}
+                  withOffline
+                />
+              ) : null}
+            </StatusBlock>
+            <ErrorAlert
+              error={model.error}
+              title="Couldn't load the model settings"
+              onRetry={() => void model.refetch()}
+              retrying={model.isFetching}
+            />
+            {model.data ? <ModelDetails model={model.data} status={status.data} /> : null}
+          </Section>
 
-      <ErrorAlert
-        error={model.error}
-        title="Couldn't load the model settings"
-        onRetry={() => void model.refetch()}
-        retrying={model.isFetching}
-      />
-      {model.data ? <ModelSection model={model.data} status={status.data} /> : null}
+          <ErrorAlert
+            error={tools.error}
+            title="Couldn't load the copilot tools"
+            onRetry={() => void tools.refetch()}
+            retrying={tools.isFetching}
+          />
+          {tools.data ? <ToolsSection tools={tools.data} /> : null}
 
-      <ErrorAlert
-        error={tools.error}
-        title="Couldn't load the copilot tools"
-        onRetry={() => void tools.refetch()}
-        retrying={tools.isFetching}
-      />
-      {tools.data ? <ToolsSection tools={tools.data} /> : null}
+          <Section id="logos" lead="Employer logos on cards and pages, or initials instead.">
+            <CompanyLogosSetting />
+          </Section>
 
-      <Section
-        id="connections"
-        title="Connections and data"
-        lead="These are managed on their own pages."
-      >
-        <div className={classes.links}>
-          <LinkButton href="/gmail" variant="default">
-            Gmail connection
-          </LinkButton>
-          <LinkButton href="/jobs/sources" variant="default">
-            Job sources
-          </LinkButton>
-          <LinkButton href="/memory#usage" variant="default">
-            Usage and cost
-          </LinkButton>
-          <LinkButton href="/welcome" variant="default">
-            Setup steps
-          </LinkButton>
+          <Section
+            id="gmail"
+            lead="Reading application emails to move your cards. Connecting, the label and the period are managed in the Inbox."
+          >
+            <StatusBlock status={status} quiet>
+              {status.data ? (
+                <StatusRows status={status.data} ids={["gmail", "token_encryption"]} />
+              ) : null}
+            </StatusBlock>
+            <div className={classes.links}>
+              <LinkButton href="/gmail?view=settings" variant="default">
+                Gmail connection
+              </LinkButton>
+            </div>
+          </Section>
+
+          <Section
+            id="privacy"
+            lead="What is kept about you, what your AI steps cost, and what this server records."
+          >
+            <StatusBlock status={status} quiet>
+              {status.data ? <StatusRows status={status.data} ids={["tracing"]} /> : null}
+            </StatusBlock>
+            <div className={classes.links}>
+              <LinkButton href="/memory" variant="default">
+                What is stored about me
+              </LinkButton>
+              <LinkButton href="/memory#usage" variant="default">
+                Usage and cost
+              </LinkButton>
+              <LinkButton href="/jobs/sources" variant="default">
+                Job sources
+              </LinkButton>
+              <LinkButton href="/welcome" variant="default">
+                Setup steps
+              </LinkButton>
+              <LinkButton href="/memory#delete" variant="subtle" color="red">
+                Delete all my data
+              </LinkButton>
+            </div>
+          </Section>
         </div>
-      </Section>
+      </div>
     </>
   );
 }

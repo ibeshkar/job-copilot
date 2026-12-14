@@ -57,7 +57,7 @@ const NAV_ICONS: Record<NavKey, TablerIcon> = {
 
 const MAIN_GROUPS: readonly NavGroup[] = ["work", "inbox", "memory"];
 
-export const BRAND_LABEL = "Job-Copilot, go to Applications";
+export const BRAND_LABEL = "Job-Copilot, go to Overview";
 
 /** The logo: a white paper plane in a blue rounded square, and the wordmark. */
 export function Brand({ onNavigate }: { onNavigate?: () => void }) {

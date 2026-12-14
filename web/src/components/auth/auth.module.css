@@ -18,28 +18,34 @@
 
 .card {
   width: 100%;
-  max-width: 25rem;
-  padding: var(--mantine-spacing-lg);
+  max-width: 28rem;
+  padding: var(--mantine-spacing-xl);
   border: 1px solid var(--jc-color-border);
-  border-radius: var(--mantine-radius-md);
+  border-radius: var(--jc-radius-panel);
   background: var(--jc-color-surface);
+  box-shadow: var(--jc-shadow-card);
 }
 
 .title {
-  margin: 0 0 4px;
+  margin: 0 0 6px;
+  color: var(--jc-color-heading);
+  font-size: 32px;
+  line-height: 40px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
 }
 
 .lead {
-  margin: 0 0 var(--mantine-spacing-md);
-  color: var(--jc-color-text-muted);
-  font-size: var(--mantine-font-size-sm);
+  margin: 0 0 var(--mantine-spacing-lg);
+  color: var(--jc-color-text-secondary);
+  font-size: var(--mantine-font-size-md);
   line-height: 1.5;
 }
 
 .form {
   display: flex;
   flex-direction: column;
-  gap: var(--mantine-spacing-sm);
+  gap: var(--mantine-spacing-md);
 }
 
 .footer {
@@ -49,5 +55,12 @@
 }
 
 .footer a {
-  color: var(--jc-color-accent);
+  color: var(--jc-color-link);
+  font-weight: 600;
+}
+
+@media (max-width: $mantine-breakpoint-xs) {
+  .card {
+    padding: var(--mantine-spacing-lg);
+  }
 }

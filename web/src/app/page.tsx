@@ -1,4 +1,4 @@
-// "/" has no content of its own: signed-in visitors go to the board, everyone else to sign-in.
+// "/" has no content of its own: signed-in visitors go to Overview, everyone else to sign-in.
 // (src/proxy.ts already does this; this page is the fallback if the proxy did not run.)
 
 import { cookies } from "next/headers";

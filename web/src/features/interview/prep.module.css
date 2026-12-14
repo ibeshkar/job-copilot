@@ -1,0 +1,146 @@
+/* The Interview prep list: one card per application with its practice state on the right. */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-lg);
+  min-width: 0;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+}
+
+.heading {
+  display: inline-flex;
+  gap: var(--mantine-spacing-sm);
+  align-items: center;
+  margin: 0;
+  color: var(--jc-color-heading);
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 700;
+}
+
+.count {
+  color: var(--jc-color-text-secondary);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--mantine-spacing-md);
+  align-items: center;
+  padding: var(--mantine-spacing-md) var(--mantine-spacing-lg);
+  border: 1px solid var(--jc-color-border);
+  border-radius: var(--jc-radius-panel);
+  background: var(--jc-color-surface);
+  box-shadow: var(--jc-shadow-card);
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.title {
+  color: var(--jc-color-heading);
+  font-size: var(--mantine-font-size-lg);
+  line-height: 24px;
+  font-weight: 700;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.title:hover {
+  color: var(--jc-color-link);
+}
+
+.company {
+  color: var(--jc-color-text-secondary);
+  font-size: var(--mantine-font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+.when {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  align-items: center;
+  margin-top: 4px;
+  color: var(--jc-color-text-secondary);
+  font-size: var(--mantine-font-size-sm);
+}
+
+.when[data-planned] {
+  color: var(--jc-color-text);
+  font-weight: 600;
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+  align-items: flex-end;
+  text-align: right;
+}
+
+.practice {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: flex-end;
+}
+
+.score {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 12px;
+  background: var(--jc-tone-green-bg);
+  color: var(--jc-tone-green-fg);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 700;
+}
+
+.muted {
+  color: var(--jc-color-text-secondary);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 400;
+}
+
+@media (max-width: 47.99em) {
+  .card {
+    grid-template-columns: auto minmax(0, 1fr);
+    padding: var(--mantine-spacing-md);
+  }
+
+  .side {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    text-align: left;
+  }
+
+  .practice {
+    align-items: flex-start;
+  }
+}

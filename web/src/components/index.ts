@@ -18,6 +18,12 @@ export { PageHeader, type PageHeaderProps } from "./PageHeader";
 export { Prose, type ProseProps } from "./Prose";
 export { RunProgress, type RunProgressProps } from "./RunProgress";
 export { StageChip, StageDot, type StageChipProps, type StageDotProps } from "./Stage";
+export {
+  moveSource,
+  StageTimeline,
+  type StageTimelineProps,
+  type TimelineMove,
+} from "./StageTimeline";
 export { SideBySideDiff, type DiffDecision, type SideBySideDiffProps } from "./SideBySideDiff";
 export { SPLIT_VIEW_QUERY, SplitView, type SplitViewProps } from "./SplitView";
 export { StatusBadge, type StatusBadgeProps } from "./StatusBadge";

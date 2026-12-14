@@ -6,6 +6,7 @@ import {
   isPublicPath,
   loginUrl,
   NAV_ITEMS,
+  navItem,
   safeNextPath,
 } from "./routes";
 
@@ -42,7 +43,7 @@ describe("safeNextPath", () => {
     ["root", "/"],
     ["API path", "/api/v1/auth/logout"],
   ])("falls back for %s", (_name, value) => {
-    expect(safeNextPath(value)).toBe("/board");
+    expect(safeNextPath(value)).toBe("/overview");
   });
 });
 
@@ -76,11 +77,14 @@ describe("activeNavKey", () => {
     expect(activeNavKey("/welcome")).toBeNull();
   });
 
-  it("marks a temporary item only on its exact address", () => {
-    expect(activeNavKey("/board", "?stage=interview")).toBe("interview");
-    expect(activeNavKey("/board", "?stage=offer")).toBe("applications");
-    // Overview points at the board until P6, but the board is Applications.
-    expect(activeNavKey("/board", "")).not.toBe("overview");
+  it("Overview and Interview prep are pages of their own; a practice session is Interview prep", () => {
+    expect(navItem("overview").href).toBe("/overview");
+    expect(navItem("interview").href).toBe("/interview");
+    expect(NAV_ITEMS.some((item) => item.temporary)).toBe(false);
+    expect(activeNavKey("/overview")).toBe("overview");
+    expect(activeNavKey("/interview")).toBe("interview");
+    expect(activeNavKey("/board/12/interview")).toBe("interview");
+    expect(activeNavKey("/board", "?stage=interview")).toBe("applications");
   });
 
   it("lists every main page once, with unique labels", () => {

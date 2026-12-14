@@ -17,7 +17,7 @@ Paths below are relative to `/api/v1` for the API and to the web origin for page
 
 | Streamlit workflow | Web page | API operations | Verified by |
 |---|---|---|---|
-| Startup routing (no profile → onboarding) | `/` → `/board` (or `/login`); while setup is incomplete the board shows the setup checklist that links to `/welcome` | `GET /profile/onboarding`, `GET /settings/status` | API: `test_api_profile::test_onboarding_status_follows_what_is_saved`; browser: `core.spec.ts` |
+| Startup routing (no profile → onboarding) | `/` → `/overview` (or `/login`); while setup is incomplete the Overview shows "Get started in three steps" and the board the setup checklist that links to `/welcome` | `GET /profile/onboarding`, `GET /settings/status` | API: `test_api_profile::test_onboarding_status_follows_what_is_saved`; browser: `core.spec.ts` |
 | API-key banner | banner above every app page while the key is missing or rejected (never in offline mode); details on **Settings** | `GET /settings/ai-key` | API: `test_api_settings::test_the_ai_key_check_is_cached`; web: `AiKeyBanner.test.tsx`; browser: `core.spec.ts` (no banner offline) |
 | Tone selector (sidebar) | **Memory → Preferences** (and the preferences step of `/welcome`) | `PUT /profile/preferences` | API: `test_api_profile::test_preferences_save_tone_and_reset` |
 | Usage badge | **Memory → Usage** | `GET /insights/usage` | API: `test_api_insights::test_usage_summary_counts_only_the_users_own_actions` |
@@ -42,6 +42,9 @@ Paths below are relative to `/api/v1` for the API and to the web origin for page
 | Memory: profile, preferences, facts, style rules, documents | `/memory` | `GET /insights/memory`, `/profile`, `PATCH/DELETE /insights/facts/{key}`, `/insights/style-rules`, `DELETE /documents/{id}` | API: `test_api_insights` (6), `test_api_documents`; browser: `core.spec.ts` |
 | Delete all my data | `/memory` | `POST /insights/delete-all` (requires a typed confirmation, checked on the server) | API: `test_api_insights::test_delete_all_needs_the_confirmation_word_and_spares_other_users` |
 | Help bot | `/help` | `GET /help`, `POST /help/ask` (a run) | API: `test_api_settings::test_help_bot_answers_from_the_guide_as_a_run` |
+| Overview: stage counts, interviews in the next 7 days, open Gmail reviews, next actions due, saved-search new results, recent changes with Undo | `/overview` | `GET /insights/overview`, `GET /insights/activity?limit=`, `POST /jobs/{id}/history/{event}/undo` | API: `test_api_overview` (6: numbers match `GET /jobs/board`, two users); web: `OverviewView.test.tsx`, `model.test.ts`; browser: `auth.spec.ts`, `core.spec.ts` |
+| Interview prep list | `/interview` | `GET /jobs/board`, `GET /interview/sessions` | web: `InterviewPrepView.test.tsx` |
+| Help tutorials (practice mode, no writes) | `/help` | none (in-memory data; progress in `localStorage`) | web: `HelpView.test.tsx`, `tutorials.test.ts`; browser: `help.spec.ts` (zero non-GET requests) |
 | Developer settings | removed (section 3) | `GET /settings/model` (read only) | `test_api_settings::test_an_old_developer_override_file_is_ignored_and_reported` |
 
 New in the web app (no Streamlit equivalent): **Jobs** (`/jobs`, `/jobs/sources`;

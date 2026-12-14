@@ -37,14 +37,20 @@ const JOB = { title: "Junior AI Engineer", company: "Lumen Health" };
 const RULE = "Never use the word synergy in a letter";
 const NOTES = "Contact: Ms Weber. Ask about the on-call rota.";
 
-/** Registers a new account through the sign-up form; ends signed in on /board. */
+/** Registers a new account through the sign-up form; lands on Overview, ends on /board. */
 async function registerNewUser(page: Page, user: { name: string; email: string }) {
   await page.goto("/register");
   await page.getByRole("textbox", { name: "Your name" }).fill(user.name);
   await page.getByRole("textbox", { name: "Email" }).fill(user.email);
   await page.getByRole("textbox", { name: "Password", exact: true }).fill(USER.password);
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page).toHaveURL(/\/board$/);
+  await expect(page).toHaveURL(/\/overview$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Overview" })).toBeVisible();
+  // A new account sees the three first steps instead of empty panels.
+  await expect(page.getByTestId("overview-first-steps")).toContainText(
+    "Get started in three steps",
+  );
+  await page.goto("/board");
   await expect(page.getByRole("heading", { level: 1, name: "Applications" })).toBeVisible();
 }
 
@@ -53,7 +59,8 @@ async function signInAs(page: Page, email: string) {
   await page.getByRole("textbox", { name: "Email" }).fill(email);
   await page.getByRole("textbox", { name: "Password", exact: true }).fill(USER.password);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/\/board$/);
+  await expect(page).toHaveURL(/\/overview$/);
+  await page.goto("/board");
 }
 
 function stepHeading(page: Page, label: string): Locator {

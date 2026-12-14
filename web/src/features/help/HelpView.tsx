@@ -1,19 +1,22 @@
-// What: the help page: how the app works in four steps, a help bot that answers from the user
-//       guide, the FAQ and the privacy note.
-// Why: new users need the flow (fit → claims → drafts → interview) and what happens to their
-//      data without leaving the app. Asking the bot is a background run: progress is shown,
+// What: the help page: "Search guides…", the guided tutorials with their practice mode
+//       (TutorialPlayer.tsx), then the FAQ, the privacy note and a help bot that answers from the
+//       user guide.
+// Why: new users learn the main tasks by trying the real controls on sample data, and can
+//      read what happens to their data without leaving the app. The search filters the
+//      tutorials and the questions on the client. Asking the bot is a background run: progress is shown,
 //      a failure keeps the question and offers Retry beside it. Answers are shown as plain
 //      text, never as markup.
 // Used by: src/app/(app)/help/page.tsx.
 
 "use client";
 
-import { Accordion, Button, Group, Skeleton, Text, Textarea, Title } from "@mantine/core";
+import { Accordion, Button, Group, Skeleton, Text, Textarea, TextInput } from "@mantine/core";
+import { IconSearch } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
-import { ErrorAlert, PageHeader, Prose, RunProgress, UntrustedText } from "@/components";
+import { ErrorAlert, Icon, PageHeader, Prose, RunProgress, UntrustedText } from "@/components";
 import { draftKey, useDraftAutosave, useStartRun, useTrackedRun, useUser } from "@/hooks";
 import type { ApiError } from "@/lib/api";
 import { removeStored, useStoredValue, writeStored } from "@/lib/browser-storage";
@@ -30,8 +33,16 @@ import {
   type HelpInfo,
   type HelpResult,
 } from "./api";
-import { FAQ, HOW_IT_WORKS, PRIVACY } from "./content";
+import { FAQ, PRIVACY } from "./content";
 import classes from "./help.module.css";
+import { TutorialList, TutorialPlayer, useTutorialProgress } from "./TutorialPlayer";
+import {
+  matchesQuery,
+  searchTutorials,
+  tutorialById,
+  TUTORIALS,
+  type TutorialId,
+} from "./tutorials";
 
 const MIN_QUESTION_CHARS = 2;
 
@@ -240,97 +251,116 @@ export function HelpView() {
     queryFn: ({ signal }) => fetchHelpInfo(signal),
     staleTime: 5 * 60_000,
   });
+  const [query, setQuery] = useState("");
+  const [picked, setPicked] = useState<TutorialId>(TUTORIALS[0]!.id);
+  const [progress, setProgress] = useTutorialProgress();
+  const tutorials = searchTutorials(query);
+  const faq = FAQ.filter((item) => matchesQuery(item.question, query));
+  // The search narrows the list; the player follows it unless the open tutorial still matches.
+  const selected =
+    tutorials.find((tutorial) => tutorial.id === picked) ?? tutorials[0] ?? tutorialById(picked)!;
 
   return (
-    <>
+    <div className={classes.page}>
       <PageHeader
         title="Help"
-        description="How Job-Copilot works, answers to common questions, and what happens to your data."
+        action={
+          <TextInput
+            type="search"
+            className={classes.search}
+            placeholder="Search guides…"
+            aria-label="Search guides"
+            leftSection={<Icon icon={IconSearch} size={20} />}
+            value={query}
+            onChange={(event) => setQuery(event.currentTarget.value)}
+          />
+        }
       />
+      {query.trim() ? (
+        <p className={classes.searchResult} role="status">
+          {tutorials.length + faq.length === 0
+            ? `No guide or question matches “${query.trim()}”.`
+            : `${tutorials.length} ${tutorials.length === 1 ? "tutorial" : "tutorials"} and ${faq.length} ${faq.length === 1 ? "question" : "questions"} match.`}
+        </p>
+      ) : null}
 
-      <section className={classes.section} aria-labelledby="help-steps-title">
-        <Title order={2} size="h3" id="help-steps-title" className={classes.sectionTitle}>
-          How it works
-        </Title>
-        <ol className={classes.steps}>
-          {HOW_IT_WORKS.map((step, index) => (
-            <li key={step.title} className={classes.step}>
-              <span className={classes.stepNumber} aria-hidden="true">
-                {index + 1}
-              </span>
-              <div>
-                <Title order={3} size="h5" className={classes.stepTitle}>
-                  {step.title}
-                </Title>
-                <p className={classes.stepText}>{step.text}</p>
-                <Link href={step.href} aria-label={`${step.linkLabel}: ${step.title}`}>
-                  {step.linkLabel}
-                </Link>
-              </div>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      <section className={classes.section} aria-labelledby="help-bot-title">
-        <Title order={2} size="h3" id="help-bot-title" className={classes.sectionTitle}>
-          Ask the help bot
-        </Title>
-        <ErrorAlert
-          error={info.error}
-          title="Couldn't load the help bot"
-          onRetry={() => void info.refetch()}
-          retrying={info.isFetching}
+      <div className={classes.tutorials}>
+        <TutorialList
+          tutorials={tutorials}
+          selected={selected.id}
+          progress={progress}
+          onSelect={setPicked}
         />
-        {info.isPending ? (
-          <Skeleton height={120} role="status" aria-label="Loading the help bot" />
-        ) : null}
-        {info.data ? <HelpBot info={info.data} /> : null}
-        {info.data && info.data.sections.length > 0 ? (
-          <details className={classes.guide}>
-            <summary>What the user guide covers</summary>
-            <ul>
-              {info.data.sections.map((section) => (
-                <li key={section}>{section}</li>
-              ))}
-            </ul>
-          </details>
-        ) : null}
-      </section>
+        <TutorialPlayer tutorial={selected} progress={progress} onProgress={setProgress} />
+      </div>
 
-      <section className={classes.section} aria-labelledby="help-faq-title">
-        <Title order={2} size="h3" id="help-faq-title" className={classes.sectionTitle}>
-          Common questions
-        </Title>
-        <Accordion variant="separated" chevronPosition="right" order={3}>
-          {FAQ.map((item) => (
-            <Accordion.Item key={item.question} value={item.question}>
-              <Accordion.Control>{item.question}</Accordion.Control>
-              <Accordion.Panel>
-                <Prose>
-                  <p className={classes.faqAnswer}>{item.answer}</p>
-                </Prose>
-              </Accordion.Panel>
-            </Accordion.Item>
-          ))}
-        </Accordion>
-      </section>
+      <div className={classes.more}>
+        <div className={classes.moreColumn}>
+          <section className={classes.panel} aria-labelledby="help-faq-title">
+            <h2 id="help-faq-title" className={classes.panelTitle}>
+              Common questions
+            </h2>
+            {faq.length ? (
+              <Accordion variant="separated" chevronPosition="right" order={3}>
+                {faq.map((item) => (
+                  <Accordion.Item key={item.question} value={item.question}>
+                    <Accordion.Control>{item.question}</Accordion.Control>
+                    <Accordion.Panel>
+                      <Prose>
+                        <p className={classes.faqAnswer}>{item.answer}</p>
+                      </Prose>
+                    </Accordion.Panel>
+                  </Accordion.Item>
+                ))}
+              </Accordion>
+            ) : (
+              <p className={classes.muted}>No question matches your search.</p>
+            )}
+          </section>
 
-      <section className={classes.section} aria-labelledby="help-privacy-title">
-        <Title order={2} size="h3" id="help-privacy-title" className={classes.sectionTitle}>
-          Your data
-        </Title>
-        <Prose>
-          <ul className={classes.privacy}>
-            {PRIVACY.map((line) => (
-              <li key={line}>{line}</li>
-            ))}
-          </ul>
-          <p>
-            <Link href="/memory">See what is stored about you</Link>
-          </p>
-        </Prose>
-      </section>
-    </>
+          <section className={classes.panel} aria-labelledby="help-privacy-title">
+            <h2 id="help-privacy-title" className={classes.panelTitle}>
+              Your data
+            </h2>
+            <Prose>
+              <ul className={classes.privacy}>
+                {PRIVACY.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+              <p>
+                <Link href="/memory">See what is stored about you</Link>
+              </p>
+            </Prose>
+          </section>
+        </div>
+
+        <section className={classes.panel} aria-labelledby="help-bot-title">
+          <h2 id="help-bot-title" className={classes.panelTitle}>
+            Ask the help bot
+          </h2>
+          <ErrorAlert
+            error={info.error}
+            title="Couldn't load the help bot"
+            onRetry={() => void info.refetch()}
+            retrying={info.isFetching}
+          />
+          {info.isPending ? (
+            <Skeleton height={120} role="status" aria-label="Loading the help bot" />
+          ) : null}
+          {info.data ? <HelpBot info={info.data} /> : null}
+          {info.data && info.data.sections.length > 0 ? (
+            <details className={classes.guide}>
+              <summary>What the user guide covers</summary>
+              <ul>
+                {info.data.sections.map((section) => (
+                  <li key={section}>{section}</li>
+                ))}
+              </ul>
+            </details>
+          ) : null}
+        </section>
+      </div>
+    </div>
   );
 }
