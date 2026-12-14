@@ -70,7 +70,7 @@ continue later.
 
 **Just looking around?** **Use the sample profile and documents** sets up the invented job
 seeker Alex Novak in one click. A profile you already saved is kept. Until your profile and at
-least one document exist, the **Board** shows **Get started** or **Continue setup**, and a job
+least one document exist, **Applications** shows **Get started** or **Continue setup**, and a job
 can't be analysed.
 
 ![Get started, step 1: your profile, with the sample persona offer above it](assets/get-started.png)
@@ -149,7 +149,7 @@ revision, it may learn the rule "Avoid the word 'passionate'".
 - Rules go into every new letter, and words banned by a rule are checked in new drafts.
 - It only learns general style (word choice, sentence length, tone), not facts about one job.
 - A reason you give with a thumbs down that comes up more than once becomes a rule too.
-- All rules are on **What I know about you → Writing rules**: **Edit**, **Delete** or **Undo**
+- All rules are on **Memory → Writing rules**: **Edit**, **Delete** or **Undo**
   them, or write your own under **New writing rule** and click **Add rule**.
 
 ## Use case 3: "Prepare me for the interview"
@@ -205,7 +205,7 @@ practice for other applications.
   company**): products and services, technology, culture, honest things to mention, recent news
   and sources.
 
-![The board: one column per stage, each card with its fit score and Move to…](assets/board-columns.png)
+![Applications as a board: one column per stage; each card shows the company, the role, the next step and the date](assets/board-columns.png)
 
 ## Use case 5: "What salary should I ask for?"
 
@@ -223,9 +223,9 @@ practice for other applications.
 5. The estimate is saved, and the card shows "Estimated salary about €…". You can also ask the
    copilot chat "What salary should I ask for at …?". It's an estimate, not financial advice.
 
-## Copilot chat
+## Copilot Chat
 
-- **Copilot chat** answers questions about your applications and experience. It can read job
+- **Copilot Chat** answers questions about your applications and experience. It can read job
   postings, search your documents, research companies, search job ads (Arbeitnow), estimate
   salaries, and read and update your board.
 - **New chat** starts a thread; earlier chats are listed beside it (on a phone: **Chats**). The
@@ -271,7 +271,7 @@ practice for other applications.
 
 ![Jobs: search criteria, the search summary and a result with its origin](assets/jobs-search.png)
 
-## ATS CV review
+## CV Studio (ATS CV review)
 
 1. **CV Studio → Upload your CV** (PDF or DOCX) shows what an applicant tracking system
    reads from it. Earlier reviews have **Open review**. In an open review, **Upload CV** reviews
@@ -295,9 +295,9 @@ practice for other applications.
 
 ![A proposed CV edit, side by side with the current text](assets/cv-review-edit.png)
 
-## Gmail tracking
+## Inbox (Gmail tracking)
 
-- **Gmail tracking** moves cards from application emails. Access is **read-only**: the app
+- The **Inbox** moves cards from application emails. Access is **read-only**: the app
   can't send, delete or change mail.
 - The page first explains what is read, what is stored and what never happens. Choose the
   period, tick the box and click **Connect Gmail**.
@@ -317,12 +317,12 @@ practice for other applications.
 The tone sets how the app writes for you: **Formal** (polite, no contractions, no exclamation
 marks), **Friendly** (warm and natural; the default) or **Concise** (direct, short sentences, no
 filler). It applies to new drafts, the copilot chat, interview feedback and this help bot. Change it in
-**Writing preferences** (step 3 of **Get started**, or **What I know about you → Edit
+**Writing preferences** (step 3 of **Get started**, or **Memory → Edit
 preferences**).
 
 ## What the app remembers, and privacy
 
-**What I know about you** shows everything stored about you, and you can change or delete any of
+**Memory** ("What I know about you") shows everything stored about you, and you can change or delete any of
 it: **Profile**, **Writing preferences**, **Documents**, **Confirmed facts**, **Writing rules**,
 **Usage and cost**, **Delete all my data**.
 
@@ -333,11 +333,11 @@ it: **Profile**, **Writing preferences**, **Documents**, **Confirmed facts**, **
   (OpenRouter), and to web search for company research and salaries, only while such a step
   runs. Unsaved edits stay in your browser and are removed when you sign out.
 
-![What I know about you: profile, preferences, documents, facts, rules, usage and delete](assets/what-i-know-about-you.png)
+![Memory: profile, preferences, documents, facts, rules, usage and delete](assets/what-i-know-about-you.png)
 
 ## Usage and costs
 
-**What I know about you → Usage and cost** (also linked from **Settings**) shows tokens sent and
+**Memory → Usage and cost** (also linked from **Settings**) shows tokens sent and
 received, **Estimated cost**, the all-time cost and the last AI action for a **Period**, with
 tables by action, model and workflow. Costs are estimates from list prices in US dollars. A
 **Token budget** warning appears when one session uses a lot.

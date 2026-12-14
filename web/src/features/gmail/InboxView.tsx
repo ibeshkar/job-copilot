@@ -11,12 +11,12 @@
 "use client";
 
 import { Button, Skeleton, TextInput } from "@mantine/core";
-import { useMediaQuery } from "@mantine/hooks";
 import { IconSearch } from "@tabler/icons-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { ErrorAlert, Icon, SPLIT_VIEW_QUERY, SplitView } from "@/components";
+import { useMatchMedia } from "@/lib/media";
 
 import { cardsById } from "./timeline";
 import { EventCard } from "./EventCard";
@@ -62,7 +62,7 @@ export function InboxView({ tab, lastResult = null, onOutcome }: InboxViewProps)
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
-  const wide = useMediaQuery(SPLIT_VIEW_QUERY, true, { getInitialValueInEffect: false });
+  const wide = useMatchMedia(SPLIT_VIEW_QUERY, true);
   const now = useMinute();
   const [query, setQuery] = useState("");
 

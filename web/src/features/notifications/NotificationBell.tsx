@@ -13,7 +13,7 @@ import { ActionIcon, Popover, Skeleton, VisuallyHidden } from "@mantine/core";
 import { IconBell } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { CompanyLogo, ErrorAlert, Icon, UntrustedText } from "@/components";
 import type { ApiError } from "@/lib/api";
@@ -117,12 +117,20 @@ export function NotificationBell() {
   const list = shown ?? feed.data ?? null;
   const now = new Date();
 
+  // Whether this opening has already marked the list seen: the list may arrive only after the
+  // bell was opened (a slow first load), and it must still be marked then, once.
+  const marked = useRef(false);
+  const markSeen = seen.mutate;
   const open = (): void => {
     setShown(feed.data ?? null);
     setOpened(true);
-    const newest = feed.data?.items[0]?.at ?? null;
-    if (feed.data && feed.data.unread_count > 0) seen.mutate(newest);
+    marked.current = false;
   };
+  useEffect(() => {
+    if (!opened || marked.current || !feed.data) return;
+    marked.current = true;
+    if (feed.data.unread_count > 0) markSeen(feed.data.items[0]?.at ?? null);
+  }, [opened, feed.data, markSeen]);
   const close = (): void => {
     setOpened(false);
     setShown(null);

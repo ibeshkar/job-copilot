@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { mockApi } from "@/features/gmail/test-utils";
+import { api as apiClient } from "@/lib/api";
 import { fakeNavigation } from "@/test/navigation";
 import { renderWithProviders } from "@/test/render";
 
@@ -88,6 +89,31 @@ describe("<NotificationBell>", () => {
       expect(screen.getByRole("button", { name: "Notifications" })).toBeInTheDocument(),
     );
     expect(items[0]).toHaveTextContent("Unread");
+  });
+
+  it("marks the list seen when it arrives after the bell was opened", async () => {
+    const api = mockApi({
+      GET: { [FEED_PATH]: FEED },
+      POST: { [SEEN_PATH]: { seen_at: NEWEST, unread_count: 0 } },
+    });
+    // Hold the first answer back, as on a slow server, and open the bell before it arrives.
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const answer = vi.mocked(apiClient.GET).getMockImplementation()!;
+    vi.mocked(apiClient.GET).mockImplementation((async (...args: Parameters<typeof answer>) => {
+      await gate;
+      return answer(...args);
+    }) as never);
+    const user = userEvent.setup();
+    renderWithProviders(<NotificationBell />);
+
+    await user.click(screen.getByRole("button", { name: "Notifications" }));
+    await screen.findByRole("dialog", { name: "Notifications" });
+    expect(api.to("POST", SEEN_PATH)).toHaveLength(0);
+
+    release();
+    await waitFor(() => expect(api.to("POST", SEEN_PATH)).toHaveLength(1));
+    expect(api.to("POST", SEEN_PATH)[0]!.init.body).toEqual({ until: NEWEST });
   });
 
   it("is keyboard operable: Enter opens, focus moves in, Escape closes and returns focus", async () => {

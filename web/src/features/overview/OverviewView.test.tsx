@@ -90,6 +90,42 @@ describe("<OverviewView>", () => {
     expect(screen.queryByTestId("overview-first-steps")).not.toBeInTheDocument();
   });
 
+  it("puts what to do before what happened in one column (phones, narrow windows)", async () => {
+    // jsdom's matchMedia matches nothing, so this is the layout below 1200 px.
+    setUp(makeOverview(), FEED);
+    await screen.findByTestId("overview-attention");
+    const order = screen
+      .getAllByRole("heading", { level: 2 })
+      .map((heading) => heading.textContent?.replace(/\d+$/, ""));
+    expect(order).toEqual([
+      "Needs your attention",
+      "Upcoming interviews",
+      "Next actions",
+      "Recent changes",
+    ]);
+  });
+
+  it("keeps two columns on a wide screen", async () => {
+    const matchMedia = window.matchMedia;
+    window.matchMedia = ((query: string) => ({
+      ...matchMedia(query),
+      matches: query.includes("min-width: 75em"),
+    })) as typeof window.matchMedia;
+    try {
+      setUp(makeOverview(), FEED);
+      const attention = await screen.findByTestId("overview-attention");
+      const columns = attention.parentElement!.parentElement!.children;
+      expect(columns).toHaveLength(2);
+      expect(
+        within(columns[0] as HTMLElement)
+          .getAllByRole("heading", { level: 2 })
+          .map((heading) => heading.textContent?.replace(/\d+$/, "")),
+      ).toEqual(["Needs your attention", "Recent changes"]);
+    } finally {
+      window.matchMedia = matchMedia;
+    }
+  });
+
   it("offers Undo only on a card's latest move, and undoes it", async () => {
     const user = userEvent.setup();
     const { api } = setUp(makeOverview(), FEED);

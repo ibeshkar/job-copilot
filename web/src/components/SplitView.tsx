@@ -15,12 +15,12 @@
 "use client";
 
 import { Button } from "@mantine/core";
-import { useMediaQuery } from "@mantine/hooks";
 import { IconArrowLeft } from "@tabler/icons-react";
 import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "react";
 
 import { Icon } from "./Icon";
 import classes from "./SplitView.module.css";
+import { useMatchMedia } from "@/lib/media";
 
 /** The width under which only one pane shows (Mantine's `md`, the sidebar's breakpoint). */
 export const SPLIT_VIEW_QUERY = "(min-width: 60em)";
@@ -60,7 +60,7 @@ export function SplitView({
   listShare = 39,
   className,
 }: SplitViewProps) {
-  const wide = useMediaQuery(SPLIT_VIEW_QUERY, true, { getInitialValueInEffect: false });
+  const wide = useMatchMedia(SPLIT_VIEW_QUERY, true);
   const listRef = useRef<HTMLDivElement>(null);
   const detailRef = useRef<HTMLDivElement>(null);
   const savedScroll = useRef<number | null>(null);

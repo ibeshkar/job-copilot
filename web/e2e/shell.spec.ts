@@ -313,6 +313,31 @@ test.describe("narrow screen (390x844)", () => {
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
     expect(overflow).toBeLessThanOrEqual(0);
+    // The header's controls never cover each other (offline, the "demo data" badge takes room
+    // too). The logo once slid under the search button and took its clicks.
+    const overlaps = await page.evaluate(() => {
+      const boxes = [
+        ...document.querySelectorAll("header a, header button, header .mantine-Badge-root"),
+      ]
+        .map((element) => ({ element, box: element.getBoundingClientRect() }))
+        .filter(({ box }) => box.width > 0 && box.height > 0);
+      const found: string[] = [];
+      boxes.forEach((a, i) =>
+        boxes.slice(i + 1).forEach((b) => {
+          if (a.element.contains(b.element) || b.element.contains(a.element)) return;
+          const x = Math.min(a.box.right, b.box.right) - Math.max(a.box.left, b.box.left);
+          const y = Math.min(a.box.bottom, b.box.bottom) - Math.max(a.box.top, b.box.top);
+          if (x > 0.5 && y > 0.5) {
+            found.push(
+              `${a.element.getAttribute("aria-label") ?? a.element.textContent} × ${b.element.getAttribute("aria-label") ?? b.element.textContent}`,
+            );
+          }
+        }),
+      );
+      return found;
+    });
+    expect(overlaps).toEqual([]);
+    await page.getByRole("button", { name: "Open search" }).click({ trial: true, timeout: 2_000 });
     await page.screenshot({ path: `${SCREENSHOT_DIR}/board-mobile.png`, fullPage: true });
 
     // Open the drawer with the keyboard: a dialog with the same links, focus inside.

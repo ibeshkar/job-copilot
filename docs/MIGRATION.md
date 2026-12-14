@@ -10,6 +10,10 @@ web app. That check found five gaps that mattered; they were built into the web 
 (section 4). The smaller differences that remain are listed in section 3.
 
 Paths below are relative to `/api/v1` for the API and to the web origin for pages.
+The redesign of December 2026 renamed pages but kept every URL: Board → **Applications**
+(`/board`), Jobs → **Find jobs** (`/jobs`), ATS CV review → **CV Studio** (`/cv`), Gmail
+tracking → **Inbox** (`/gmail`), Copilot chat → **Copilot Chat** (`/chat`), What I know about
+you → **Memory** (`/memory`).
 "API test" means a pytest in `tests/` driving the real FastAPI app with scripted models;
 "browser" means a Playwright journey in `web/e2e/` against the real API in offline mode.
 
@@ -47,9 +51,9 @@ Paths below are relative to `/api/v1` for the API and to the web origin for page
 | Help tutorials (practice mode, no writes) | `/help` | none (in-memory data; progress in `localStorage`) | web: `HelpView.test.tsx`, `tutorials.test.ts`; browser: `help.spec.ts` (zero non-GET requests) |
 | Developer settings | removed (section 3) | `GET /settings/model` (read only) | `test_api_settings::test_an_old_developer_override_file_is_ignored_and_reported` |
 
-New in the web app (no Streamlit equivalent): **Jobs** (`/jobs`, `/jobs/sources`;
-`discovery.spec.ts`), **CV** (`/cv`, `/cv/[documentId]`; `ats.spec.ts`), **Gmail**
-(`/gmail`; `gmail.spec.ts`), accounts (`auth.spec.ts`), and in the header of every page (P7)
+New in the web app (no Streamlit equivalent): **Find jobs** (`/jobs`, `/jobs/sources`;
+`discovery.spec.ts`), **CV Studio** (`/cv`, `/cv/[documentId]`; `ats.spec.ts`), **Inbox**
+(`/gmail`; `gmail.spec.ts`), **Overview** (`/overview`; `OverviewView.test.tsx`, `test_api_overview`), accounts (`auth.spec.ts`), and in the header of every page (P7)
 **global search** (⌘K / Ctrl+K; `GET /search`) and the **notification bell**
 (`GET /notifications`, `POST /notifications/seen`; API: `test_api_search` (7),
 `test_api_notifications` (5); browser: `search-notifications.spec.ts`).

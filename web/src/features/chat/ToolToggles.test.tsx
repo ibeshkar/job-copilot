@@ -3,7 +3,7 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
-import type { ApiError } from "@/lib/api";
+import { ApiError } from "@/lib/api";
 import { renderWithProviders } from "@/test/render";
 
 import { chatKeys, fetchChatTools, type ChatTool } from "./api";
@@ -64,5 +64,26 @@ describe("ToolToggles", () => {
     });
     expect(screen.getByTestId("sent-with")).toHaveTextContent("experience");
     expect(screen.getByText(/1 of 2 on/)).toBeInTheDocument();
+  });
+
+  it("says in the closed summary that the switches didn't load, with Try again inside", async () => {
+    const user = userEvent.setup();
+    let retried = 0;
+    const error = new ApiError({
+      code: "api_unreachable",
+      message: "The server can't be reached right now. Please try again in a moment.",
+      status: 502,
+      retryable: true,
+    });
+    renderWithProviders(
+      <ToolToggles tools={undefined} loadError={error} onRetryLoad={() => (retried += 1)} />,
+    );
+
+    expect(screen.getByText("Tools the copilot may use").closest("summary")).toHaveTextContent(
+      "Tools the copilot may use — couldn't load",
+    );
+    screen.getByTestId("tool-toggles").setAttribute("open", "");
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(retried).toBe(1);
   });
 });

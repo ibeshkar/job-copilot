@@ -223,6 +223,8 @@
 
 .headerStart {
   flex: 1;
+  /* Its width is what the controls on the right leave; the logo below needs to know it. */
+  container-type: inline-size;
 }
 
 .headerEnd {
@@ -451,6 +453,15 @@
 /* Phones: the logo mark only, so the header's badge and controls fit. */
 @media (width < $mantine-breakpoint-xs) {
   .headerBrand .brandName {
+    display: none;
+  }
+}
+
+/* Never under the controls: when the burger and the logo mark don't both fit (a very narrow
+   phone), the logo makes way. Overflowing, its mark used to paint over the search button and
+   take its clicks (P8). */
+@container (width < 5rem) {
+  .headerBrand {
     display: none;
   }
 }

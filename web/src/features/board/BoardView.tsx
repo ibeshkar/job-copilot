@@ -22,7 +22,6 @@ import {
   Title,
   VisuallyHidden,
 } from "@mantine/core";
-import { useMediaQuery } from "@mantine/hooks";
 import { IconCircleCheck, IconPlus, IconSearch } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -41,6 +40,7 @@ import { useUser } from "@/hooks";
 import type { ApiError } from "@/lib/api";
 import { useStoredValue, writeStored } from "@/lib/browser-storage";
 import { isBoardStage, type BoardStage } from "@/theme";
+import { useMatchMedia } from "@/lib/media";
 
 import { fetchOnboarding, onboardingKeys, type OnboardingStatus } from "../onboarding/api";
 import { SetupCallout } from "../onboarding/SetupCallout";
@@ -126,7 +126,7 @@ export function BoardView() {
   const params = useSearchParams();
   const user = useUser();
   const queryClient = useQueryClient();
-  const wide = useMediaQuery(BOARD_COLUMNS_QUERY, true, { getInitialValueInEffect: false });
+  const wide = useMatchMedia(BOARD_COLUMNS_QUERY, true);
   // "?stage=interview" (an Overview tile, a stage link) shows that stage only.
   const stageParam = params.get("stage");
   const onlyStage: BoardStage | null = stageParam && isBoardStage(stageParam) ? stageParam : null;

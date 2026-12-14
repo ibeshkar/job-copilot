@@ -8,11 +8,11 @@
 
 "use client";
 
-import { useMediaQuery } from "@mantine/hooks";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, type ReactNode } from "react";
 
 import { SPLIT_VIEW_QUERY, SplitView } from "@/components";
+import { useMatchMedia } from "@/lib/media";
 
 import { useListingDetail } from "./api";
 import { ListingCard } from "./ListingCard";
@@ -73,7 +73,7 @@ export function ListingsSplit({
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
-  const wide = useMediaQuery(SPLIT_VIEW_QUERY, true, { getInitialValueInEffect: false });
+  const wide = useMatchMedia(SPLIT_VIEW_QUERY, true);
   const now = useNow(60_000);
 
   const chosen = parseListingParam(params.get("listing"));

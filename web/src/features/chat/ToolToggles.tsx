@@ -63,6 +63,9 @@ export function ToolToggles({
             {" "}
             — {on} of {usable.length} on
           </span>
+        ) : loadError ? (
+          // The panel is closed by default: say here that it needs attention.
+          <span className={classes.muted}> — couldn&apos;t load</span>
         ) : null}
       </summary>
       <div className={classes.toolTogglesBody}>

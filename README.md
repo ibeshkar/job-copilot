@@ -29,17 +29,19 @@ international applicants in the EU (visa, language and location requirements are
 | Workflow | Where in the web app | What happens |
 |---|---|---|
 | First run | **Welcome** | Profile, work authorisation, languages, preferences; upload a CV (PDF, DOCX, TXT, MD) or use the synthetic demo persona |
-| Add a job | **Board → Add job** | Paste the posting text, or a link (downloaded only when you start the analysis, through the URL guard) |
-| Fit review | **Board → job** | Each requirement with its status (met / partial / missing), the quoted evidence from your documents, gaps and red flags (language, visa, seniority, location, deal-breakers). The score is computed in Python. Add context or stop |
+| Overview | **Overview** (the start page) | What needs your attention (reviews, sync problems, Inbox changes to check), upcoming interviews, next actions, recent changes with Undo, saved searches |
+| Add a job | **Applications → Add application** | Paste the posting text, or a link (downloaded only when you start the analysis, through the URL guard) |
+| Fit review | **Applications → job** | Each requirement with its status (met / partial / missing), the quoted evidence from your documents, gaps and red flags (language, visa, seniority, location, deal-breakers). The score is computed in Python. Add context or stop |
 | Claim check | job workspace | Every claim about you with its evidence; unsupported claims start unticked; you keep, edit or drop each one |
 | Drafts | job workspace | Tailored CV bullets and cover letter from approved claims only. A fact check marks each sentence supported or not; edits are saved as new revisions; approval is bound to the revision you reviewed. Export PDF or Word |
-| Board | **Board** | Saved → Applied → Interview → Offer / Rejected, with history and undo of the last move |
-| Job discovery | **Jobs** | Search Arbeitnow (live) and public Greenhouse boards (company-scoped); filters for role, location, remote/hybrid, seniority, language, date; duplicates merged; save to the board. LinkedIn, Stepstone and XING via their job-alert emails (**Jobs → Sources**) |
-| ATS CV review | **CV** | Text in reading order, detected sections, concrete problems with the excerpt and a fix, side-by-side edits grounded in your facts, export a single-column DOCX and text-based PDF that are re-extracted and checked |
-| Gmail tracking | **Gmail** | Read-only Google sign-in; preview historical matches before importing; incremental sync; cards move only on clear evidence, with the email named and undo; a review queue for uncertain matches |
-| Copilot chat | **Chat** | Questions about your applications and experience; tools for postings, your documents, company research, job search, salary and the tracker. Changes to the tracker and downloads of links ask first |
-| Interview practice | job → **Interview** | Five questions (behavioural, technical, one about a gap), STAR feedback and a better example answer from your own evidence |
+| Applications | **Applications** (board or list) | Saved → Applied → Interview → Offer, with a collapsible Closed column for rejections; move cards by drag or the keyboard menu, history and undo of the last move |
+| Job discovery | **Find jobs** | Search Arbeitnow (live) and public Greenhouse boards (company-scoped); filters for role, location, remote/hybrid, seniority, language, date; duplicates merged; save to the board. LinkedIn, Stepstone and XING via their job-alert emails (**Find jobs → Job sources**). The selected listing shows a quick skills check against your CV, with a button for the full fit analysis |
+| ATS CV review | **CV Studio** | Text in reading order, detected sections, concrete problems with the excerpt and a fix, side-by-side edits grounded in your facts, export a single-column DOCX and text-based PDF that are re-extracted and checked |
+| Gmail tracking | **Inbox** | Read-only Google sign-in; preview historical matches before importing; incremental sync; each change is an event card (sender, subject, what was detected, the stage change) with Undo and Open in Gmail, never the email's text; a review queue for uncertain matches |
+| Copilot chat | **Copilot Chat** | Questions about your applications and experience; tools for postings, your documents, company research, job search, salary and the tracker. Changes to the tracker and downloads of links ask first |
+| Interview practice | **Interview prep**, or job → **Interview** | Five questions (behavioural, technical, one about a gap), STAR feedback and a better example answer from your own evidence |
 | Memory and data | **Memory**, **Settings** | Your facts, learned style rules (undo), usage and cost, tool switches; delete all your data |
+| Search and notifications | header: **search** (⌘K on a Mac, Ctrl K elsewhere) and the **bell** | Search your applications, companies, saved searches and help, or jump to a page or quick action; the bell lists what changed since you last looked (Inbox changes, finished runs, interviews coming up) |
 
 ## 3. Try it offline (no keys, nothing leaves the machine)
 
@@ -73,14 +75,16 @@ API_ORIGIN=http://127.0.0.1:8010 npm run start      # http://localhost:3000
 **A demo journey** (all synthetic):
 
 1. Register, then on **Welcome** choose the demo persona.
-2. **Board → Add job → sample job**, start the analysis, read the fit review, continue.
+2. **Applications → Add application → sample job**, start the analysis, read the fit review, continue.
 3. **Claim check**: untick a claim, edit another, continue. Edit a draft sentence, reload the
    page (the edit is still there), approve, export.
-4. **Jobs**: run the example search ("Senior Android Engineer, Berlin or remote in Germany,
+4. **Find jobs**: run the example search ("Senior Android Engineer, Berlin or remote in Germany,
    Kotlin or Jetpack Compose"), save a role to the board.
-5. **CV**: upload a CV, read the findings, accept an edit, export and see the re-check.
-6. **Gmail**: the offline mailbox shows the preview, import, an interview invitation that
+5. **CV Studio**: upload a CV, read the findings, apply a fix, export and see the re-check.
+6. **Inbox**: the offline mailbox shows the preview, import, an interview invitation that
    moves a card, and an ambiguous reply in the review queue.
+7. **Overview**: the Inbox change and the moved card are there, with Undo; the bell counts
+   what is new. Press ⌘K (Ctrl K) and type a company name.
 
 ## 4. Real setup
 

@@ -95,6 +95,8 @@ Every company is made up (`data/fixtures/mockup/README.md`). Running the command
 nothing (each part is skipped when it is already there; `tests/test_offline_seed_mockup.py`).
 `sh scripts/design_baseline.sh` does all of this on a throwaway folder and takes the redesign's
 screenshots.
+`sh scripts/visual_baselines.sh` seeds the same fixture into a throwaway Docker stack and runs
+the visual regression tests against it (`web/DESIGN.md`, "Visual regression tests").
 
 Limits, by design of a seed that only uses the app's services:
 
