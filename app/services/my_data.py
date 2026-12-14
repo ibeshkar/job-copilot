@@ -223,7 +223,7 @@ def delete_all_data() -> None:
     """
     from sqlmodel import select
 
-    from app.db.models import ChatThread, Run, User
+    from app.db.models import ChatFeedback, ChatThread, Run, User
     from app.identity import current_user_id
 
     user_id = current_user_id()
@@ -235,7 +235,7 @@ def delete_all_data() -> None:
     clear_knowledge_base()
     with repo.session_scope() as session:
         repo.delete_all_rows(session)
-        for model in (ChatThread, Run):
+        for model in (ChatFeedback, ChatThread, Run):
             for row in session.exec(select(model).where(model.user_id == user_id)).all():
                 session.delete(row)
         other_users = session.exec(select(User).where(User.id != user_id)).first()

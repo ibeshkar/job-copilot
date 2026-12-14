@@ -611,6 +611,32 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/chat/threads/{thread_id}/messages/{message_id}/feedback": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Rate Answer
+     * @description Rate one answer (👍 / 👎, an optional note). Rating it again replaces the rating. The
+     *     rating keeps the model, provider and prompt versions that produced the answer. An answer
+     *     id that is not in this thread, or a user's message, answers 404.
+     */
+    post: operations["rate_answer_api_v1_chat_threads__thread_id__messages__message_id__feedback_post"];
+    /**
+     * Clear Answer Rating
+     * @description Take back the rating of one answer.
+     */
+    delete: operations["clear_answer_rating_api_v1_chat_threads__thread_id__messages__message_id__feedback_delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/chat/threads/{thread_id}/retry": {
     parameters: {
       query?: never;
@@ -2918,6 +2944,29 @@ export interface components {
        */
       star_parts: ("situation" | "task" | "action" | "result")[];
     };
+    /**
+     * AnswerFeedbackOut
+     * @description The current user's rating of one answer.
+     */
+    AnswerFeedbackOut: {
+      /** Message Id */
+      message_id: string;
+      /**
+       * Note
+       * @default
+       */
+      note: string;
+      /**
+       * Rating
+       * @enum {string}
+       */
+      rating: "up" | "down";
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+    };
     /** AnswerRequest */
     AnswerRequest: {
       /** Question Number */
@@ -3146,6 +3195,21 @@ export interface components {
        */
       file: string;
     };
+    /**
+     * CardSource
+     * @description A web page a salary figure came from.
+     */
+    CardSource: {
+      /**
+       * Retrieved
+       * Format: date
+       */
+      retrieved: string;
+      /** Title */
+      title: string;
+      /** Url */
+      url: string;
+    };
     /** ChatApprovalState */
     ChatApprovalState: {
       pending?: components["schemas"]["PendingApprovalOut"] | null;
@@ -3162,8 +3226,18 @@ export interface components {
       /** Starter Prompts */
       starter_prompts: string[];
     };
-    /** ChatMessage */
+    /**
+     * ChatMessage
+     * @description One bubble. `id` is stable (the checkpointed message's id, never its position); rate
+     *     an answer with it. `feedback` is the current user's rating of an answer, if any.
+     */
     ChatMessage: {
+      feedback?: components["schemas"]["AnswerFeedbackOut"] | null;
+      /**
+       * Id
+       * @default
+       */
+      id: string;
       /**
        * Role
        * @enum {string}
@@ -3254,6 +3328,45 @@ export interface components {
        * @description Technologies the company is known to use
        */
       tech_stack: string[];
+    };
+    /**
+     * CompanyCard
+     * @description What `research_company` found. `domain` and `location` come from the user's board (a
+     *     card for this employer), never from the web results, so the logo is never a guess.
+     */
+    CompanyCard: {
+      /** Domain */
+      domain?: string | null;
+      /** Facts */
+      facts?: components["schemas"]["CompanyFact"][];
+      /** Job Id */
+      job_id?: number | null;
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      kind: "company";
+      /**
+       * Location
+       * @default
+       */
+      location: string;
+      /** Name */
+      name: string;
+    };
+    /**
+     * CompanyFact
+     * @description One search result about the company: its first sentence and where it is from.
+     */
+    CompanyFact: {
+      /** Published */
+      published?: string | null;
+      /** Text */
+      text: string;
+      /** Title */
+      title: string;
+      /** Url */
+      url: string;
     };
     /** CompanyResearchOut */
     CompanyResearchOut: {
@@ -4903,6 +5016,19 @@ export interface components {
       retryable: boolean;
       /** Run Id */
       run_id: string;
+    };
+    /** FeedbackRequest */
+    FeedbackRequest: {
+      /**
+       * Note
+       * @default
+       */
+      note: string;
+      /**
+       * Rating
+       * @enum {string}
+       */
+      rating: "up" | "down";
     };
     /** FitCounts */
     FitCounts: {
@@ -7232,6 +7358,81 @@ export interface components {
       typical?: number | null;
     };
     /**
+     * SalaryCard
+     * @description What `estimate_salary` computed for one job. With `enough_data` false there is no
+     *     range: too few usable figures, and the tool does not guess.
+     */
+    SalaryCard: {
+      /** Company */
+      company: string;
+      /** Confidence */
+      confidence?: ("high" | "medium" | "low") | null;
+      /**
+       * Currency
+       * @default EUR
+       */
+      currency: string;
+      /** Enough Data */
+      enough_data: boolean;
+      /** Figures */
+      figures: number;
+      /**
+       * From Posting
+       * @default false
+       */
+      from_posting: boolean;
+      /**
+       * Gross
+       * @default true
+       */
+      gross: boolean;
+      /** High */
+      high?: number | null;
+      /** Job Id */
+      job_id: number;
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      kind: "salary";
+      /**
+       * Location
+       * @default
+       */
+      location: string;
+      /** Low */
+      low?: number | null;
+      /**
+       * Pay Basis
+       * @default unknown
+       * @enum {string}
+       */
+      pay_basis: "base" | "total" | "unknown";
+      /**
+       * Period
+       * @default yearly
+       * @constant
+       */
+      period: "yearly";
+      /** Posting Salary */
+      posting_salary?: string | null;
+      /** Role */
+      role: string;
+      /** Seniority */
+      seniority?: string | null;
+      /** Source Count */
+      source_count: number;
+      /** Sources */
+      sources?: components["schemas"]["CardSource"][];
+      /** Typical */
+      typical?: number | null;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+    };
+    /**
      * SalaryDataPoint
      * @description One salary figure the LLM found in a search result or the posting (not yet checked).
      */
@@ -7892,12 +8093,17 @@ export interface components {
      * ToolUseOut
      * @description One tool call of an answer. `result` is the tool's output as plain text (cut after
      *     1,500 characters); it may quote web pages or postings and must be rendered as text.
+     *     `card` is the tool's structured output where it has one (`estimate_salary`,
+     *     `research_company`; app/tools/cards.py): its titles and snippets come from the web and
+     *     are untrusted text too; its links are http(s) only.
      */
     ToolUseOut: {
       /** Args */
       args: {
         [key: string]: components["schemas"]["JsonValue"];
       };
+      /** Card */
+      card?: (components["schemas"]["SalaryCard"] | components["schemas"]["CompanyCard"]) | null;
       /** Label */
       label: string;
       /** Name */
@@ -9929,6 +10135,108 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["RunOut"];
         };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  rate_answer_api_v1_chat_threads__thread_id__messages__message_id__feedback_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        thread_id: string;
+        message_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["FeedbackRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AnswerFeedbackOut"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  clear_answer_rating_api_v1_chat_threads__thread_id__messages__message_id__feedback_delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        thread_id: string;
+        message_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Unauthorized */
       401: {

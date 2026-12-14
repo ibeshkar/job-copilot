@@ -1,5 +1,5 @@
-// What: the user's chats, most recently used first, with "New chat" and a delete button per
-//       chat.
+// What: the user's chats, most recently used first, with a delete button per chat ("New
+//       chat" is the page header's action).
 // Why: each chat is a link (`/chat?thread=…`), so it can be opened in a new tab, the open
 //      chat survives a reload, and the browser's Back button works. The open chat is marked
 //      with `aria-current`. Deleting asks first and says that the messages are removed.
@@ -7,11 +7,11 @@
 
 "use client";
 
-import { ActionIcon, Button, Skeleton } from "@mantine/core";
-import { IconPlus, IconTrash } from "@tabler/icons-react";
+import { ActionIcon, Skeleton } from "@mantine/core";
+import { IconMessage, IconTrash } from "@tabler/icons-react";
 import Link from "next/link";
 
-import { ErrorAlert } from "@/components";
+import { ErrorAlert, Icon } from "@/components";
 import type { ApiError } from "@/lib/api";
 import { sanitizeUntrustedText } from "@/lib/untrusted";
 
@@ -45,16 +45,6 @@ export function ThreadList({
 }: ThreadListProps) {
   return (
     <nav className={classes.threads} aria-label="Chats">
-      <Button
-        component={Link}
-        href={NEW_CHAT_HREF}
-        variant="default"
-        leftSection={<IconPlus size={16} aria-hidden="true" />}
-        onClick={onNavigate}
-        fullWidth
-      >
-        New chat
-      </Button>
       <ErrorAlert error={error} title="Couldn't load your chats" onRetry={onRetry} />
       {threads === undefined && !error ? (
         <div role="status" aria-label="Loading your chats">
@@ -83,8 +73,11 @@ export function ThreadList({
                   aria-current={selected ? "page" : undefined}
                   onClick={onNavigate}
                 >
-                  <span className={classes.threadTitle}>{title}</span>
-                  <span className={classes.threadWhen}>{formatWhen(thread.updated_at)}</span>
+                  <Icon icon={IconMessage} size={20} />
+                  <span className={classes.threadText}>
+                    <span className={classes.threadTitle}>{title}</span>
+                    <span className={classes.threadWhen}>{formatWhen(thread.updated_at)}</span>
+                  </span>
                 </Link>
                 <ActionIcon
                   variant="subtle"
@@ -92,7 +85,7 @@ export function ThreadList({
                   aria-label={`Delete chat “${title}”`}
                   onClick={() => onDelete(thread)}
                 >
-                  <IconTrash size={16} aria-hidden="true" />
+                  <Icon icon={IconTrash} size={16} />
                 </ActionIcon>
               </li>
             );

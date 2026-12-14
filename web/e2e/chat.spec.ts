@@ -23,7 +23,7 @@
 
 import { expect, test, type APIResponse, type Locator, type Page } from "@playwright/test";
 
-import { SCREENSHOT_DIR, ensureSignedIn, watchPage } from "./helpers";
+import { SCREENSHOT_DIR, ensureSignedIn, expectFillsWindow, watchPage } from "./helpers";
 
 const CSRF = { "X-Requested-With": "jobcopilot" };
 const API = "/api/v1";
@@ -265,10 +265,46 @@ test.describe("copilot chat", () => {
     await expect(tool).toContainText("Search my experience");
     await tool.getByText(/^Details/).click();
     await expect(tool).toContainText("Result (text from the tool, shown as is)");
-    // Tool results and answers are text: nothing in the conversation is a link.
+    // Tool results are text, and this answer wrote no Markdown link: nothing is a link.
     await expect(page.getByRole("log", { name: "Conversation" }).locator("a")).toHaveCount(0);
-    // The new chat is in the list.
+    // The new chat is in the list, under Recent chats; "New chat" is the header's action.
     await expect(page.getByRole("navigation", { name: "Chats" })).toContainText(question);
+    await expect(page.getByRole("heading", { level: 2, name: "Recent chats" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "New chat" })).toHaveAttribute("href", "/chat");
+    await expect(composer(page)).toHaveAttribute("placeholder", "Ask a follow-up…");
+    await expect(page.getByRole("link", { name: "Add documents" })).toHaveAttribute(
+      "href",
+      "/memory",
+    );
+
+    // Rate the answer: the thumb is pressed, and stays pressed after a reload (the server
+    // stored it with the answer's id).
+    const good = answer.getByRole("button", { name: "Good answer" });
+    await expect(good).toHaveAttribute("aria-pressed", "false");
+    await good.click();
+    await expect(good).toHaveAttribute("aria-pressed", "true");
+    const stored = await page.request.get(`${API}/chat/threads/${threadId}`);
+    const rated = ((await stored.json()) as { messages: { feedback: { rating: string } | null }[] })
+      .messages;
+    expect(rated.at(-1)?.feedback?.rating).toBe("up");
+    await page.reload();
+    await expect(answers(page).last().getByRole("button", { name: "Good answer" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+
+    // The page fills the window: the conversation and the list scroll on their own.
+    await expectFillsWindow(page, "the chat");
+
+    // A follow-up from the template under the newest answer is sent as the next message.
+    const followUps = page.getByRole("group", { name: "Follow-up questions" });
+    await expect(followUps).toHaveCount(1);
+    await followUps.getByRole("button", { name: "Ask: Turn this into two CV bullets." }).click();
+    await expect(userTurns(page, "Turn this into two CV bullets.")).toHaveCount(1);
+    await expect(page.getByTestId("composer-note")).not.toHaveAttribute("data-blocked", "true", {
+      timeout: 20_000,
+    });
+    await expect(answers(page)).toHaveCount(2);
 
     await wholePage(page, "chat-tool-use.png");
     problems.assertNone();
@@ -505,10 +541,10 @@ test.describe("copilot chat", () => {
     await wholePage(page, "chat-mobile-empty.png");
 
     // The list of chats is a drawer on a narrow screen, opened from the keyboard.
-    const chats = page.getByRole("button", { name: "Chats", exact: true });
+    const chats = page.getByRole("button", { name: "Recent chats", exact: true });
     await chats.focus();
     await page.keyboard.press("Enter");
-    const drawer = page.getByRole("dialog", { name: "Chats" });
+    const drawer = page.getByRole("dialog", { name: "Recent chats" });
     await expect(drawer).toBeVisible();
     const link = drawer.locator(`a[href="${threadPath}"]`);
     await link.focus();

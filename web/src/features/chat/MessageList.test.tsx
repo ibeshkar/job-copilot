@@ -10,8 +10,9 @@ const HOSTILE =
   '<img src=x onerror="alert(1)"> **bold** [click](https://evil.example) https://evil.example/x';
 
 const MESSAGES: ChatMessage[] = [
-  { role: "user", text: "What does Lumen Health do?", tools: [] },
+  { id: "msg-1", role: "user", text: "What does Lumen Health do?", tools: [] },
   {
+    id: "msg-2",
     role: "assistant",
     text: "Lumen Health builds AI for clinics.\nSecond line.",
     tools: [
@@ -36,10 +37,11 @@ describe("MessageList", () => {
       "Copilot answered",
     ]);
     expect(turns[0]).toHaveTextContent("What does Lumen Health do?");
-    // Line breaks of the answer are kept as text (no Markdown rendering).
-    expect(within(turns[1] as HTMLElement).getByText(/Second line\./).textContent).toBe(
-      "Lumen Health builds AI for clinics.\nSecond line.",
-    );
+    // The answer's own line break is kept (one paragraph, a <br> between the lines).
+    const paragraph = within(turns[1] as HTMLElement).getByText(/Second line\./);
+    expect(paragraph.tagName).toBe("P");
+    expect(paragraph.querySelectorAll("br")).toHaveLength(1);
+    expect(paragraph.textContent).toBe("Lumen Health builds AI for clinics.Second line.");
   });
 
   it("lists the tools of an answer with label, arguments and result", () => {
@@ -54,16 +56,29 @@ describe("MessageList", () => {
     expect(tool).toHaveTextContent("[1] Lumen Health builds AI for clinics.");
   });
 
-  it("renders tool results and answers as plain text: no HTML, no Markdown, no links", () => {
+  it("renders tool results as plain text and answers as safe Markdown: never HTML", () => {
     const { container } = renderWithProviders(
       <MessageList
-        messages={[...MESSAGES, { role: "assistant", text: `See ${HOSTILE}`, tools: [] }]}
+        messages={[
+          ...MESSAGES,
+          { id: "msg-3", role: "assistant", text: `See ${HOSTILE}`, tools: [] },
+        ]}
       />,
     );
     expect(container.querySelector("img")).toBeNull();
-    expect(container.querySelector("a")).toBeNull();
-    expect(container.querySelector("strong")).toBeNull();
-    expect(screen.queryByRole("link")).toBeNull();
+    // Tool results: no Markdown, no links at all.
+    const tool = screen.getByTestId("tool-use");
+    expect(tool.querySelector("a, strong")).toBeNull();
+    expect(tool).toHaveTextContent("**bold** [click](https://evil.example)");
+    // The answer: the Markdown subset only. Its one link is the http(s) one it wrote, in a new
+    // tab without an opener; the bare address stays text.
+    const answer = screen.getAllByTestId("turn-assistant")[1] as HTMLElement;
+    expect(answer.querySelector("strong")).toHaveTextContent("bold");
+    const links = within(answer).getAllByRole("link");
+    expect(links).toHaveLength(1);
+    expect(links[0]).toHaveAttribute("href", "https://evil.example/");
+    expect(links[0]).toHaveAttribute("rel", "noopener noreferrer");
+    expect(answer).toHaveTextContent("https://evil.example/x");
     // The hostile text is still there, as text.
     expect(container.textContent).toContain('<img src=x onerror="alert(1)">');
     expect(container.textContent).toContain("[click](https://evil.example)");
@@ -73,8 +88,9 @@ describe("MessageList", () => {
     renderWithProviders(
       <MessageList
         messages={[
-          { role: "user", text: "Read it", tools: [] },
+          { id: "msg-4", role: "user", text: "Read it", tools: [] },
           {
+            id: "msg-5",
             role: "assistant",
             text: "That didn't work.",
             tools: [
@@ -105,8 +121,9 @@ describe("MessageList", () => {
       <MessageList
         awaitingApproval
         messages={[
-          { role: "user", text: "Move it", tools: [] },
+          { id: "msg-6", role: "user", text: "Move it", tools: [] },
           {
+            id: "msg-7",
             role: "assistant",
             text: "",
             tools: [

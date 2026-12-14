@@ -151,6 +151,7 @@ stored with it.
 | `Feedback` (👍/👎 on letter or bullets) | `draft_id` = the exact revision rated (the newest at rating time, or an explicit one) | `applications.rate_drafts` → `repo.add_feedback` |
 | `InterviewSession` | `model`, `provider`, `gateway`, `prompt_versions_json`, `prompt_release`, `run_id` of the run that **finished** the interview (earlier questions ran in earlier actions and are not claimed) | `repo.add_interview_session` |
 | `Feedback` (👍/👎 on an interview) | `interview_session_id` if the interview is finished and saved | `interview.rate` |
+| `ChatFeedback` (👍/👎 on one copilot answer, optional note ≤ 500 characters) | `thread_id` + `message_id` (the answer's stable id in the chat history; one rating per answer, a new click replaces it) and the answer's own `model`, `provider`, `gateway`, `prompt_release`, `prompt_versions_json`, `run_id`. The graph stamps these on every answer it writes (`copilot_graph.stamp_provenance`, key `app_provenance` in the message's `response_metadata`), so a rating made days later still names the run that wrote the answer. Deleted with the chat and by "Delete all my data" | `chat_feedback.rate` (`POST /chat/threads/{id}/messages/{message_id}/feedback`) |
 | `UsageLog` | `run_id`, `prompt_release`, `prompt_versions_json`, next to model, provider, tokens, cost, latency and call metrics | `repo.log_usage` |
 
 Rules:

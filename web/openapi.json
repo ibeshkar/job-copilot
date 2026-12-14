@@ -272,6 +272,40 @@
         "title": "AnswerFeedback",
         "type": "object"
       },
+      "AnswerFeedbackOut": {
+        "description": "The current user's rating of one answer.",
+        "properties": {
+          "message_id": {
+            "title": "Message Id",
+            "type": "string"
+          },
+          "note": {
+            "default": "",
+            "title": "Note",
+            "type": "string"
+          },
+          "rating": {
+            "enum": [
+              "up",
+              "down"
+            ],
+            "title": "Rating",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "message_id",
+          "rating",
+          "updated_at"
+        ],
+        "title": "AnswerFeedbackOut",
+        "type": "object"
+      },
       "AnswerRequest": {
         "properties": {
           "question_number": {
@@ -824,6 +858,31 @@
         "title": "Body_upload_cv_api_v1_ats_documents_post",
         "type": "object"
       },
+      "CardSource": {
+        "description": "A web page a salary figure came from.",
+        "properties": {
+          "retrieved": {
+            "format": "date",
+            "title": "Retrieved",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "url",
+          "retrieved"
+        ],
+        "title": "CardSource",
+        "type": "object"
+      },
       "ChatApprovalState": {
         "properties": {
           "pending": {
@@ -868,7 +927,23 @@
         "type": "object"
       },
       "ChatMessage": {
+        "description": "One bubble. `id` is stable (the checkpointed message's id, never its position); rate\nan answer with it. `feedback` is the current user's rating of an answer, if any.",
         "properties": {
+          "feedback": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AnswerFeedbackOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "default": "",
+            "title": "Id",
+            "type": "string"
+          },
           "role": {
             "enum": [
               "user",
@@ -1048,6 +1123,96 @@
           "talking_points"
         ],
         "title": "CompanyBrief",
+        "type": "object"
+      },
+      "CompanyCard": {
+        "description": "What `research_company` found. `domain` and `location` come from the user's board (a\ncard for this employer), never from the web results, so the logo is never a guess.",
+        "properties": {
+          "domain": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Domain"
+          },
+          "facts": {
+            "items": {
+              "$ref": "#/components/schemas/CompanyFact"
+            },
+            "title": "Facts",
+            "type": "array"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
+          },
+          "kind": {
+            "const": "company",
+            "default": "company",
+            "title": "Kind",
+            "type": "string"
+          },
+          "location": {
+            "default": "",
+            "title": "Location",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "CompanyCard",
+        "type": "object"
+      },
+      "CompanyFact": {
+        "description": "One search result about the company: its first sentence and where it is from.",
+        "properties": {
+          "published": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "title",
+          "url"
+        ],
+        "title": "CompanyFact",
         "type": "object"
       },
       "CompanyResearchOut": {
@@ -4668,6 +4833,29 @@
           "message"
         ],
         "title": "FailureInfo",
+        "type": "object"
+      },
+      "FeedbackRequest": {
+        "properties": {
+          "note": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Note",
+            "type": "string"
+          },
+          "rating": {
+            "enum": [
+              "up",
+              "down"
+            ],
+            "title": "Rating",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rating"
+        ],
+        "title": "FeedbackRequest",
         "type": "object"
       },
       "FitCounts": {
@@ -10536,6 +10724,171 @@
         "title": "SalaryBadge",
         "type": "object"
       },
+      "SalaryCard": {
+        "description": "What `estimate_salary` computed for one job. With `enough_data` false there is no\nrange: too few usable figures, and the tool does not guess.",
+        "properties": {
+          "company": {
+            "title": "Company",
+            "type": "string"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "enum": [
+                  "high",
+                  "medium",
+                  "low"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "currency": {
+            "default": "EUR",
+            "title": "Currency",
+            "type": "string"
+          },
+          "enough_data": {
+            "title": "Enough Data",
+            "type": "boolean"
+          },
+          "figures": {
+            "title": "Figures",
+            "type": "integer"
+          },
+          "from_posting": {
+            "default": false,
+            "title": "From Posting",
+            "type": "boolean"
+          },
+          "gross": {
+            "default": true,
+            "title": "Gross",
+            "type": "boolean"
+          },
+          "high": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "High"
+          },
+          "job_id": {
+            "title": "Job Id",
+            "type": "integer"
+          },
+          "kind": {
+            "const": "salary",
+            "default": "salary",
+            "title": "Kind",
+            "type": "string"
+          },
+          "location": {
+            "default": "",
+            "title": "Location",
+            "type": "string"
+          },
+          "low": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Low"
+          },
+          "pay_basis": {
+            "default": "unknown",
+            "enum": [
+              "base",
+              "total",
+              "unknown"
+            ],
+            "title": "Pay Basis",
+            "type": "string"
+          },
+          "period": {
+            "const": "yearly",
+            "default": "yearly",
+            "title": "Period",
+            "type": "string"
+          },
+          "posting_salary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Posting Salary"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "seniority": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seniority"
+          },
+          "source_count": {
+            "title": "Source Count",
+            "type": "integer"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/CardSource"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "typical": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Typical"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "job_id",
+          "role",
+          "company",
+          "enough_data",
+          "figures",
+          "source_count",
+          "updated_at"
+        ],
+        "title": "SalaryCard",
+        "type": "object"
+      },
       "SalaryDataPoint": {
         "description": "One salary figure the LLM found in a search result or the posting (not yet checked).",
         "properties": {
@@ -12205,7 +12558,7 @@
         "type": "object"
       },
       "ToolUseOut": {
-        "description": "One tool call of an answer. `result` is the tool's output as plain text (cut after\n1,500 characters); it may quote web pages or postings and must be rendered as text.",
+        "description": "One tool call of an answer. `result` is the tool's output as plain text (cut after\n1,500 characters); it may quote web pages or postings and must be rendered as text.\n`card` is the tool's structured output where it has one (`estimate_salary`,\n`research_company`; app/tools/cards.py): its titles and snippets come from the web and\nare untrusted text too; its links are http(s) only.",
         "properties": {
           "args": {
             "additionalProperties": {
@@ -12213,6 +12566,31 @@
             },
             "title": "Args",
             "type": "object"
+          },
+          "card": {
+            "anyOf": [
+              {
+                "discriminator": {
+                  "mapping": {
+                    "company": "#/components/schemas/CompanyCard",
+                    "salary": "#/components/schemas/SalaryCard"
+                  },
+                  "propertyName": "kind"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/SalaryCard"
+                  },
+                  {
+                    "$ref": "#/components/schemas/CompanyCard"
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Card"
           },
           "label": {
             "title": "Label",
@@ -15040,6 +15418,155 @@
           }
         },
         "summary": "Send Message",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/api/v1/chat/threads/{thread_id}/messages/{message_id}/feedback": {
+      "delete": {
+        "description": "Take back the rating of one answer.",
+        "operationId": "clear_answer_rating_api_v1_chat_threads__thread_id__messages__message_id__feedback_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "thread_id",
+            "required": true,
+            "schema": {
+              "title": "Thread Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "message_id",
+            "required": true,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 1,
+              "title": "Message Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Clear Answer Rating",
+        "tags": [
+          "chat"
+        ]
+      },
+      "post": {
+        "description": "Rate one answer (\ud83d\udc4d / \ud83d\udc4e, an optional note). Rating it again replaces the rating. The\nrating keeps the model, provider and prompt versions that produced the answer. An answer\nid that is not in this thread, or a user's message, answers 404.",
+        "operationId": "rate_answer_api_v1_chat_threads__thread_id__messages__message_id__feedback_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "thread_id",
+            "required": true,
+            "schema": {
+              "title": "Thread Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "message_id",
+            "required": true,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 1,
+              "title": "Message Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedbackRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnswerFeedbackOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Rate Answer",
         "tags": [
           "chat"
         ]

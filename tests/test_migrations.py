@@ -327,3 +327,29 @@ def test_inbox_upgrade_keeps_alert_imports_and_mail_evidence(tmp_path) -> None:
     assert (row.message_id, row.subject, row.outcome) == ("m1", "Interview invitation", "moved")
     assert (row.interview_at, row.interview_tz, row.interview_state) == (None, None, None)
     assert migrations.migrate(engine) == []
+
+
+def test_chat_feedback_table_is_added_to_an_existing_database(tmp_path) -> None:
+    """A database from before P5b has no `chat_feedback` table. It is a new table, so no
+    numbered migration: `migrate` creates it and keeps the chats as they were."""
+    from app.db.models import ChatFeedback, ChatThread
+
+    db = tmp_path / "app.db"
+    engine = create_engine(f"sqlite:///{db}")
+    migrations.migrate(engine)
+    with Session(engine) as session:
+        session.add(User(id=2, email="u2@example.com", namespace="u2"))
+        session.add(ChatThread(id="chat-0123456789ab", user_id=2, title="Salary"))
+        session.commit()
+    with sqlite3.connect(db) as conn:
+        conn.execute("DROP TABLE chat_feedback")
+
+    assert migrations.migrate(engine) == []
+
+    with Session(engine) as session:
+        assert session.exec(select(ChatThread)).one().title == "Salary"
+        session.add(
+            ChatFeedback(user_id=2, thread_id="chat-0123456789ab", message_id="m1", rating="up")
+        )
+        session.commit()
+        assert session.exec(select(ChatFeedback)).one().rating == "up"

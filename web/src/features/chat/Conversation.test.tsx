@@ -127,8 +127,9 @@ describe("Conversation: sending a message", () => {
         finishTurn(w, chatRun({ id: "run-2" }), {
           title: "What do my documents say about RAG?",
           messages: [
-            { role: "user", text: "What do my documents say about RAG?", tools: [] },
+            { id: "msg-1", role: "user", text: "What do my documents say about RAG?", tools: [] },
             {
+              id: "msg-2",
               role: "assistant",
               text: "Your CV mentions a RAG chatbot.",
               tools: [
@@ -243,8 +244,8 @@ describe("Conversation: sending a message", () => {
       [`POST ${MESSAGES}`]: () =>
         finishTurn(w, chatRun({ id: "run-new" }), {
           messages: [
-            { role: "user", text: "Hello there", tools: [] },
-            { role: "assistant", text: "Hello! How can I help?", tools: [] },
+            { id: "msg-3", role: "user", text: "Hello there", tools: [] },
+            { id: "msg-4", role: "assistant", text: "Hello! How can I help?", tools: [] },
           ],
         }),
     }));
@@ -306,7 +307,7 @@ describe("Conversation: gating the composer", () => {
     });
     const world = serve({
       thread: makeThread({
-        messages: [{ role: "user", text: "What do my documents say?", tools: [] }],
+        messages: [{ id: "msg-5", role: "user", text: "What do my documents say?", tools: [] }],
         latest_run: running,
       }),
     });
@@ -345,8 +346,8 @@ describe("Conversation: deciding an approval", () => {
       [`POST ${APPROVAL}`]: () =>
         finishTurn(w, chatRun({ id: "run-approve", kind: "chat_approval" }), {
           messages: [
-            { role: "user", text: "Find me a posting", tools: [] },
-            { role: "assistant", text: "It is a Junior AI Engineer role.", tools: [] },
+            { id: "msg-6", role: "user", text: "Find me a posting", tools: [] },
+            { id: "msg-7", role: "assistant", text: "It is a Junior AI Engineer role.", tools: [] },
           ],
           pending_approval: null,
         }),
@@ -380,6 +381,7 @@ describe("Conversation: deciding an approval", () => {
         finishTurn(w, chatRun({ id: "run-reject", kind: "chat_approval" }), {
           messages: [
             {
+              id: "msg-8",
               role: "assistant",
               text: "Okay, I haven't changed anything on your board.",
               tools: [],
@@ -502,7 +504,7 @@ describe("Conversation: a turn that failed", () => {
     const world = serve(
       {
         thread: makeThread({
-          messages: [{ role: "user", text: "Compare all my jobs", tools: [] }],
+          messages: [{ id: "msg-9", role: "user", text: "Compare all my jobs", tools: [] }],
           can_retry: true,
           latest_run: failed,
         }),
@@ -512,8 +514,8 @@ describe("Conversation: a turn that failed", () => {
           finishTurn(w, chatRun({ id: "run-retry", kind: "chat_retry" }), {
             can_retry: false,
             messages: [
-              { role: "user", text: "Compare all my jobs", tools: [] },
-              { role: "assistant", text: "Here is the comparison.", tools: [] },
+              { id: "msg-10", role: "user", text: "Compare all my jobs", tools: [] },
+              { id: "msg-11", role: "assistant", text: "Here is the comparison.", tools: [] },
             ],
           }),
       }),
@@ -546,7 +548,7 @@ describe("Conversation: a turn that failed", () => {
       "Everything finished so far is saved. Continue to pick up from the last saved step.";
     serve({
       thread: makeThread({
-        messages: [{ role: "user", text: "What salary should I ask?", tools: [] }],
+        messages: [{ id: "msg-12", role: "user", text: "What salary should I ask?", tools: [] }],
         can_retry: true,
         latest_run: { ...failed, error_code: "action_failed", error_message: message },
       }),
@@ -564,7 +566,7 @@ describe("Conversation: a turn that failed", () => {
   it("offers no retry when the API says the answer cannot continue", async () => {
     serve({
       thread: makeThread({
-        messages: [{ role: "user", text: "Compare all my jobs", tools: [] }],
+        messages: [{ id: "msg-13", role: "user", text: "Compare all my jobs", tools: [] }],
         can_retry: false,
         latest_run: {
           ...failed,

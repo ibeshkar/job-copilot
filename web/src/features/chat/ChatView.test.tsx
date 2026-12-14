@@ -82,12 +82,14 @@ describe("ChatView", () => {
     await within(list).findByRole("link", { name: /Summarise my applications/ });
     const links = within(list).getAllByRole("link");
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
-      "/chat", // New chat
       `/chat?thread=${THREAD_ID}`,
       `/chat?thread=${OTHER_ID}`,
     ]);
-    expect(links[1]).toHaveAttribute("aria-current", "page");
-    expect(links[2]).not.toHaveAttribute("aria-current");
+    expect(links[0]).toHaveAttribute("aria-current", "page");
+    expect(links[1]).not.toHaveAttribute("aria-current");
+    // "New chat" is the header's primary action now, and the list is titled Recent chats.
+    expect(screen.getByRole("link", { name: "New chat" })).toHaveAttribute("href", "/chat");
+    expect(screen.getByRole("heading", { level: 2, name: "Recent chats" })).toBeInTheDocument();
     expect(
       await screen.findByRole("heading", { level: 2, name: "Summarise my applications this week" }),
     ).toBeInTheDocument();
