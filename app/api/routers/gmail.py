@@ -24,13 +24,14 @@ from app.api.deps import CurrentUser
 from app.api.routers.runs import RunOut
 from app.api.security import SESSION_COOKIE
 from app.config import get_settings
-from app.gmail import review, service
+from app.gmail import review, service, updates
 from app.gmail.schemas import (
     GmailConsentInfoOut,
     GmailDeleteDataOut,
     GmailDisconnectOut,
     GmailEvidenceListOut,
     GmailFixtureStateOut,
+    GmailInterviewDecisionOut,
     GmailJobEvidenceOut,
     GmailLabelOut,
     GmailOAuthStartOut,
@@ -41,6 +42,7 @@ from app.gmail.schemas import (
     GmailStatusOut,
     GmailSyncResultOut,
     GmailUndoOut,
+    GmailUpdatesOut,
 )
 from app.gmail.sync import PREVIEW_DEFAULT_LIMIT, PREVIEW_MAX_LIMIT
 from app.services import runs
@@ -335,6 +337,33 @@ def get_job_evidence(job_id: int, _user: CurrentUser) -> GmailJobEvidenceOut:
 def undo_move(event_id: int, _user: CurrentUser) -> GmailUndoOut:
     """Undo a move a message caused (the card's most recent move only)."""
     return review.undo_move(event_id)
+
+
+# ---------------------------------------------------------------- the Inbox
+
+
+@router.get("/updates")
+def list_updates(
+    _user: CurrentUser,
+    tab: Literal["all", "review", "alerts"] = "all",
+    cursor: Annotated[str | None, Query(max_length=200)] = None,
+    limit: Annotated[int, Query(ge=1, le=updates.PAGE_MAX)] = updates.PAGE_DEFAULT,
+) -> GmailUpdatesOut:
+    """The Inbox, newest first: kept messages (with their review item) and imported job-alert
+    emails. Structured data only; no email body, snippet or excerpt is stored or returned."""
+    return updates.list_updates(tab, cursor, limit)
+
+
+@router.post("/evidence/{evidence_id}/interview/confirm")
+def confirm_interview(evidence_id: int, _user: CurrentUser) -> GmailInterviewDecisionOut:
+    """Make the proposed interview time the card's next action ("Interview" at that time)."""
+    return updates.decide_interview(evidence_id, confirm=True)
+
+
+@router.post("/evidence/{evidence_id}/interview/dismiss")
+def dismiss_interview(evidence_id: int, _user: CurrentUser) -> GmailInterviewDecisionOut:
+    """Dismiss the proposed interview time; the card is not changed."""
+    return updates.decide_interview(evidence_id, confirm=False)
 
 
 # ---------------------------------------------------------------- disconnect and delete

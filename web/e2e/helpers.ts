@@ -108,3 +108,27 @@ export async function signOut(page: Page): Promise<void> {
   await page.getByRole("menuitem", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/login$/);
 }
+
+/** The two window sizes at which a workspace page must not scroll (docs/design/prompts/RULES.md). */
+export const FILL_WINDOW_SIZES = [
+  { width: 1585, height: 992 },
+  { width: 1280, height: 800 },
+] as const;
+
+/**
+ * Workspace pages fill the window, not more: at 1585 × 992 and 1280 × 800 the page itself does
+ * not scroll (its panes scroll on their own). Checks the page on screen at both sizes, then
+ * puts the window back to the size it had.
+ */
+export async function expectFillsWindow(page: Page, label: string): Promise<void> {
+  const before = page.viewportSize();
+  for (const size of FILL_WINDOW_SIZES) {
+    await page.setViewportSize(size);
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight), {
+        message: `${label} at ${size.width} × ${size.height}: page taller than the window by`,
+      })
+      .toBeLessThanOrEqual(0);
+  }
+  if (before) await page.setViewportSize(before);
+}

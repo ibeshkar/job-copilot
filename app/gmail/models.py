@@ -37,6 +37,11 @@ OUTCOME_DISMISSED = "dismissed"  # the user dismissed it in the review queue
 
 SUBJECT_MAX_CHARS = 200
 
+# The state of an interview-time proposal on an evidence row.
+INTERVIEW_PROPOSED = "proposed"
+INTERVIEW_CONFIRMED = "confirmed"
+INTERVIEW_DISMISSED = "dismissed"
+
 
 def aware(value: datetime | None) -> datetime | None:
     """SQLite returns naive datetimes; treat them as the UTC they were stored as."""
@@ -144,6 +149,12 @@ class GmailEvidence(SQLModel, table=True):
     outcome_reason: str = ""
     event_id: int | None = None  # the ApplicationEvent this message caused
     created_card: bool = False  # the import created the card for this message
+    # Interview invitations only: the start time local rules found in the message
+    # (app/gmail/interview_time.py), as a proposal the user confirms or dismisses in the Inbox.
+    # Only the moment and its zone are kept, never the text it was read from.
+    interview_at: datetime | None = None  # UTC
+    interview_tz: str | None = None  # IANA zone the time was stated in, e.g. "Europe/Berlin"
+    interview_state: str | None = None  # proposed | confirmed | dismissed
     processed_at: datetime = Field(default_factory=utc_now)
 
 

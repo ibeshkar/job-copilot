@@ -220,7 +220,8 @@ def test_a_card_shows_what_the_source_gave_and_names_what_it_did_not(offline) ->
     assert (senior.location, senior.remote, senior.seniority) == ("Berlin", "onsite", "senior")
     assert (senior.language, senior.language_source) == ("en", "detected")
     assert senior.posted_at == datetime(2026, 11, 26, 10, 0, tzinfo=UTC)
-    assert senior.description_excerpt.startswith("About the role You will build")
+    # The posting's own "About the role" heading is dropped (the page has its own).
+    assert senior.description_excerpt.startswith("You will build")
     assert senior.original_host == "www.arbeitnow.com" and senior.link_status == "ok"
     assert senior.not_provided == ["apply_url"]
     assert senior.actions.saved_job_id is None and senior.actions.board_status is None
@@ -576,7 +577,7 @@ def test_saving_creates_one_board_card_linked_to_the_listing(senior) -> None:
     )
     assert job.company == "Nordlicht Mobility GmbH" and job.user_id == ALICE.id
     # The posting text is on the card, so the fit analysis needs no download.
-    assert job.raw_text.startswith("About the role") and "Jetpack Compose" in job.raw_text
+    assert job.raw_text.startswith("You will build") and "Jetpack Compose" in job.raw_text
     assert saved.has_posting_text and saved.posting_text_chars == len(job.raw_text)
     assert saved.board_status == "saved"
     assert saved.listing.actions.saved_job_id == job.id

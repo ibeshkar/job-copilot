@@ -230,9 +230,7 @@ function IssueActions({ finding, suggestions, documentId, onOpenVersions }: Issu
           </Button>
         </div>
         <p className={classes.issueHint}>
-          Applying makes a new revision from{" "}
-          <UntrustedText as="span" text={suggestion.title} preserveLineBreaks={false} />; your
-          original file is kept.
+          Apply fix saves the change as a new revision and keeps your original file.
         </p>
         <ErrorAlert error={decide.error} title="The decision was not saved" />
       </>
@@ -336,11 +334,17 @@ export function IssueCard({
               </div>
             )}
             <div className={classes.suggested}>
-              <p className={classes.boxLabel}>Suggested fix</p>
-              <p className={classes.boxText}>
-                <UntrustedText as="span" text={finding.fix} />{" "}
-                <span className={ats.muted}>({FIX_KIND_LABEL[finding.fix_kind]}.)</span>
+              <p className={classes.boxLabel}>
+                Suggested fix
+                {/* An edit is applied with the buttons below; other kinds say who fixes it. */}
+                {finding.fix_kind === "suggestion" ? null : (
+                  <span className={classes.boxLabelNote}>
+                    {" "}
+                    · {FIX_KIND_LABEL[finding.fix_kind]}
+                  </span>
+                )}
               </p>
+              <UntrustedText as="p" text={finding.fix} className={classes.boxText} />
             </div>
             <IssueActions
               finding={finding}

@@ -2,18 +2,22 @@
 // Why: - Enter sends, Shift+Enter starts a new line (and Enter while an input method is
 //        composing a character does neither).
 //      - While the copilot is working, or while an approval card is open, nothing can be
-//        sent. The box is disabled and the reason replaces the hint above it (the box's
+//        sent. The box is disabled and the reason replaces the hint under it (the box's
 //        description, announced as a status), so the user knows what to do first.
+//      - The label is visually hidden (the placeholder says what to type); Send is an icon
+//        button named "Send". "Add documents" goes to Memory, where documents are added.
 //      - The text stays in the box until the server accepted it; a refused message (too
 //        long, empty) keeps the text and shows the reason under the box.
 // Used by: Conversation.
 
 "use client";
 
-import { Button, Textarea } from "@mantine/core";
+import { ActionIcon, Anchor, Textarea } from "@mantine/core";
 import { IconSend } from "@tabler/icons-react";
+import Link from "next/link";
 import { type FormEvent, type KeyboardEvent, type Ref } from "react";
 
+import { Icon } from "@/components";
 import type { ApiError } from "@/lib/api";
 
 import classes from "./chat.module.css";
@@ -33,10 +37,15 @@ export interface ComposerProps {
   maxChars?: number;
   /** True when unsent text is kept in this browser. */
   hasDraft?: boolean;
+  /** The box's placeholder ("Ask a follow-up…" once the chat has an answer). */
+  placeholder?: string;
   ref?: Ref<HTMLTextAreaElement>;
 }
 
 export const SEND_HINT = "Enter sends. Shift+Enter starts a new line.";
+export const FIRST_PLACEHOLDER = "Ask about your applications, your documents or a job posting";
+export const FOLLOW_UP_PLACEHOLDER = "Ask a follow-up…";
+export const DOCUMENTS_HREF = "/memory";
 
 export function Composer({
   value,
@@ -47,6 +56,7 @@ export function Composer({
   error = null,
   maxChars,
   hasDraft = false,
+  placeholder = FIRST_PLACEHOLDER,
   ref,
 }: ComposerProps) {
   const blocked = blockedReason !== null;
@@ -74,38 +84,50 @@ export function Composer({
 
   return (
     <form className={classes.composer} onSubmit={onSubmit} aria-label="Send a message">
-      <Textarea
-        ref={ref}
-        label="Message to the copilot"
-        description={blocked ? blockedReason : SEND_HINT}
-        descriptionProps={{
-          role: "status",
-          "data-testid": "composer-note",
-          "data-blocked": blocked ? "true" : undefined,
-        }}
-        placeholder="Ask about your applications, your documents or a job posting"
-        value={value}
-        onChange={(event) => onChange(event.currentTarget.value)}
-        onKeyDown={onKeyDown}
-        autosize
-        minRows={2}
-        maxRows={10}
-        disabled={blocked || sending}
-        error={fieldError}
-        data-testid="composer-input"
-      />
+      <div className={classes.composerBox}>
+        <Textarea
+          ref={ref}
+          label="Message to the copilot"
+          labelProps={{ className: classes.composerLabel }}
+          description={blocked ? blockedReason : SEND_HINT}
+          descriptionProps={{
+            role: "status",
+            "data-testid": "composer-note",
+            "data-blocked": blocked ? "true" : undefined,
+          }}
+          inputWrapperOrder={["label", "input", "description", "error"]}
+          placeholder={placeholder}
+          value={value}
+          onChange={(event) => onChange(event.currentTarget.value)}
+          onKeyDown={onKeyDown}
+          autosize
+          minRows={1}
+          maxRows={8}
+          disabled={blocked || sending}
+          error={fieldError}
+          className={classes.composerField}
+          classNames={{ input: classes.composerInput }}
+          data-testid="composer-input"
+        />
+        <ActionIcon
+          type="submit"
+          size={40}
+          radius="md"
+          aria-label="Send"
+          disabled={!canSend}
+          loading={sending}
+          className={classes.sendButton}
+        >
+          <Icon icon={IconSend} size={20} />
+        </ActionIcon>
+      </div>
       <div className={classes.composerFooter}>
         <p className={classes.composerNote}>
           {hasDraft && text.length > 0 && !sending ? "Unsent text is kept on this device." : ""}
         </p>
-        <Button
-          type="submit"
-          disabled={!canSend}
-          loading={sending}
-          rightSection={<IconSend size={16} aria-hidden="true" />}
-        >
-          Send
-        </Button>
+        <Anchor component={Link} href={DOCUMENTS_HREF} size="xs" className={classes.documentsLink}>
+          Add documents
+        </Anchor>
       </div>
     </form>
   );

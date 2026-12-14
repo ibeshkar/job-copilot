@@ -390,7 +390,7 @@ def test_greenhouse_maps_a_post_and_labels_what_the_board_does_not_say(clock) ->
         "nordlicht:4000101",
         "nordlicht",
     )
-    assert senior.description == "We build apps in Kotlin ."  # entity-encoded HTML, decoded once
+    assert senior.description == "We build apps in Kotlin."  # entity-encoded HTML, decoded once
     assert (senior.language, senior.language_source) == ("en", "provider")
     assert senior.posted_at.isoformat() == "2026-11-25T08:00:00+00:00"
     assert senior.tags == ("Engineering", "Berlin") and senior.remote == "unknown"
@@ -508,7 +508,7 @@ def test_the_search_tool_is_a_wrapper_over_the_adapter(tool, clock) -> None:
     assert [(x.title, x.remote, x.posted) for x in ads] == [
         ("Senior Android Engineer", False, "2026-11-26")
     ]
-    assert ads[0].description == "We build apps in Kotlin ."
+    assert ads[0].description == "We build apps in Kotlin."
     assert tool.urls == ["https://www.arbeitnow.com/api/job-board-api?page=1"]
 
 

@@ -34,6 +34,9 @@ from app.gmail.models import ORIGIN_FIXTURE
 
 MAILBOX_PATH = PROJECT_ROOT / "data" / "fixtures" / "gmail" / "mailbox.json"
 _GROUP = re.compile(r"\{([^}]*)\}")
+# In a fixture body, "[[date+2]]" is the message's day plus two days ("December 16"), so a
+# demo invitation names a day that is still ahead whenever the demo runs.
+_DATE_TOKEN = re.compile(r"\[\[date\+(\d{1,2})\]\]")
 _TERM = re.compile(r'"([^"]+)"|(\S+)')
 
 
@@ -91,6 +94,16 @@ class FixtureGmailClient:
         )
         return day
 
+    def _body(self, message: dict[str, Any]) -> str:
+        day = self._date(message)
+        return _DATE_TOKEN.sub(
+            lambda m: (
+                f"{(day + timedelta(days=int(m.group(1)))):%B} "
+                f"{(day + timedelta(days=int(m.group(1)))).day}"
+            ),
+            message["body"],
+        )
+
     def _visible(self) -> list[dict[str, Any]]:
         return [m for m in self._messages.values() if int(m.get("step", 0)) <= self._step]
 
@@ -111,7 +124,7 @@ class FixtureGmailClient:
                 {
                     "mimeType": "text/plain",
                     "filename": "",
-                    "body": {"data": _b64(message["body"])},
+                    "body": {"data": _b64(self._body(message))},
                 }
             ]
             if message.get("html"):
@@ -140,7 +153,7 @@ class FixtureGmailClient:
             "labelIds": list(message.get("labelIds") or []),
             "internalDate": str(int(self._date(message).timestamp() * 1000)),
             "historyId": str(self._history_ids[message["id"]]),
-            "snippet": re.sub(r"\s+", " ", message["body"])[:160],
+            "snippet": re.sub(r"\s+", " ", self._body(message))[:160],
             "payload": payload,
         }
 
@@ -159,7 +172,7 @@ class FixtureGmailClient:
             return False
         if before and stamp >= int(before.group(1)):
             return False
-        text = f"{message['subject']}\n{message['body']}"
+        text = f"{message['subject']}\n{self._body(message)}"
         sender = domain_of(message["from"].rsplit("<", 1)[-1])
         for group in _GROUP.findall(query):
             terms = [quoted or bare for quoted, bare in _TERM.findall(group)]

@@ -53,6 +53,7 @@ from app.guards.url_authorization import (
 from app.guards.url_guard import url_label
 from app.identity import current_user_id
 from app.memory.store import Preferences, Profile
+from app.prompts.provenance import current_provenance
 from app.tools.job_posting import FETCH_TOOL_NAME, posting_url
 from app.utils.errors import (
     AppError,
@@ -276,6 +277,30 @@ def _previous_reply(messages: list[AnyMessage]) -> str:
     return ""
 
 
+PROVENANCE_KEY = "app_provenance"  # in an answer's response_metadata
+
+
+def stamp_provenance(message: AIMessage) -> AIMessage:
+    """Note on the answer what produced it: the model, provider, gateway, prompt release and
+    the prompts rendered so far in this turn, and the run id. It is saved with the message in
+    the checkpointer (never sent to a model), so a rating of the answer can name them later
+    (app/services/chat_feedback.py). Outside a tracked run nothing is added."""
+    provenance = current_provenance()
+    if provenance is not None:
+        message.response_metadata = {
+            **(message.response_metadata or {}),
+            PROVENANCE_KEY: {
+                "model": provenance.model,
+                "provider": provenance.provider,
+                "gateway": provenance.gateway,
+                "prompt_release": provenance.prompt_release,
+                "prompt_versions": dict(provenance.prompt_versions),
+                "run_id": provenance.run_id,
+            },
+        }
+    return message
+
+
 def input_guard(state: CopilotState, deps: CopilotDeps) -> dict:
     """Two layers before the agent sees a message (docs/SECURITY.md):
 
@@ -303,10 +328,10 @@ def input_guard(state: CopilotState, deps: CopilotDeps) -> dict:
     except (StructuredOutputError, LLMRefusalError, OutputTruncatedError) as exc:
         # The error type only: the message itself is the user's text and stays out of logs.
         logger.warning("Topic check gave no usable verdict (%s); not answered", type(exc).__name__)
-        return {"messages": [AIMessage(GUARD_UNAVAILABLE_MESSAGE)]}
+        return {"messages": [stamp_provenance(AIMessage(GUARD_UNAVAILABLE_MESSAGE))]}
     if not verdict.on_topic:
         logger.info("Chat message refused as off-topic: %s", verdict.reason)
-        return {"messages": [AIMessage(OFF_TOPIC_MESSAGE)]}
+        return {"messages": [stamp_provenance(AIMessage(OFF_TOPIC_MESSAGE))]}
     return {}
 
 
@@ -325,7 +350,7 @@ def agent(state: CopilotState, deps: CopilotDeps) -> dict:
     )
     llm = deps.llm.bind_tools(tools) if (tools and deps.llm is not None) else deps.llm
     response = invoke_chat(llm, [system, *recent_messages(state["messages"])])
-    return {"messages": [response]}
+    return {"messages": [stamp_provenance(response)]}
 
 
 def approve(state: CopilotState, deps: CopilotDeps) -> Command:

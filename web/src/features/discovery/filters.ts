@@ -1,5 +1,5 @@
 // What: the filters of the stored-listings view, and how the Jobs page reads them from its
-//       address (`/jobs?view=saved&provider=linkedin`).
+//       address (`/jobs?view=saved&provider=linkedin`, `&alert=12` for one alert email).
 // Why: a plain module (no "use client"): the page's server component parses the query string
 //      with it, and the client views use the same types.
 // Used by: api.ts, SavedListingsView.tsx, src/app/(app)/jobs/page.tsx.
@@ -13,6 +13,8 @@ export interface ListingFilters {
   /** "yes" = on the board, "no" = not on it, "" = both. */
   saved: "yes" | "no" | "";
   q: string;
+  /** One imported job-alert email's listings (its import id), from the Inbox; "" = any. */
+  alertImport: string;
 }
 
 export const NO_FILTERS: ListingFilters = {
@@ -21,6 +23,7 @@ export const NO_FILTERS: ListingFilters = {
   dataOrigin: "",
   saved: "",
   q: "",
+  alertImport: "",
 };
 
 export type JobsViewName = "search" | "saved";
@@ -56,6 +59,7 @@ export function parseJobsQuery(query: Record<string, QueryValue>): {
       ...NO_FILTERS,
       sourceKind: among(one(query.source_kind), SOURCE_KINDS),
       provider: among(one(query.provider), PROVIDERS),
+      alertImport: /^\d{1,12}$/.test(one(query.alert)) ? one(query.alert) : "",
     },
   };
 }

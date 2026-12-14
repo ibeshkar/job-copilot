@@ -107,6 +107,9 @@ describe.each(schemes)("%s scheme", (scheme) => {
     ["page mark outline on a white page", s.pageMarkStroke, "#FFFFFF"],
     ["Gmail mark on info", s.gmailMark, s.info],
     ["accent border (selected card) on surface", s.accent, s.surface],
+    // The Inbox's open row: a blue leading edge on the selected fill, beside the list's lane.
+    ["accent leading edge (selected row) on selected", s.accent, s.selected],
+    ["accent leading edge (selected row) on lane", s.accent, s.lane],
     ["accent outline (drop target) on lane", s.accent, s.lane],
   ])("%s meets 3:1 for UI parts", (_name, fg, bg) => {
     expect(contrast(fg, bg)).toBeGreaterThanOrEqual(AA_UI);

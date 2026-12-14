@@ -1,21 +1,25 @@
-// What: the Copilot chat page: the list of chats and the open conversation.
+// What: the Copilot chat page: the open conversation (about 70 %) and Recent chats (about
+//       30 %, on the right), "New chat" as the header's primary action.
 // Why: the open chat is in the address (`/chat?thread=…`), so a reload, the Back button and
 //      a second tab all show the same chat. `/chat` without it is a new conversation; its
 //      first message creates the chat. On narrow screens the list opens in a drawer (focus
-//      is trapped in it, Escape closes it, focus returns to the "Chats" button).
+//      is trapped in it, Escape closes it, focus returns to the "Recent chats" button).
+//      The page fills the window (RULES): the conversation and the list scroll on their own
+//      and the composer stays at the bottom of the conversation.
 // Used by: src/app/(app)/chat/page.tsx.
 
 "use client";
 
-import { Button, Drawer } from "@mantine/core";
+import { Button, Drawer, Title } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
 import { notifications } from "@mantine/notifications";
-import { IconMessages } from "@tabler/icons-react";
+import { IconMessages, IconPlus } from "@tabler/icons-react";
+import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
-import { ConfirmDialog, PageHeader } from "@/components";
+import { ConfirmDialog, Icon, PageHeader } from "@/components";
 import type { ApiError } from "@/lib/api";
 import { sanitizeUntrustedText } from "@/lib/untrusted";
 
@@ -84,25 +88,33 @@ export function ChatView() {
   const deleteTitle = sanitizeUntrustedText(toDelete?.title, { maxChars: 80 }) || "New chat";
 
   return (
-    <>
+    <div data-fill-viewport data-testid="chat-page">
       <PageHeader
         title="Copilot Chat"
-        description="Ask about your applications or have the copilot make a change — it asks before it changes anything."
+        description="Ask about your applications. The copilot asks before it changes anything."
+        action={
+          <Button
+            component={Link}
+            href={NEW_CHAT_HREF}
+            leftSection={<Icon icon={IconPlus} size={20} />}
+          >
+            New chat
+          </Button>
+        }
         secondaryActions={
           <Button
             variant="default"
             hiddenFrom="sm"
-            leftSection={<IconMessages size={16} aria-hidden="true" />}
+            leftSection={<Icon icon={IconMessages} size={16} />}
             onClick={drawer.open}
             aria-haspopup="dialog"
           >
-            Chats
+            Recent chats
           </Button>
         }
       />
       <SetupNotice />
       <div className={classes.layout}>
-        <aside className={classes.sidebar}>{list()}</aside>
         <div className={classes.main}>
           <Conversation
             key={threadId ?? "new"}
@@ -112,13 +124,19 @@ export function ChatView() {
             onOptimisticChange={setOptimistic}
           />
         </div>
+        <aside className={classes.sidebar} aria-labelledby="recent-chats-title">
+          <Title order={2} size="h4" id="recent-chats-title" className={classes.sidebarTitle}>
+            Recent chats
+          </Title>
+          {list()}
+        </aside>
       </div>
 
       <Drawer
         opened={drawerOpened}
         onClose={drawer.close}
-        title="Chats"
-        position="left"
+        title="Recent chats"
+        position="right"
         size="20rem"
         closeButtonProps={{ "aria-label": "Close the list of chats" }}
       >
@@ -140,6 +158,6 @@ export function ChatView() {
         “{deleteTitle}” and all its messages will be removed. This can&apos;t be undone. Changes the
         copilot already made to your board stay.
       </ConfirmDialog>
-    </>
+    </div>
   );
 }

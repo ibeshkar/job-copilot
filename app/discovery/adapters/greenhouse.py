@@ -115,7 +115,7 @@ def map_job(raw: object, board_token: str, data_origin: str = "live") -> RawList
     location = derive.one_line(place.get("name"), 200) if isinstance(place, dict) else None
     # Greenhouse entity-encodes the HTML of a post, so it is decoded once before stripping.
     markup = html.unescape(str(raw.get("content") or ""))
-    description = derive.plain_text(markup, DESCRIPTION_MAX_CHARS)
+    description = derive.description_text(markup, DESCRIPTION_MAX_CHARS)
     language = raw.get("language")
     has_language = isinstance(language, str) and _LANGUAGE.match(language) is not None
     url = links.public_https_url(raw.get("absolute_url"))

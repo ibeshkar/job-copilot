@@ -24,6 +24,10 @@ export type GmailDisconnect = Schemas["GmailDisconnectOut"];
 export type GmailDeleteData = Schemas["GmailDeleteDataOut"];
 export type GmailFixtureState = Schemas["GmailFixtureStateOut"];
 export type GmailOAuthStart = Schemas["GmailOAuthStartOut"];
+export type GmailUpdate = Schemas["GmailUpdateOut"];
+export type GmailUpdates = Schemas["GmailUpdatesOut"];
+export type GmailInterview = Schemas["GmailInterviewOut"];
+export type GmailInterviewDecision = Schemas["GmailInterviewDecisionOut"];
 export type Board = Schemas["Board"];
 export type JobCard = Schemas["JobCard"];
 

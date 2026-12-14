@@ -320,12 +320,38 @@
   padding: var(--jc-page-padding);
 }
 
-/* A page that fills the window (the Applications board marks its root with
-   data-fill-viewport) gets a flex column: its root takes the height the banner leaves. Other
-   pages keep normal block flow. */
+/* Workspace pages fill the window, not more (docs/design/prompts/RULES.md). A page marks its
+   root with data-fill-viewport (board, Find jobs, CV Studio; later Inbox, Chat, Help) and every
+   wrapper between the root and its scrolling panes with data-fill. From 960 px the content
+   area is exactly the window's height under the header; the root and each data-fill wrapper
+   are flex columns that take the height left, and the panes at the end of that chain
+   (SplitView's list and detail, the board's columns) scroll on their own, so the page itself
+   never does. Below 960 px pages flow and scroll normally (one pane at a time). Other pages
+   keep normal block flow. */
 .content:has(> [data-fill-viewport]) {
   display: flex;
   flex-direction: column;
+}
+
+.content > [data-fill-viewport],
+.content [data-fill-viewport] [data-fill] {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* Inside a filled page, a hidden data-fill wrapper (an inactive tab panel) stays hidden. */
+.content [data-fill-viewport] [data-fill][hidden] {
+  display: none;
+}
+
+@media (min-width: 60em) {
+  .content:has(> [data-fill-viewport]) {
+    height: calc(100dvh - var(--app-shell-header-offset, 0rem));
+    min-height: 0;
+  }
 }
 
 .drawerHeader {

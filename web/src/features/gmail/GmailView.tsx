@@ -1,28 +1,40 @@
-// What: the Gmail application-tracking page. It reads the mailbox status and shows the view
+// What: the Inbox (Gmail application tracking). It reads the mailbox status and shows the view
 //       that state asks for:
 //         not connected / disconnected -> explanation, period, consent, Connect
 //         not configured               -> "the administrator has not set this up"
 //         reconnect needed             -> why, and Reconnect
 //         connected, nothing imported  -> period and label, Preview, Import
-//         imported (or syncing)        -> status, Sync now, review queue, what happened
-//       plus Disconnect / Delete imported data wherever there is something to end or remove.
-// Why: one obvious first action per state, and exactly one filled button per view.
+//         imported (or syncing)        -> the Inbox: Synced chip, Sync now, Settings, tabs
+//                                         (All updates / Needs review / Job alerts) and the
+//                                         update list beside the open update
+//       and, behind "Settings" (`?view=settings`), the connection facts, the demo mailbox,
+//       the move timeline and Disconnect / Delete imported data.
+// Why: one obvious first action per state, and exactly one filled button per view. The tab,
+//      the open update and the settings view are kept in the address.
 // Used by: src/app/(app)/gmail/page.tsx.
 
 "use client";
 
-import { Button, Skeleton } from "@mantine/core";
+import { Button, Skeleton, Tabs } from "@mantine/core";
+import { IconRefresh, IconSettings } from "@tabler/icons-react";
 import { useQueryClient } from "@tanstack/react-query";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
-import { ErrorAlert, PageHeader, RunProgress, StatusBadge } from "@/components";
+import { ErrorAlert, Icon, LinkButton, PageHeader, RunProgress, StatusBadge } from "@/components";
 import { useAuthStatus, useStartRun } from "@/hooks";
 import { api, unwrap } from "@/lib/api";
 
 import { ConsentPanel } from "./ConsentPanel";
 import { DataControls, deletedSummary } from "./DataControls";
+import { GmailSyncChip } from "../board/GmailSyncChip";
+
 import { FixtureDemo } from "./FixtureDemo";
+import { syncSummary } from "./format";
 import classes from "./gmail.module.css";
+import { INBOX_TABS, INBOX_TAB_LABELS, parseInboxTab, type InboxTab } from "./inbox";
+import inbox from "./inbox.module.css";
+import { InboxView } from "./InboxView";
 import { ImportSetup } from "./ImportSetup";
 import { MoveTimeline } from "./MoveTimeline";
 import { Notice, type NoticeTone } from "./Notice";
@@ -47,9 +59,12 @@ const IDLE_STATUS_POLL_MS = 60_000;
 
 interface PageNotice {
   tone: NoticeTone;
-  title: string;
+  title?: string;
   text: string;
 }
+
+/** The Inbox's settings: connection, demo mailbox, move timeline and data controls. */
+export const SETTINGS_HREF = "/gmail?view=settings";
 
 export interface GmailViewProps {
   /** How the Google sign-in ended, read from the page address by the server component. */
@@ -58,6 +73,11 @@ export interface GmailViewProps {
 
 export function GmailView({ returnOutcome = null }: GmailViewProps) {
   const queryClient = useQueryClient();
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const settingsView = params.get("view") === "settings";
+  const tab = parseInboxTab(params.get("tab"));
   const auth = useAuthStatus();
   const statusQuery = useGmailStatus();
   const status = statusQuery.data;
@@ -148,6 +168,208 @@ export function GmailView({ returnOutcome = null }: GmailViewProps) {
     activity.run?.kind === "gmail_import" ? "Importing your applications" : "Checking for new mail";
   const origin = status.data_origin ?? (offlineMode ? "fixture" : null);
 
+  const syncButton = (
+    <Button
+      variant="default"
+      leftSection={<Icon icon={IconRefresh} size={20} />}
+      onClick={startSync}
+      loading={syncStarter.isStarting}
+      disabled={syncing}
+    >
+      Sync now
+    </Button>
+  );
+  const progress = (
+    <>
+      <ErrorAlert
+        error={syncStarter.error}
+        title="Couldn't start the sync"
+        onRetry={startSync}
+        retrying={syncStarter.isStarting}
+      />
+      <RunProgress
+        run={activity.run}
+        title={activityTitle}
+        headingLevel={3}
+        pollError={activity.pollError}
+        onRetry={startSync}
+        retrying={syncStarter.isStarting}
+        hideWhenSucceeded
+      />
+    </>
+  );
+  const notices = (
+    <>
+      <ReturnNotice outcome={outcome} connected={status.connected} />
+      {notice ? (
+        <Notice tone={notice.tone} role="status" title={notice.title} testId="gmail-notice">
+          <p>{notice.text}</p>
+        </Notice>
+      ) : null}
+    </>
+  );
+  const dataControls = (
+    <DataControls
+      status={status}
+      onDisconnected={(result) => {
+        activity.clear();
+        syncStarter.reset();
+        importStarter.reset();
+        setNotice({
+          tone: result.revoked === false ? "amber" : "green",
+          title: "Gmail was disconnected",
+          text: result.data_deleted
+            ? `${result.message} ${deletedSummary(result.data_deleted)}`
+            : result.message,
+        });
+        if (settingsView) router.replace(pathname, { scroll: false });
+      }}
+      onDataDeleted={(result) => {
+        activity.clear();
+        setNotice({
+          tone: "green",
+          title: "Imported data was deleted",
+          text: deletedSummary(result),
+        });
+      }}
+    />
+  );
+  const lastResult = latest.data?.result ?? null;
+
+  // ---- The Inbox: a connected, imported mailbox -------------------------------------------
+  if (showsSync && !settingsView) {
+    const changeTab = (next: string | null): void => {
+      const value: InboxTab = parseInboxTab(next);
+      // The open update belongs to one tab.
+      const query = new URLSearchParams(params.toString());
+      query.delete("update");
+      if (value === "all") query.delete("tab");
+      else query.set("tab", value);
+      const text = query.toString();
+      setNotice(null);
+      router.replace(text ? `${pathname}?${text}` : pathname, { scroll: false });
+    };
+    return (
+      // A workspace page: it fills the window and its list and open update scroll on their
+      // own (data-fill-viewport / data-fill, see shell.module.css).
+      <Tabs
+        value={tab}
+        onChange={changeTab}
+        keepMounted={false}
+        data-fill-viewport
+        className={inbox.page}
+        data-testid="gmail-page"
+        data-state={state}
+        data-view="inbox"
+      >
+        <PageHeader
+          title={PAGE_TITLE}
+          meta={origin === "fixture" ? <StatusBadge kind="origin" value={origin} /> : null}
+          secondaryActions={
+            <>
+              <GmailSyncChip asLink={false} />
+              <LinkButton
+                href={SETTINGS_HREF}
+                variant="subtle"
+                leftSection={<Icon icon={IconSettings} size={20} />}
+              >
+                Settings
+              </LinkButton>
+            </>
+          }
+          action={syncButton}
+          tabs={
+            <Tabs.List aria-label="Inbox views" className={inbox.tabsList}>
+              {INBOX_TABS.map((value) => (
+                <Tabs.Tab
+                  key={value}
+                  value={value}
+                  rightSection={
+                    value === "review" && status.review_open > 0 ? (
+                      <span className={inbox.tabCount} data-testid="inbox-review-count">
+                        {status.review_open}
+                      </span>
+                    ) : null
+                  }
+                  aria-label={
+                    value === "review"
+                      ? `${INBOX_TAB_LABELS[value]}: ${status.review_open} waiting`
+                      : undefined
+                  }
+                >
+                  {INBOX_TAB_LABELS[value]}
+                </Tabs.Tab>
+              ))}
+            </Tabs.List>
+          }
+        />
+        <div className={inbox.top}>
+          {notices}
+          {progress}
+          {status.last_error ? (
+            <Notice
+              tone="red"
+              role="alert"
+              title="The last sync had a problem"
+              testId="gmail-last-error"
+            >
+              <p>{status.last_error.message} Nothing already imported was lost.</p>
+              <Button variant="default" size="xs" onClick={startSync} disabled={syncBusy}>
+                Try the sync again
+              </Button>
+            </Notice>
+          ) : null}
+        </div>
+        {INBOX_TABS.map((value) => (
+          <Tabs.Panel key={value} value={value} data-fill>
+            <InboxView
+              tab={value}
+              lastResult={lastResult?.message ? syncSummary(lastResult) : null}
+              onOutcome={(result) => setNotice({ tone: result.tone, text: result.text })}
+            />
+          </Tabs.Panel>
+        ))}
+      </Tabs>
+    );
+  }
+
+  // ---- Settings of an imported mailbox ---------------------------------------------------
+  if (showsSync) {
+    return (
+      <>
+        <PageHeader
+          title="Inbox settings"
+          breadcrumbs={[{ label: PAGE_TITLE, href: "/gmail" }, { label: "Settings" }]}
+          meta={origin ? <StatusBadge kind="origin" value={origin} /> : null}
+          action={syncButton}
+        />
+        <div
+          className={classes.page}
+          data-testid="gmail-page"
+          data-state={state}
+          data-view="settings"
+        >
+          {notices}
+          <StatusHeader
+            status={status}
+            syncing={syncing}
+            lastResult={lastResult}
+            onSync={startSync}
+            syncDisabled={syncBusy}
+          >
+            {progress}
+          </StatusHeader>
+          {offlineMode && status.data_origin === "fixture" && status.fixture ? (
+            <FixtureDemo fixture={status.fixture} disabled={syncBusy} />
+          ) : null}
+          <MoveTimeline enabled />
+          {dataControls}
+        </div>
+      </>
+    );
+  }
+
+  // ---- Not connected, being set up, or needing to reconnect ------------------------------
   return (
     <>
       <PageHeader
@@ -170,22 +392,10 @@ export function GmailView({ returnOutcome = null }: GmailViewProps) {
             ) : null}
           </>
         }
-        action={
-          showsSync ? (
-            <Button onClick={startSync} loading={syncStarter.isStarting} disabled={syncing}>
-              Sync now
-            </Button>
-          ) : undefined
-        }
       />
 
       <div className={classes.page} data-testid="gmail-page" data-state={state}>
-        <ReturnNotice outcome={outcome} connected={status.connected} />
-        {notice ? (
-          <Notice tone={notice.tone} role="status" title={notice.title} testId="gmail-notice">
-            <p>{notice.text}</p>
-          </Notice>
-        ) : null}
+        {notices}
 
         {state === "not_connected" || state === "disconnected" || state === "not_configured" ? (
           <>
@@ -243,32 +453,6 @@ export function GmailView({ returnOutcome = null }: GmailViewProps) {
           </>
         ) : null}
 
-        {showsSync ? (
-          <StatusHeader
-            status={status}
-            syncing={syncing}
-            lastResult={latest.data?.result ?? null}
-            onSync={startSync}
-            syncDisabled={syncBusy}
-          >
-            <ErrorAlert
-              error={syncStarter.error}
-              title="Couldn't start the sync"
-              onRetry={startSync}
-              retrying={syncStarter.isStarting}
-            />
-            <RunProgress
-              run={activity.run}
-              title={activityTitle}
-              headingLevel={3}
-              pollError={activity.pollError}
-              onRetry={startSync}
-              retrying={syncStarter.isStarting}
-              hideWhenSucceeded
-            />
-          </StatusHeader>
-        ) : null}
-
         {hasMailboxData ? (
           <>
             <ReviewQueue enabled />
@@ -276,33 +460,7 @@ export function GmailView({ returnOutcome = null }: GmailViewProps) {
           </>
         ) : null}
 
-        {showsSync && offlineMode && status.data_origin === "fixture" && status.fixture ? (
-          <FixtureDemo fixture={status.fixture} disabled={syncBusy} />
-        ) : null}
-
-        <DataControls
-          status={status}
-          onDisconnected={(result) => {
-            activity.clear();
-            syncStarter.reset();
-            importStarter.reset();
-            setNotice({
-              tone: result.revoked === false ? "amber" : "green",
-              title: "Gmail was disconnected",
-              text: result.data_deleted
-                ? `${result.message} ${deletedSummary(result.data_deleted)}`
-                : result.message,
-            });
-          }}
-          onDataDeleted={(result) => {
-            activity.clear();
-            setNotice({
-              tone: "green",
-              title: "Imported data was deleted",
-              text: deletedSummary(result),
-            });
-          }}
-        />
+        {dataControls}
       </div>
     </>
   );

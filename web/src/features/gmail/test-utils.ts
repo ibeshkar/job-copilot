@@ -16,6 +16,8 @@ import type {
   GmailReviewItem,
   GmailStatus,
   JobCard,
+  GmailUpdate,
+  GmailUpdates,
 } from "./types";
 
 export interface CallInit {
@@ -86,6 +88,9 @@ export const P = {
   data: "/api/v1/gmail/data",
   board: "/api/v1/jobs/board",
   run: "/api/v1/runs/{run_id}",
+  updates: "/api/v1/gmail/updates",
+  interviewConfirm: "/api/v1/gmail/evidence/{evidence_id}/interview/confirm",
+  interviewDismiss: "/api/v1/gmail/evidence/{evidence_id}/interview/dismiss",
 } as const;
 
 export const SCOPE = "https://www.googleapis.com/auth/gmail.readonly";
@@ -334,4 +339,84 @@ export function makeBoard(cards: JobCard[]) {
       cards: cards.filter((card) => card.status === status),
     })),
   };
+}
+
+/** An Inbox row: the interview invitation that moved card 1 (override for other kinds). */
+export function makeUpdate(overrides: Partial<GmailUpdate> = {}): GmailUpdate {
+  const message = makeEvidence();
+  return {
+    id: `message-${message.id}`,
+    kind: "message",
+    state: "board_updated",
+    date: message.date,
+    data_origin: "fixture",
+    detected_type: "Interview invitation",
+    message,
+    job: {
+      id: 1,
+      title: "Machine Learning Engineer",
+      company: "Nordlicht Robotics",
+      company_domain: null,
+      status: "interview",
+      next_action: null,
+      next_action_date: null,
+    },
+    review: null,
+    alert: null,
+    ...overrides,
+  };
+}
+
+/** An Inbox row for the open review item (`makeReviewItem`). */
+export function makeReviewUpdate(overrides: Partial<GmailUpdate> = {}): GmailUpdate {
+  const review = makeReviewItem();
+  return makeUpdate({
+    id: `message-${review.message.id}`,
+    state: "needs_review",
+    date: review.message.date,
+    message: review.message,
+    job: null,
+    review,
+    ...overrides,
+  });
+}
+
+/** An Inbox row for an imported LinkedIn job-alert email. */
+export function makeAlertUpdate(overrides: Partial<GmailUpdate> = {}): GmailUpdate {
+  return makeUpdate({
+    id: "alert-3",
+    kind: "alert",
+    state: "job_alert",
+    date: "2026-11-21T08:00:00Z",
+    detected_type: "Job alert",
+    message: null,
+    job: null,
+    alert: {
+      import_id: 3,
+      portal: "linkedin",
+      portal_label: "LinkedIn",
+      portal_domain: "linkedin.com",
+      created: 2,
+      updated: 1,
+      skipped: 0,
+      listing_count: 3,
+      has_listing_ids: true,
+    },
+    ...overrides,
+  });
+}
+
+/** One page of the Inbox with these rows. */
+export function makeUpdates(items: GmailUpdate[], overrides: Partial<GmailUpdates> = {}) {
+  return {
+    items,
+    next_cursor: null,
+    counts: {
+      all: items.length,
+      review: items.filter((item) => item.state === "needs_review").length,
+      alerts: items.filter((item) => item.kind === "alert").length,
+    },
+    gmail_account: null,
+    ...overrides,
+  } satisfies GmailUpdates;
 }

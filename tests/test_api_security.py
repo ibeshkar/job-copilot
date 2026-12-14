@@ -16,6 +16,7 @@ PATH_VALUES = {
     "session_id": "1",
     "revision_id": "0" * 32,
     "thread_id": "chat-000000000000",
+    "message_id": "some-message",
     "key": "some-key",
     "run_id": "0" * 32,
 }

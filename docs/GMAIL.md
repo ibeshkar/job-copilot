@@ -30,8 +30,11 @@ it to board cards with evidence, and move a card when a message clearly confirms
    and evidence stored, and only now does the background sync start.
 7. **Sync**: in the background every `GMAIL_SYNC_INTERVAL_MINUTES`, and on demand
    (`POST /gmail/sync`).
-8. **Review queue** (`GET /gmail/review`, accept / reject), **why a card moved**
-   (`GET /gmail/jobs/{job_id}/evidence`) and **undo** (`POST /gmail/events/{event_id}/undo`).
+8. **The Inbox** (`GET /gmail/updates?tab=all|review|alerts&cursor=…`, section 6a): every
+   kept message and imported job-alert email, newest first, with the review queue
+   (`GET /gmail/review`, accept / reject), **why a card moved**
+   (`GET /gmail/jobs/{job_id}/evidence`), **undo** (`POST /gmail/events/{event_id}/undo`)
+   and the interview time to confirm (`POST /gmail/evidence/{id}/interview/confirm|dismiss`).
 9. **Disconnect** (`POST /gmail/disconnect`) and **delete imported data**
    (`DELETE /gmail/data`).
 
@@ -153,6 +156,48 @@ subject, matched words and the move (`from_status`, `to_status`, `evidence_at`,
 `source_ref`, `reason`, `can_undo`). Undo calls `board.undo`, which records a manual
 correction, so no mail re-applies the move.
 
+## 6a. The Inbox
+
+`GET /gmail/updates` (`app/gmail/updates.py`) is one per-user list of
+- the kept messages (`gmail_evidence`, except rows still `pending`), each with its review
+  item when there is one, the card it is about (as the card is now) and its move;
+- the imported job-alert emails (`discovery_alert_import`): portal, counts, and whether the
+  import kept its listing ids (then Find jobs opens exactly those:
+  `GET /discovery/listings?alert_import=<id>`, UI `/jobs?view=saved&alert=<id>`).
+
+Newest first by the email's date; on the same moment messages come before alerts, then the
+higher id. Tabs: `all`, `review` (messages with an open review item) and `alerts`. Pages of up
+to 100 rows; `next_cursor` is an opaque key of the last row (base64 of date, kind and id),
+and a malformed cursor answers 422. `counts` gives each tab's size, `gmail_account` the
+connected address for "Open in Gmail" (null for the demo mailbox). Each row's `state` is
+`board_updated`, `needs_review`, `job_alert`, `linked`, `dismissed` or `undone`.
+
+Nothing in a row comes from a message body: subject, sender domain and name, the matched
+words, extracted employer/role/requisition id, and the move. `tests/test_gmail_updates.py`
+checks that no sentence of any fixture body appears in any Inbox, evidence or review response,
+and that no Gmail table has a column for message text.
+
+**Interview time proposal.** For an *interview invitation* the sync reads the body (in
+memory, as for classification) and `app/gmail/interview_time.py` looks for one date with a
+time next to it, with fixed rules, no model: English ("December 16 at 10:00 CET",
+"Tuesday, Dec 16th, 2:30 pm (UTC)", "at 10:00 CET on December 16") and German
+("am 16.12. um 10 Uhr", "16. Dezember 2026 um 14:30 Uhr", "16.12.2026, 10:00 Uhr MEZ").
+CET/CEST/MEZ/MESZ read as Europe/Berlin, UTC/GMT as UTC; **a time without a zone is read as
+Europe/Berlin** (the app's market). A date without a year is this year's, or next year's when
+this year's is more than half a year before the email. No proposal when anything is unclear:
+no date, a date without a time, a relative day ("next Tuesday"), two different times ("Monday
+or Tuesday"), a day in the past or more than a year ahead. Only the moment (UTC), its zone and
+the proposal's state (`proposed` / `confirmed` / `dismissed`) are kept on the evidence row
+(`interview_at`, `interview_tz`, `interview_state`), never the text around it. Confirming
+(`POST /gmail/evidence/{id}/interview/confirm`) sets the card's next action to "Interview"
+with that date and time through the same path as editing it on the board; dismissing changes
+nothing on the card. Both work once; a message without a card cannot be confirmed.
+
+**Open in Gmail** is built in the browser:
+`https://mail.google.com/mail/?authuser=<connected address>#all/<thread id>`, or a Gmail search
+for the subject when the thread id cannot be used. Demo messages say "Sample message, not in
+Gmail" instead. Not verified against a real account (section 11).
+
 ## 7. Sync engine
 
 Checked against Google's [Gmail synchronization guide][sync] and the
@@ -211,7 +256,8 @@ supported deployment (the same scope as `docs/PERSISTENCE.md`).
 
 ## 8. What is stored, and what never is
 
-Per job-related message (`gmail_evidence`):
+Per job-related message (`gmail_evidence`; migration 60 adds the interview-time columns to
+databases made before them):
 
 | Kept | Notes |
 |---|---|
@@ -224,6 +270,7 @@ Per job-related message (`gmail_evidence`):
 | Kind, confidence, matched words | The words a rule matched (at most 6 signals of 80 characters). |
 | Employer, role, requisition id | Extracted values. |
 | Card link, outcome, event id | What the message did. |
+| Interview time, zone, state | Interview invitations only: the proposed start (section 6a). |
 
 Also stored: the mailbox address (shown masked), the encrypted tokens, the cursor, and
 review items (candidate card ids, scores, reasons).
@@ -321,6 +368,8 @@ documentation and on the in-memory stub only:
   not Gmail's ranking or tokenisation, in particular for German compound words);
 - real history behaviour: using the profile's `historyId` as the first cursor, `labelId`
   filtering, and how soon a cursor expires;
+- "Open in Gmail": that `#all/<thread id>` with `authuser=<address>` opens the thread in the
+  right account (Gmail's address format is not documented as an API);
 - quota behaviour under a large mailbox. The engine reads messages one by one (no batch
   requests) and relies on bounded retries.
 

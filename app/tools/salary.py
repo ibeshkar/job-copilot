@@ -38,6 +38,7 @@ from app.config import get_settings
 from app.db import repo
 from app.memory import store
 from app.services.observability import track_run
+from app.tools.cards import card_or_none, salary_card
 from app.tools.company import WebResult, format_results, web_search
 from app.utils.errors import ConfigError, ExternalServiceError, GuardBlockedError
 from app.utils.logging import get_logger, log_exception
@@ -574,12 +575,16 @@ def describe_estimate(job_id: int, estimate: SalaryEstimate) -> str:
     "estimate_salary",
     description=TOOL_DESCRIPTIONS["estimate_salary"],
     args_schema=EstimateSalaryArgs,
+    response_format="content_and_artifact",
 )
-def estimate_salary(job_id: int, refresh: bool = False) -> str:
+def estimate_salary(job_id: int, refresh: bool = False) -> tuple[str, dict | None]:
+    """Text for the model; the salary card (app/tools/cards.py) as the artifact, which the
+    model never sees. Called with plain arguments, the tool returns the text only."""
     estimate = None if refresh else saved_estimate(job_id)
     if estimate is None:
         # Its own action in the usage log, also when it runs inside a chat turn. The budget
         # joins the chat turn's budget when there is one (app/agent/budget.py).
         with track_run("estimate_salary", job_id=job_id), workflow_budget("estimate_salary"):
             estimate = estimate_for_job(job_id)
-    return describe_estimate(job_id, estimate)
+    card = card_or_none(salary_card, job_id, estimate)
+    return describe_estimate(job_id, estimate), card

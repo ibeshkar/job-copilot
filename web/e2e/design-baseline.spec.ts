@@ -48,6 +48,8 @@ interface Ids {
   jobId: number;
   documentId: number;
   threadId: string;
+  /** The Inbox update of the interview invitation that moved a card (as in the mockup). */
+  updateId: string;
 }
 
 // Every web/src/app/**/page.tsx. "/" only redirects (to /board), but it is a route too.
@@ -67,6 +69,10 @@ const ROUTES: Route[] = [
   { name: "cv-tailor", path: (ids) => `/cv/${ids.documentId}?tab=tailor`, signedIn: true },
   { name: "cv-versions", path: (ids) => `/cv/${ids.documentId}?tab=versions`, signedIn: true },
   { name: "gmail", path: "/gmail", signedIn: true },
+  { name: "gmail-update", path: (ids) => `/gmail?update=${ids.updateId}`, signedIn: true },
+  { name: "gmail-review", path: "/gmail?tab=review", signedIn: true },
+  { name: "gmail-alerts", path: "/gmail?tab=alerts", signedIn: true },
+  { name: "gmail-settings", path: "/gmail?view=settings", signedIn: true },
   { name: "chat", path: "/chat", signedIn: true },
   // The same route with a saved chat open (the salary estimate, as in the chat mockup).
   { name: "chat-thread", path: (ids) => `/chat?thread=${ids.threadId}`, signedIn: true },
@@ -249,10 +255,14 @@ async function lookUpIds(page: Page): Promise<Ids> {
   }[];
   const thread = threads.find((t) => t.title.startsWith("What salary")) ?? threads[0];
   const document = documents[0];
-  if (!job || !document || !thread) {
+  const updates = (await (await page.request.get("/api/v1/gmail/updates?limit=100")).json()) as {
+    items: { id: string; state: string }[];
+  };
+  const update = updates.items.find((u) => u.state === "board_updated") ?? updates.items[0];
+  if (!job || !document || !thread || !update) {
     throw new Error("The mockup fixture is not loaded: run sh scripts/design_baseline.sh");
   }
-  return { jobId: job.id, documentId: document.id, threadId: thread.id };
+  return { jobId: job.id, documentId: document.id, threadId: thread.id, updateId: update.id };
 }
 
 test.describe("design baseline @design-baseline", () => {

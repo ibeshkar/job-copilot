@@ -177,7 +177,7 @@ export function SearchBar({
         Separate several places with commas.
       </VisuallyHidden>
 
-      <div className={classes.filterRow}>
+      <div className={classes.filterChips} role="group" aria-label="Search filters">
         <FilterMenu
           label="Remote & hybrid"
           title="Work mode"

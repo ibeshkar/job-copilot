@@ -194,7 +194,12 @@ matches per search are stored (`DISCOVERY_MAX_RESULTS`).
 Posting text, email content and imported links are untrusted.
 
 - Text is stored and returned as **plain text**: tags are removed, scripts and styles with
-  their content. The client renders text, never HTML. An instruction inside a posting is just
+  their content. Inline tags (bold, links, spans) leave no space behind, so no space comes
+  before punctuation ("<strong>Kotlin</strong>, Java" → "Kotlin, Java"); a posting's opening
+  "About the role" heading (or "About this job", "Über die Rolle", …) is dropped, because
+  Find jobs shows the description under its own "About the role" heading
+  (`app/discovery/derive.py`, `description_text`). Listings already stored keep their old
+  text until their source delivers them again. The client renders text, never HTML. An instruction inside a posting is just
   text; when a discovered role is analysed, it goes through the same trust boundary as any
   posting (docs/SECURITY.md).
 - A link is stored only if it is `https`, has a public host name (no IP address, no
@@ -245,14 +250,14 @@ no board event (`test_no_board_event_is_written_by_search_import_or_opening_link
 ## 9. Data
 
 Tables (`app/discovery/models.py`, created by `create_all`; migration 50 adds the saved-search
-columns to databases made before them):
+columns and migration 51 the alert imports' listing ids to databases made before them):
 
 | Table | Content |
 |---|---|
 | `discovery_listing` | One role from one source for one user: provider, provider job id, labels (`source_kind`: `live_search`, `imported_alert`, `manual_entry`; `data_origin`: `live`, `fixture`), title, company, location, work mode, seniority, language, posting date, plain-text description (max 20,000 characters), tags, validated links and `link_status`, group id, first seen / last seen / fetched, and the user's actions (opened, application link opened, saved → `Job.id`, applied confirmed) |
 | `discovery_source` | Per user and source (per board for Greenhouse): enabled, alert opt-in and when, last successful fetch, last count, last error, back-off until |
 | `discovery_search` | Per user and set of criteria: the criteria, when it ran, how often, the ordered result ids with scores and each source's status; `name` (the user's name for it, else its query is shown) and `pinned` (a saved search). The newest 50 unpinned searches are kept; pinned ones (at most 20) are never pruned |
-| `discovery_alert_import` | Per user, portal and message id: when it was received and the counts. Never the body |
+| `discovery_alert_import` | Per user, portal and message id: when it was received, the counts and the ids of the listings it created or updated (`listing_ids_json`, since migration 51; earlier imports have `[]`). Never the body. The Inbox lists these rows and opens exactly their listings with `GET /discovery/listings?alert_import=<id>` (UI: `/jobs?view=saved&alert=<id>`; another user's import answers 404) |
 
 ## 10. Offline mode and fixtures
 

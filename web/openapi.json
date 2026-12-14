@@ -272,6 +272,40 @@
         "title": "AnswerFeedback",
         "type": "object"
       },
+      "AnswerFeedbackOut": {
+        "description": "The current user's rating of one answer.",
+        "properties": {
+          "message_id": {
+            "title": "Message Id",
+            "type": "string"
+          },
+          "note": {
+            "default": "",
+            "title": "Note",
+            "type": "string"
+          },
+          "rating": {
+            "enum": [
+              "up",
+              "down"
+            ],
+            "title": "Rating",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "message_id",
+          "rating",
+          "updated_at"
+        ],
+        "title": "AnswerFeedbackOut",
+        "type": "object"
+      },
       "AnswerRequest": {
         "properties": {
           "question_number": {
@@ -824,6 +858,31 @@
         "title": "Body_upload_cv_api_v1_ats_documents_post",
         "type": "object"
       },
+      "CardSource": {
+        "description": "A web page a salary figure came from.",
+        "properties": {
+          "retrieved": {
+            "format": "date",
+            "title": "Retrieved",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "url",
+          "retrieved"
+        ],
+        "title": "CardSource",
+        "type": "object"
+      },
       "ChatApprovalState": {
         "properties": {
           "pending": {
@@ -868,7 +927,23 @@
         "type": "object"
       },
       "ChatMessage": {
+        "description": "One bubble. `id` is stable (the checkpointed message's id, never its position); rate\nan answer with it. `feedback` is the current user's rating of an answer, if any.",
         "properties": {
+          "feedback": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AnswerFeedbackOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "default": "",
+            "title": "Id",
+            "type": "string"
+          },
           "role": {
             "enum": [
               "user",
@@ -1048,6 +1123,96 @@
           "talking_points"
         ],
         "title": "CompanyBrief",
+        "type": "object"
+      },
+      "CompanyCard": {
+        "description": "What `research_company` found. `domain` and `location` come from the user's board (a\ncard for this employer), never from the web results, so the logo is never a guess.",
+        "properties": {
+          "domain": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Domain"
+          },
+          "facts": {
+            "items": {
+              "$ref": "#/components/schemas/CompanyFact"
+            },
+            "title": "Facts",
+            "type": "array"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
+          },
+          "kind": {
+            "const": "company",
+            "default": "company",
+            "title": "Kind",
+            "type": "string"
+          },
+          "location": {
+            "default": "",
+            "title": "Location",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "CompanyCard",
+        "type": "object"
+      },
+      "CompanyFact": {
+        "description": "One search result about the company: its first sentence and where it is from.",
+        "properties": {
+          "published": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "title",
+          "url"
+        ],
+        "title": "CompanyFact",
         "type": "object"
       },
       "CompanyResearchOut": {
@@ -4670,6 +4835,29 @@
         "title": "FailureInfo",
         "type": "object"
       },
+      "FeedbackRequest": {
+        "properties": {
+          "note": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Note",
+            "type": "string"
+          },
+          "rating": {
+            "enum": [
+              "up",
+              "down"
+            ],
+            "title": "Rating",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rating"
+        ],
+        "title": "FeedbackRequest",
+        "type": "object"
+      },
       "FitCounts": {
         "properties": {
           "met": {
@@ -4831,6 +5019,66 @@
           }
         },
         "title": "FixtureImportRequest",
+        "type": "object"
+      },
+      "GmailAlertUpdateOut": {
+        "description": "One imported job-alert email: its listings went to Find jobs, never to the board.",
+        "properties": {
+          "created": {
+            "title": "Created",
+            "type": "integer"
+          },
+          "has_listing_ids": {
+            "title": "Has Listing Ids",
+            "type": "boolean"
+          },
+          "import_id": {
+            "title": "Import Id",
+            "type": "integer"
+          },
+          "listing_count": {
+            "title": "Listing Count",
+            "type": "integer"
+          },
+          "portal": {
+            "title": "Portal",
+            "type": "string"
+          },
+          "portal_domain": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Portal Domain"
+          },
+          "portal_label": {
+            "title": "Portal Label",
+            "type": "string"
+          },
+          "skipped": {
+            "title": "Skipped",
+            "type": "integer"
+          },
+          "updated": {
+            "title": "Updated",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "import_id",
+          "portal",
+          "portal_label",
+          "created",
+          "updated",
+          "skipped",
+          "listing_count",
+          "has_listing_ids"
+        ],
+        "title": "GmailAlertUpdateOut",
         "type": "object"
       },
       "GmailCandidateOut": {
@@ -5142,6 +5390,16 @@
             "title": "Id",
             "type": "integer"
           },
+          "interview": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GmailInterviewOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "job_id": {
             "anyOf": [
               {
@@ -5343,6 +5601,54 @@
           }
         },
         "title": "GmailImportRequest",
+        "type": "object"
+      },
+      "GmailInterviewDecisionOut": {
+        "description": "What confirming or dismissing an interview-time proposal did.",
+        "properties": {
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "update": {
+            "$ref": "#/components/schemas/GmailUpdateOut"
+          }
+        },
+        "required": [
+          "update",
+          "message"
+        ],
+        "title": "GmailInterviewDecisionOut",
+        "type": "object"
+      },
+      "GmailInterviewOut": {
+        "description": "The interview start local rules found in an invitation: a proposal the user confirms\n(it then becomes the card's next action) or dismisses. Never the text it came from.",
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "proposed",
+              "confirmed",
+              "dismissed"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "timezone",
+          "state"
+        ],
+        "title": "GmailInterviewOut",
         "type": "object"
       },
       "GmailJobEvidenceOut": {
@@ -6426,6 +6732,231 @@
           "message"
         ],
         "title": "GmailUndoOut",
+        "type": "object"
+      },
+      "GmailUpdateCountsOut": {
+        "properties": {
+          "alerts": {
+            "title": "Alerts",
+            "type": "integer"
+          },
+          "all": {
+            "title": "All",
+            "type": "integer"
+          },
+          "review": {
+            "title": "Review",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "all",
+          "review",
+          "alerts"
+        ],
+        "title": "GmailUpdateCountsOut",
+        "type": "object"
+      },
+      "GmailUpdateJobOut": {
+        "description": "The card a message is about, as it is now.",
+        "properties": {
+          "company": {
+            "title": "Company",
+            "type": "string"
+          },
+          "company_domain": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company Domain"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "next_action": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Action"
+          },
+          "next_action_date": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Action Date"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "company",
+          "status"
+        ],
+        "title": "GmailUpdateJobOut",
+        "type": "object"
+      },
+      "GmailUpdateOut": {
+        "description": "One row of the Inbox: a kept message (with its review item, if any) or an imported\njob-alert email. Structured data only: no body, snippet or excerpt exists to return.",
+        "properties": {
+          "alert": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GmailAlertUpdateOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "data_origin": {
+            "enum": [
+              "live",
+              "fixture"
+            ],
+            "title": "Data Origin",
+            "type": "string"
+          },
+          "date": {
+            "format": "date-time",
+            "title": "Date",
+            "type": "string"
+          },
+          "detected_type": {
+            "title": "Detected Type",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "job": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GmailUpdateJobOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "kind": {
+            "enum": [
+              "message",
+              "alert"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GmailEvidenceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "review": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GmailReviewItemOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "state": {
+            "enum": [
+              "board_updated",
+              "needs_review",
+              "job_alert",
+              "linked",
+              "dismissed",
+              "undone"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "state",
+          "date",
+          "data_origin",
+          "detected_type"
+        ],
+        "title": "GmailUpdateOut",
+        "type": "object"
+      },
+      "GmailUpdatesOut": {
+        "description": "A page of the Inbox, newest first. `next_cursor` asks for the next page.",
+        "properties": {
+          "counts": {
+            "$ref": "#/components/schemas/GmailUpdateCountsOut"
+          },
+          "gmail_account": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gmail Account"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/GmailUpdateOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "counts"
+        ],
+        "title": "GmailUpdatesOut",
         "type": "object"
       },
       "GmailWindowRequest": {
@@ -10193,6 +10724,171 @@
         "title": "SalaryBadge",
         "type": "object"
       },
+      "SalaryCard": {
+        "description": "What `estimate_salary` computed for one job. With `enough_data` false there is no\nrange: too few usable figures, and the tool does not guess.",
+        "properties": {
+          "company": {
+            "title": "Company",
+            "type": "string"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "enum": [
+                  "high",
+                  "medium",
+                  "low"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "currency": {
+            "default": "EUR",
+            "title": "Currency",
+            "type": "string"
+          },
+          "enough_data": {
+            "title": "Enough Data",
+            "type": "boolean"
+          },
+          "figures": {
+            "title": "Figures",
+            "type": "integer"
+          },
+          "from_posting": {
+            "default": false,
+            "title": "From Posting",
+            "type": "boolean"
+          },
+          "gross": {
+            "default": true,
+            "title": "Gross",
+            "type": "boolean"
+          },
+          "high": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "High"
+          },
+          "job_id": {
+            "title": "Job Id",
+            "type": "integer"
+          },
+          "kind": {
+            "const": "salary",
+            "default": "salary",
+            "title": "Kind",
+            "type": "string"
+          },
+          "location": {
+            "default": "",
+            "title": "Location",
+            "type": "string"
+          },
+          "low": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Low"
+          },
+          "pay_basis": {
+            "default": "unknown",
+            "enum": [
+              "base",
+              "total",
+              "unknown"
+            ],
+            "title": "Pay Basis",
+            "type": "string"
+          },
+          "period": {
+            "const": "yearly",
+            "default": "yearly",
+            "title": "Period",
+            "type": "string"
+          },
+          "posting_salary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Posting Salary"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "seniority": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seniority"
+          },
+          "source_count": {
+            "title": "Source Count",
+            "type": "integer"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/CardSource"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "typical": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Typical"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "job_id",
+          "role",
+          "company",
+          "enough_data",
+          "figures",
+          "source_count",
+          "updated_at"
+        ],
+        "title": "SalaryCard",
+        "type": "object"
+      },
       "SalaryDataPoint": {
         "description": "One salary figure the LLM found in a search result or the posting (not yet checked).",
         "properties": {
@@ -11862,7 +12558,7 @@
         "type": "object"
       },
       "ToolUseOut": {
-        "description": "One tool call of an answer. `result` is the tool's output as plain text (cut after\n1,500 characters); it may quote web pages or postings and must be rendered as text.",
+        "description": "One tool call of an answer. `result` is the tool's output as plain text (cut after\n1,500 characters); it may quote web pages or postings and must be rendered as text.\n`card` is the tool's structured output where it has one (`estimate_salary`,\n`research_company`; app/tools/cards.py): its titles and snippets come from the web and\nare untrusted text too; its links are http(s) only.",
         "properties": {
           "args": {
             "additionalProperties": {
@@ -11870,6 +12566,31 @@
             },
             "title": "Args",
             "type": "object"
+          },
+          "card": {
+            "anyOf": [
+              {
+                "discriminator": {
+                  "mapping": {
+                    "company": "#/components/schemas/CompanyCard",
+                    "salary": "#/components/schemas/SalaryCard"
+                  },
+                  "propertyName": "kind"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/SalaryCard"
+                  },
+                  {
+                    "$ref": "#/components/schemas/CompanyCard"
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Card"
           },
           "label": {
             "title": "Label",
@@ -14702,6 +15423,155 @@
         ]
       }
     },
+    "/api/v1/chat/threads/{thread_id}/messages/{message_id}/feedback": {
+      "delete": {
+        "description": "Take back the rating of one answer.",
+        "operationId": "clear_answer_rating_api_v1_chat_threads__thread_id__messages__message_id__feedback_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "thread_id",
+            "required": true,
+            "schema": {
+              "title": "Thread Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "message_id",
+            "required": true,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 1,
+              "title": "Message Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Clear Answer Rating",
+        "tags": [
+          "chat"
+        ]
+      },
+      "post": {
+        "description": "Rate one answer (\ud83d\udc4d / \ud83d\udc4e, an optional note). Rating it again replaces the rating. The\nrating keeps the model, provider and prompt versions that produced the answer. An answer\nid that is not in this thread, or a user's message, answers 404.",
+        "operationId": "rate_answer_api_v1_chat_threads__thread_id__messages__message_id__feedback_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "thread_id",
+            "required": true,
+            "schema": {
+              "title": "Thread Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "message_id",
+            "required": true,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 1,
+              "title": "Message Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedbackRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnswerFeedbackOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Rate Answer",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
     "/api/v1/chat/threads/{thread_id}/retry": {
       "post": {
         "description": "Continue an answer that broke off, from its last saved step.",
@@ -14900,7 +15770,7 @@
     },
     "/api/v1/discovery/listings": {
       "get": {
-        "description": "Stored listings (search matches, imported alerts, manual entries) with label filters.",
+        "description": "Stored listings (search matches, imported alerts, manual entries) with label filters.\n`alert_import`: only the listings one imported job-alert email created or updated (the\nInbox's \"Imported N listings\").",
         "operationId": "list_listings_api_v1_discovery_listings_get",
         "parameters": [
           {
@@ -14992,6 +15862,23 @@
                 }
               ],
               "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "alert_import",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Alert Import"
             }
           },
           {
@@ -17157,6 +18044,132 @@
         ]
       }
     },
+    "/api/v1/gmail/evidence/{evidence_id}/interview/confirm": {
+      "post": {
+        "description": "Make the proposed interview time the card's next action (\"Interview\" at that time).",
+        "operationId": "confirm_interview_api_v1_gmail_evidence__evidence_id__interview_confirm_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "evidence_id",
+            "required": true,
+            "schema": {
+              "title": "Evidence Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GmailInterviewDecisionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Confirm Interview",
+        "tags": [
+          "gmail"
+        ]
+      }
+    },
+    "/api/v1/gmail/evidence/{evidence_id}/interview/dismiss": {
+      "post": {
+        "description": "Dismiss the proposed interview time; the card is not changed.",
+        "operationId": "dismiss_interview_api_v1_gmail_evidence__evidence_id__interview_dismiss_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "evidence_id",
+            "required": true,
+            "schema": {
+              "title": "Evidence Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GmailInterviewDecisionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Dismiss Interview",
+        "tags": [
+          "gmail"
+        ]
+      }
+    },
     "/api/v1/gmail/fixture/advance": {
       "post": {
         "description": "Offline demo only: let the next batch of synthetic mail arrive (\"simulate new mail\").",
@@ -18120,6 +19133,104 @@
           }
         },
         "summary": "Get Latest Sync",
+        "tags": [
+          "gmail"
+        ]
+      }
+    },
+    "/api/v1/gmail/updates": {
+      "get": {
+        "description": "The Inbox, newest first: kept messages (with their review item) and imported job-alert\nemails. Structured data only; no email body, snippet or excerpt is stored or returned.",
+        "operationId": "list_updates_api_v1_gmail_updates_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "tab",
+            "required": false,
+            "schema": {
+              "default": "all",
+              "enum": [
+                "all",
+                "review",
+                "alerts"
+              ],
+              "title": "Tab",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GmailUpdatesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "List Updates",
         "tags": [
           "gmail"
         ]

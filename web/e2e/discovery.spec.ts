@@ -8,7 +8,14 @@
 
 import { expect, test, type BrowserContext, type Locator, type Page } from "@playwright/test";
 
-import { SCREENSHOT_DIR, authStatus, ensureSignedIn, ownAccount, watchPage } from "./helpers";
+import {
+  SCREENSHOT_DIR,
+  authStatus,
+  ensureSignedIn,
+  expectFillsWindow,
+  ownAccount,
+  watchPage,
+} from "./helpers";
 
 // One account for this file: the journey expects a board with none of the fixture roles on it.
 const ACCOUNT = ownAccount("discovery");
@@ -244,6 +251,8 @@ test.describe("job discovery (offline fixture data)", () => {
     await expect(firstDetail).toContainText("Fixture data");
     expect(searchStarts).toHaveLength(1);
     await expectHeadingOrder(page);
+    // A workspace page: the results and the open role scroll on their own, the page does not.
+    await expectFillsWindow(page, "Find jobs, search results");
 
     // All sources: narrowing to sources does not search again.
     const sourcesMenu = await openMenu(page, /^Sources: all/);
@@ -525,6 +534,7 @@ test.describe("job discovery (offline fixture data)", () => {
     await expect(page.getByTestId("listing-count")).toContainText("listings");
     await page.getByRole("combobox", { name: "Origin" }).selectOption("imported_alert");
     await expect(page.getByTestId("listing-count")).toContainText("12 listings");
+    await expectFillsWindow(page, "Find jobs, saved and imported");
 
     await page.goto("/jobs/sources");
     for (const portal of PORTALS) {

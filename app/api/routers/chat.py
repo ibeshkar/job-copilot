@@ -9,20 +9,23 @@
 # Used by: app/api/main.py (`ROUTER_MODULES`), the web app's chat page.
 #
 # The result of a chat run: {"thread_id", "reply", "tools_used", "awaiting_approval"}.
+# Ratings of answers: POST / DELETE /threads/{id}/messages/{message_id}/feedback
+# (app/services/chat_feedback.py).
 
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, Response, status
+from fastapi import APIRouter, Path, Response, status
 from pydantic import BaseModel, Field, JsonValue
 
 from app import config as C
 from app.api.deps import CurrentUser
 from app.api.routers.runs import RunOut
 from app.api.run_helpers import IdempotencyKey, launch
-from app.services import chat_api, copilot, runs
+from app.services import chat_api, chat_feedback, copilot, runs
 from app.services.chat_api import chat_subject
 from app.services.workspace_views import aware
+from app.tools.cards import ToolCard
 
 router = APIRouter(prefix="/chat", tags=["chat"])
 
@@ -35,18 +38,41 @@ class ThreadSummary(BaseModel):
 
 class ToolUseOut(BaseModel):
     """One tool call of an answer. `result` is the tool's output as plain text (cut after
-    1,500 characters); it may quote web pages or postings and must be rendered as text."""
+    1,500 characters); it may quote web pages or postings and must be rendered as text.
+    `card` is the tool's structured output where it has one (`estimate_salary`,
+    `research_company`; app/tools/cards.py): its titles and snippets come from the web and
+    are untrusted text too; its links are http(s) only."""
 
     name: str
     label: str
     args: dict[str, JsonValue]
     result: str = ""
+    card: ToolCard | None = None
+
+
+class AnswerFeedbackOut(BaseModel):
+    """The current user's rating of one answer."""
+
+    message_id: str
+    rating: Literal["up", "down"]
+    note: str = ""
+    updated_at: datetime
 
 
 class ChatMessage(BaseModel):
+    """One bubble. `id` is stable (the checkpointed message's id, never its position); rate
+    an answer with it. `feedback` is the current user's rating of an answer, if any."""
+
+    id: str = ""
     role: Literal["user", "assistant"]
     text: str = ""
     tools: list[ToolUseOut] = Field(default_factory=list)
+    feedback: AnswerFeedbackOut | None = None
+
+
+class FeedbackRequest(BaseModel):
+    rating: Literal["up", "down"]
+    note: str = Field(default="", max_length=chat_feedback.NOTE_MAX_CHARS)
 
 
 class PendingActionOut(BaseModel):
@@ -134,6 +160,17 @@ def _approval(pending: chat_api.PendingApproval | None) -> PendingApprovalOut | 
     )
 
 
+def _feedback(rating: chat_feedback.AnswerRating | None) -> AnswerFeedbackOut | None:
+    if rating is None:
+        return None
+    return AnswerFeedbackOut(
+        message_id=rating.message_id,
+        rating=rating.rating,
+        note=rating.note,
+        updated_at=aware(rating.updated_at),
+    )
+
+
 @router.get("/config")
 def chat_config(_user: CurrentUser) -> ChatConfig:
     return ChatConfig(
@@ -159,13 +196,16 @@ def create_thread(_user: CurrentUser) -> ThreadSummary:
 def get_thread(thread_id: str, _user: CurrentUser) -> ThreadOut:
     info = chat_api.thread_info(thread_id)
     latest = runs.latest(chat_subject(thread_id))
+    rated = chat_feedback.ratings(thread_id)
     return ThreadOut(
         **_summary(info),
         messages=[
             ChatMessage(
+                id=turn.id,
                 role=turn.role,
                 text=turn.text,
                 tools=[ToolUseOut(**vars(use)) for use in turn.tools],
+                feedback=_feedback(rated.get(turn.id)) if turn.role == "assistant" else None,
             )
             for turn in copilot.get_history(thread_id)
         ],
@@ -240,3 +280,31 @@ def retry_answer(
         lambda _checked, progress: chat_api.run_retry(thread_id, progress),
         join_active=True,
     )
+
+
+@router.post("/threads/{thread_id}/messages/{message_id}/feedback")
+def rate_answer(
+    thread_id: str,
+    message_id: Annotated[str, Path(min_length=1, max_length=100)],
+    body: FeedbackRequest,
+    _user: CurrentUser,
+) -> AnswerFeedbackOut:
+    """Rate one answer (👍 / 👎, an optional note). Rating it again replaces the rating. The
+    rating keeps the model, provider and prompt versions that produced the answer. An answer
+    id that is not in this thread, or a user's message, answers 404."""
+    rating = chat_feedback.rate(thread_id, message_id, body.rating, body.note)
+    return _feedback(rating)  # type: ignore[return-value]
+
+
+@router.delete(
+    "/threads/{thread_id}/messages/{message_id}/feedback",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+def clear_answer_rating(
+    thread_id: str,
+    message_id: Annotated[str, Path(min_length=1, max_length=100)],
+    _user: CurrentUser,
+) -> Response:
+    """Take back the rating of one answer."""
+    chat_feedback.clear(thread_id, message_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

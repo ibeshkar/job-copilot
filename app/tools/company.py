@@ -324,9 +324,15 @@ def format_results(results: list[WebResult]) -> str:
     "research_company",
     description=TOOL_DESCRIPTIONS["research_company"],
     args_schema=ResearchCompanyArgs,
+    response_format="content_and_artifact",
 )
-def research_company(company: str, focus: str | None = None) -> str:
+def research_company(company: str, focus: str | None = None) -> tuple[str, dict | None]:
+    """Text for the model; the company card (app/tools/cards.py) as the artifact, which the
+    model never sees. Called with plain arguments, the tool returns the text only."""
+    from app.tools.cards import card_or_none, company_card  # cards imports the db layer
+
     results = search_company(company, focus)
     if not results:
-        return f"No web results found for {company}."
-    return wrap("untrusted_web_content", format_results(results))
+        return f"No web results found for {company}.", None
+    card = card_or_none(company_card, company, results)
+    return wrap("untrusted_web_content", format_results(results)), card

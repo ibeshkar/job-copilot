@@ -269,6 +269,32 @@ class ChatThread(SQLModel, table=True):
     updated_at: datetime = Field(default_factory=utc_now)
 
 
+class ChatFeedback(SQLModel, table=True):
+    """A thumbs up/down on one copilot answer, with an optional note. One per user and answer:
+    rating again replaces it. The answer is named by its checkpointed message id (stable), and
+    the row keeps what produced the answer, copied from the message when it was rated."""
+
+    __tablename__ = "chat_feedback"
+    __table_args__ = (
+        UniqueConstraint("user_id", "thread_id", "message_id", name="uq_chat_feedback_message"),
+    )
+
+    id: int | None = Field(default=None, primary_key=True)
+    user_id: int = Field(index=True)
+    thread_id: str = Field(index=True)
+    message_id: str
+    rating: str  # "up" or "down"
+    note: str = ""
+    model: str | None = None
+    provider: str | None = None
+    gateway: str | None = None
+    prompt_release: str | None = None
+    prompt_versions_json: str | None = None
+    run_id: str | None = None
+    created_at: datetime = Field(default_factory=utc_now)
+    updated_at: datetime = Field(default_factory=utc_now)
+
+
 class DraftApproval(SQLModel, table=True):
     """The draft revision the user approved for a job (at most one per job).
 

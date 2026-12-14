@@ -88,9 +88,12 @@ def thread_info(thread_id: str) -> ThreadInfo:
 
 
 def delete_thread(thread_id: str) -> None:
-    """Delete one of the current user's chats with its messages."""
+    """Delete one of the current user's chats with its messages and the user's ratings."""
+    from app.services import chat_feedback  # it reads threads through this module
+
     require_thread(thread_id)
     copilot.delete_thread(thread_id)
+    chat_feedback.delete_for_thread(thread_id)
 
 
 # ---------------------------------------------------------------- approvals

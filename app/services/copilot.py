@@ -28,13 +28,19 @@ from sqlalchemy.exc import IntegrityError
 from sqlmodel import select
 
 from app.agent.budget import workflow_budget
-from app.agent.copilot_graph import chat_config, get_copilot_graph, user_message_input
+from app.agent.copilot_graph import (
+    PROVENANCE_KEY,
+    chat_config,
+    get_copilot_graph,
+    user_message_input,
+)
 from app.config import get_settings
 from app.db import repo
 from app.db.models import ChatThread, utc_now
 from app.identity import LOCAL_USER, current_user_id
 from app.prompts.trust import display_text
 from app.services.observability import track_run
+from app.tools.cards import CompanyCard, SalaryCard, parse_card
 from app.tools.registry import TOOL_LABELS, enabled_tool_names
 from app.utils.errors import AppError, ConfigError, NotFoundError, friendly_message
 from app.utils.logging import get_logger, log_exception
@@ -89,15 +95,24 @@ class ToolUse:
     label: str
     args: dict
     result: str = ""
+    card: SalaryCard | CompanyCard | None = None  # the tool's structured output, if it has one
 
 
 @dataclass
 class ChatTurn:
-    """One message bubble: the user's message, or the copilot's answer with its tool uses."""
+    """One message bubble: the user's message, or the copilot's answer with its tool uses.
+
+    `id` is the id of the checkpointed message the bubble starts with (the user's message, or
+    the answer's first model message), so it stays the same however the thread grows. A
+    retry that continues an answer adds messages to the same bubble and keeps its id.
+    `provenance` is what produced the answer's last model message (None if not recorded).
+    """
 
     role: Literal["user", "assistant"]
     text: str = ""
     tools: list[ToolUse] = field(default_factory=list)
+    id: str = ""
+    provenance: dict | None = None
 
 
 @dataclass
@@ -544,20 +559,25 @@ def get_history(thread_id: str) -> list[ChatTurn]:
     uses: dict[str, ToolUse] = {}
     for message in messages:
         if isinstance(message, HumanMessage):
-            turns.append(ChatTurn("user", str(message.content)))
+            turns.append(ChatTurn("user", str(message.content), id=message.id or ""))
             continue
         if not turns or turns[-1].role != "assistant":
-            turns.append(ChatTurn("assistant"))
+            turns.append(ChatTurn("assistant", id=message.id or ""))
         turn = turns[-1]
         if isinstance(message, AIMessage):
             if message.content:
                 turn.text = f"{turn.text}\n\n{message.content}".strip()
+            provenance = (message.response_metadata or {}).get(PROVENANCE_KEY)
+            if isinstance(provenance, dict):
+                turn.provenance = provenance
             for call in message.tool_calls:
                 use = ToolUse(call["name"], label_for(call["name"]), call["args"])
                 uses[call["id"]] = use
                 turn.tools.append(use)
         elif isinstance(message, ToolMessage) and message.tool_call_id in uses:
-            uses[message.tool_call_id].result = _for_display(message)[:RESULT_PREVIEW_CHARS]
+            use = uses[message.tool_call_id]
+            use.result = _for_display(message)[:RESULT_PREVIEW_CHARS]
+            use.card = parse_card(use.name, message.artifact)
     return turns
 
 

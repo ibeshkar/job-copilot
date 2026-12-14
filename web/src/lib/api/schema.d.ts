@@ -611,6 +611,32 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/chat/threads/{thread_id}/messages/{message_id}/feedback": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Rate Answer
+     * @description Rate one answer (👍 / 👎, an optional note). Rating it again replaces the rating. The
+     *     rating keeps the model, provider and prompt versions that produced the answer. An answer
+     *     id that is not in this thread, or a user's message, answers 404.
+     */
+    post: operations["rate_answer_api_v1_chat_threads__thread_id__messages__message_id__feedback_post"];
+    /**
+     * Clear Answer Rating
+     * @description Take back the rating of one answer.
+     */
+    delete: operations["clear_answer_rating_api_v1_chat_threads__thread_id__messages__message_id__feedback_delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/chat/threads/{thread_id}/retry": {
     parameters: {
       query?: never;
@@ -679,6 +705,8 @@ export interface paths {
     /**
      * List Listings
      * @description Stored listings (search matches, imported alerts, manual entries) with label filters.
+     *     `alert_import`: only the listings one imported job-alert email created or updated (the
+     *     Inbox's "Imported N listings").
      */
     get: operations["list_listings_api_v1_discovery_listings_get"];
     put?: never;
@@ -1227,6 +1255,46 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/gmail/evidence/{evidence_id}/interview/confirm": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Confirm Interview
+     * @description Make the proposed interview time the card's next action ("Interview" at that time).
+     */
+    post: operations["confirm_interview_api_v1_gmail_evidence__evidence_id__interview_confirm_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/gmail/evidence/{evidence_id}/interview/dismiss": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Dismiss Interview
+     * @description Dismiss the proposed interview time; the card is not changed.
+     */
+    post: operations["dismiss_interview_api_v1_gmail_evidence__evidence_id__interview_dismiss_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/gmail/fixture/advance": {
     parameters: {
       query?: never;
@@ -1505,6 +1573,27 @@ export interface paths {
      * @description The latest import or sync run and what it did.
      */
     get: operations["get_latest_sync_api_v1_gmail_sync_latest_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/gmail/updates": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Updates
+     * @description The Inbox, newest first: kept messages (with their review item) and imported job-alert
+     *     emails. Structured data only; no email body, snippet or excerpt is stored or returned.
+     */
+    get: operations["list_updates_api_v1_gmail_updates_get"];
     put?: never;
     post?: never;
     delete?: never;
@@ -2855,6 +2944,29 @@ export interface components {
        */
       star_parts: ("situation" | "task" | "action" | "result")[];
     };
+    /**
+     * AnswerFeedbackOut
+     * @description The current user's rating of one answer.
+     */
+    AnswerFeedbackOut: {
+      /** Message Id */
+      message_id: string;
+      /**
+       * Note
+       * @default
+       */
+      note: string;
+      /**
+       * Rating
+       * @enum {string}
+       */
+      rating: "up" | "down";
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+    };
     /** AnswerRequest */
     AnswerRequest: {
       /** Question Number */
@@ -3083,6 +3195,21 @@ export interface components {
        */
       file: string;
     };
+    /**
+     * CardSource
+     * @description A web page a salary figure came from.
+     */
+    CardSource: {
+      /**
+       * Retrieved
+       * Format: date
+       */
+      retrieved: string;
+      /** Title */
+      title: string;
+      /** Url */
+      url: string;
+    };
     /** ChatApprovalState */
     ChatApprovalState: {
       pending?: components["schemas"]["PendingApprovalOut"] | null;
@@ -3099,8 +3226,18 @@ export interface components {
       /** Starter Prompts */
       starter_prompts: string[];
     };
-    /** ChatMessage */
+    /**
+     * ChatMessage
+     * @description One bubble. `id` is stable (the checkpointed message's id, never its position); rate
+     *     an answer with it. `feedback` is the current user's rating of an answer, if any.
+     */
     ChatMessage: {
+      feedback?: components["schemas"]["AnswerFeedbackOut"] | null;
+      /**
+       * Id
+       * @default
+       */
+      id: string;
       /**
        * Role
        * @enum {string}
@@ -3191,6 +3328,45 @@ export interface components {
        * @description Technologies the company is known to use
        */
       tech_stack: string[];
+    };
+    /**
+     * CompanyCard
+     * @description What `research_company` found. `domain` and `location` come from the user's board (a
+     *     card for this employer), never from the web results, so the logo is never a guess.
+     */
+    CompanyCard: {
+      /** Domain */
+      domain?: string | null;
+      /** Facts */
+      facts?: components["schemas"]["CompanyFact"][];
+      /** Job Id */
+      job_id?: number | null;
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      kind: "company";
+      /**
+       * Location
+       * @default
+       */
+      location: string;
+      /** Name */
+      name: string;
+    };
+    /**
+     * CompanyFact
+     * @description One search result about the company: its first sentence and where it is from.
+     */
+    CompanyFact: {
+      /** Published */
+      published?: string | null;
+      /** Text */
+      text: string;
+      /** Title */
+      title: string;
+      /** Url */
+      url: string;
     };
     /** CompanyResearchOut */
     CompanyResearchOut: {
@@ -4841,6 +5017,19 @@ export interface components {
       /** Run Id */
       run_id: string;
     };
+    /** FeedbackRequest */
+    FeedbackRequest: {
+      /**
+       * Note
+       * @default
+       */
+      note: string;
+      /**
+       * Rating
+       * @enum {string}
+       */
+      rating: "up" | "down";
+    };
     /** FitCounts */
     FitCounts: {
       /**
@@ -4912,6 +5101,30 @@ export interface components {
     FixtureImportRequest: {
       /** Portals */
       portals?: ("linkedin" | "stepstone" | "xing")[] | null;
+    };
+    /**
+     * GmailAlertUpdateOut
+     * @description One imported job-alert email: its listings went to Find jobs, never to the board.
+     */
+    GmailAlertUpdateOut: {
+      /** Created */
+      created: number;
+      /** Has Listing Ids */
+      has_listing_ids: boolean;
+      /** Import Id */
+      import_id: number;
+      /** Listing Count */
+      listing_count: number;
+      /** Portal */
+      portal: string;
+      /** Portal Domain */
+      portal_domain?: string | null;
+      /** Portal Label */
+      portal_label: string;
+      /** Skipped */
+      skipped: number;
+      /** Updated */
+      updated: number;
     };
     /**
      * GmailCandidateOut
@@ -5043,6 +5256,7 @@ export interface components {
       employer?: string | null;
       /** Id */
       id: number;
+      interview?: components["schemas"]["GmailInterviewOut"] | null;
       /** Job Id */
       job_id?: number | null;
       /**
@@ -5128,6 +5342,34 @@ export interface components {
        * @default true
        */
       create_cards: boolean;
+    };
+    /**
+     * GmailInterviewDecisionOut
+     * @description What confirming or dismissing an interview-time proposal did.
+     */
+    GmailInterviewDecisionOut: {
+      /** Message */
+      message: string;
+      update: components["schemas"]["GmailUpdateOut"];
+    };
+    /**
+     * GmailInterviewOut
+     * @description The interview start local rules found in an invitation: a proposal the user confirms
+     *     (it then becomes the card's next action) or dismisses. Never the text it came from.
+     */
+    GmailInterviewOut: {
+      /**
+       * At
+       * Format: date-time
+       */
+      at: string;
+      /**
+       * State
+       * @enum {string}
+       */
+      state: "proposed" | "confirmed" | "dismissed";
+      /** Timezone */
+      timezone: string;
     };
     /**
      * GmailJobEvidenceOut
@@ -5594,6 +5836,83 @@ export interface components {
       message: string;
       /** To Status */
       to_status: string;
+    };
+    /** GmailUpdateCountsOut */
+    GmailUpdateCountsOut: {
+      /** Alerts */
+      alerts: number;
+      /** All */
+      all: number;
+      /** Review */
+      review: number;
+    };
+    /**
+     * GmailUpdateJobOut
+     * @description The card a message is about, as it is now.
+     */
+    GmailUpdateJobOut: {
+      /** Company */
+      company: string;
+      /** Company Domain */
+      company_domain?: string | null;
+      /** Id */
+      id: number;
+      /** Next Action */
+      next_action?: string | null;
+      /** Next Action Date */
+      next_action_date?: string | null;
+      /** Status */
+      status: string;
+      /** Title */
+      title: string;
+    };
+    /**
+     * GmailUpdateOut
+     * @description One row of the Inbox: a kept message (with its review item, if any) or an imported
+     *     job-alert email. Structured data only: no body, snippet or excerpt exists to return.
+     */
+    GmailUpdateOut: {
+      alert?: components["schemas"]["GmailAlertUpdateOut"] | null;
+      /**
+       * Data Origin
+       * @enum {string}
+       */
+      data_origin: "live" | "fixture";
+      /**
+       * Date
+       * Format: date-time
+       */
+      date: string;
+      /** Detected Type */
+      detected_type: string;
+      /** Id */
+      id: string;
+      job?: components["schemas"]["GmailUpdateJobOut"] | null;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "message" | "alert";
+      message?: components["schemas"]["GmailEvidenceOut"] | null;
+      review?: components["schemas"]["GmailReviewItemOut"] | null;
+      /**
+       * State
+       * @enum {string}
+       */
+      state: "board_updated" | "needs_review" | "job_alert" | "linked" | "dismissed" | "undone";
+    };
+    /**
+     * GmailUpdatesOut
+     * @description A page of the Inbox, newest first. `next_cursor` asks for the next page.
+     */
+    GmailUpdatesOut: {
+      counts: components["schemas"]["GmailUpdateCountsOut"];
+      /** Gmail Account */
+      gmail_account?: string | null;
+      /** Items */
+      items: components["schemas"]["GmailUpdateOut"][];
+      /** Next Cursor */
+      next_cursor?: string | null;
     };
     /**
      * GmailWindowRequest
@@ -7039,6 +7358,81 @@ export interface components {
       typical?: number | null;
     };
     /**
+     * SalaryCard
+     * @description What `estimate_salary` computed for one job. With `enough_data` false there is no
+     *     range: too few usable figures, and the tool does not guess.
+     */
+    SalaryCard: {
+      /** Company */
+      company: string;
+      /** Confidence */
+      confidence?: ("high" | "medium" | "low") | null;
+      /**
+       * Currency
+       * @default EUR
+       */
+      currency: string;
+      /** Enough Data */
+      enough_data: boolean;
+      /** Figures */
+      figures: number;
+      /**
+       * From Posting
+       * @default false
+       */
+      from_posting: boolean;
+      /**
+       * Gross
+       * @default true
+       */
+      gross: boolean;
+      /** High */
+      high?: number | null;
+      /** Job Id */
+      job_id: number;
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      kind: "salary";
+      /**
+       * Location
+       * @default
+       */
+      location: string;
+      /** Low */
+      low?: number | null;
+      /**
+       * Pay Basis
+       * @default unknown
+       * @enum {string}
+       */
+      pay_basis: "base" | "total" | "unknown";
+      /**
+       * Period
+       * @default yearly
+       * @constant
+       */
+      period: "yearly";
+      /** Posting Salary */
+      posting_salary?: string | null;
+      /** Role */
+      role: string;
+      /** Seniority */
+      seniority?: string | null;
+      /** Source Count */
+      source_count: number;
+      /** Sources */
+      sources?: components["schemas"]["CardSource"][];
+      /** Typical */
+      typical?: number | null;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+    };
+    /**
      * SalaryDataPoint
      * @description One salary figure the LLM found in a search result or the posting (not yet checked).
      */
@@ -7699,12 +8093,17 @@ export interface components {
      * ToolUseOut
      * @description One tool call of an answer. `result` is the tool's output as plain text (cut after
      *     1,500 characters); it may quote web pages or postings and must be rendered as text.
+     *     `card` is the tool's structured output where it has one (`estimate_salary`,
+     *     `research_company`; app/tools/cards.py): its titles and snippets come from the web and
+     *     are untrusted text too; its links are http(s) only.
      */
     ToolUseOut: {
       /** Args */
       args: {
         [key: string]: components["schemas"]["JsonValue"];
       };
+      /** Card */
+      card?: (components["schemas"]["SalaryCard"] | components["schemas"]["CompanyCard"]) | null;
       /** Label */
       label: string;
       /** Name */
@@ -9766,6 +10165,108 @@ export interface operations {
       };
     };
   };
+  rate_answer_api_v1_chat_threads__thread_id__messages__message_id__feedback_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        thread_id: string;
+        message_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["FeedbackRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AnswerFeedbackOut"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  clear_answer_rating_api_v1_chat_threads__thread_id__messages__message_id__feedback_delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        thread_id: string;
+        message_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
   retry_answer_api_v1_chat_threads__thread_id__retry_post: {
     parameters: {
       query?: never;
@@ -9924,6 +10425,7 @@ export interface operations {
         data_origin?: ("live" | "fixture") | null;
         saved?: boolean | null;
         q?: string | null;
+        alert_import?: number | null;
         page?: number;
         page_size?: number;
       };
@@ -11566,6 +12068,104 @@ export interface operations {
       };
     };
   };
+  confirm_interview_api_v1_gmail_evidence__evidence_id__interview_confirm_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        evidence_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GmailInterviewDecisionOut"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  dismiss_interview_api_v1_gmail_evidence__evidence_id__interview_dismiss_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        evidence_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GmailInterviewDecisionOut"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
   advance_fixture_api_v1_gmail_fixture_advance_post: {
     parameters: {
       query?: never;
@@ -12276,6 +12876,57 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["GmailSyncStateOut"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  list_updates_api_v1_gmail_updates_get: {
+    parameters: {
+      query?: {
+        tab?: "all" | "review" | "alerts";
+        cursor?: string | null;
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GmailUpdatesOut"];
         };
       };
       /** @description Unauthorized */

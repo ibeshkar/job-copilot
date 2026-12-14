@@ -4,11 +4,17 @@
 
 /* ---------------------------------------------------------------- layout */
 
+/* CV Studio fills the window (data-fill-viewport on its tabs, data-fill on the open tab's
+   panel, see shell.module.css): the page preview and the review take the height left under
+   the tabs and scroll on their own, so the page itself never does. */
 .studio {
   display: grid;
+  flex: 1 1 auto;
   grid-template-columns: minmax(0, 56fr) minmax(0, 44fr);
+  grid-template-rows: minmax(0, 1fr);
   gap: var(--mantine-spacing-lg);
-  align-items: start;
+  align-items: stretch;
+  min-height: 16rem;
 }
 
 .tabBody,
@@ -19,23 +25,37 @@
   min-width: 0;
 }
 
+/* The edits and the Approve/Export side take the height left and scroll on their own. */
 .versionsGrid {
   display: grid;
+  flex: 0 1 auto;
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  grid-template-rows: minmax(0, 1fr);
   gap: var(--mantine-spacing-lg);
-  align-items: start;
+  align-items: stretch;
+  min-height: 0;
 }
 
 .versionsMain,
 .versionsSide {
+  position: relative;
   min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: var(--mantine-spacing-lg);
   border: 1px solid var(--jc-color-border);
   border-radius: var(--jc-radius-panel);
   background: var(--jc-color-surface);
 }
 
+/* Tailor to job: as tall as its content, scrolling inside when the window is shorter. */
 .tabBody {
+  position: relative;
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: var(--mantine-spacing-lg);
   border: 1px solid var(--jc-color-border);
   border-radius: var(--jc-radius-panel);
@@ -59,15 +79,28 @@
   line-height: 1.4;
 }
 
+/* Narrower: the two halves stack, and the stack scrolls inside the space left. */
 @media (max-width: 74.99em) {
   .versionsGrid {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    align-items: start;
+    overflow-y: auto;
+  }
+
+  .versionsMain,
+  .versionsSide {
+    overflow: visible;
   }
 }
 
 @media (max-width: 63.99em) {
   .studio {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    align-items: start;
+    min-height: 0;
+    overflow-y: auto;
   }
 }
 
@@ -84,12 +117,11 @@
 }
 
 @media (min-width: 64em) {
-  /* Both halves fit the window under the header and scroll on their own (as in Find jobs). */
+  /* Both halves take the studio's height and scroll on their own (as in Find jobs). */
   .preview,
   .review {
-    position: sticky;
-    top: calc(var(--jc-shell-header-height) + var(--mantine-spacing-md));
-    max-height: calc(100dvh - var(--jc-shell-header-height) - 2 * var(--mantine-spacing-md));
+    position: relative;
+    min-height: 0;
   }
 }
 
@@ -418,6 +450,10 @@
 
 .suggested .boxLabel {
   color: var(--jc-tone-green-fg);
+}
+
+.boxLabelNote {
+  font-weight: 400;
 }
 
 .boxText {

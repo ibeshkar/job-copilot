@@ -16,25 +16,54 @@ from app.validation.validators import clean_line, clean_multiline
 _TAG = re.compile(r"<[^>]+>")
 _BLOCK_END = re.compile(r"(?i)</(p|div|li|h[1-6]|tr|ul|ol|section)>|<br\s*/?>")
 _DROP = re.compile(r"(?is)<(script|style|template|noscript)\b.*?</\1\s*>")
+# Inline elements sit inside a line of text ("<strong>Kotlin</strong>, Java"): they go
+# without a trace, so no space appears before the comma. Every other tag becomes a space.
+_INLINE = re.compile(
+    r"(?i)</?(a|abbr|b|bdi|bdo|cite|code|data|dfn|em|font|i|kbd|mark|q|s|samp|small|span"
+    r"|strong|sub|sup|time|u|var|wbr)\b[^>]*>"
+)
+# A space before closing punctuation that ends a word ("Kotlin , Java" → "Kotlin, Java").
+# Only when the mark is followed by a space or the line's end, so ".NET" keeps its dot.
+_SPACE_BEFORE_MARK = re.compile(r"[ \t\u00a0]+([,.;:!?)\]])(?=\s|$)", re.MULTILINE)
+_SPACE_AFTER_OPEN = re.compile(r"([(\[])[ \t\u00a0]+")
+# The detail pane titles a posting "About the role"; a posting that opens with the same
+# heading would show it twice. English and German forms, alone on the first line.
+_ROLE_HEADING = re.compile(
+    r"(?i)^(about (the|this) (role|job|position)|the role|über die (rolle|stelle)"
+    r"|deine rolle|ihre rolle|die rolle)\s*:?\s*$"
+)
 
 
 def plain_text(markup: object, max_chars: int) -> str:
     """HTML (or text) → readable plain text with paragraphs, at most `max_chars`.
 
-    Scripts and styles are dropped with their content; every other tag is removed, so the
+    Scripts and styles are dropped with their content; inline tags (bold, links…) are
+    removed without a trace and every other tag becomes a space or a line break, so the
     result is safe to show as text. It is still untrusted data. Providers sometimes
     entity-encode the HTML once or twice ("&lt;p&gt;Team &amp;amp; Tools"), so up to three
     layers are decoded; whatever markup a deeper layer would reveal is removed, not decoded.
+    No space is left before closing punctuation or after an opening bracket.
     """
     text = str(markup or "")
     for _layer in range(3):
         peeled = _BLOCK_END.sub("\n", _DROP.sub(" ", text))
-        peeled = html.unescape(_TAG.sub(" ", peeled))
+        peeled = html.unescape(_TAG.sub(" ", _INLINE.sub("", peeled)))
         if peeled == text:
             break
         text = peeled
     text = clean_multiline(_TAG.sub(" ", _DROP.sub(" ", text)))
+    text = _SPACE_AFTER_OPEN.sub(r"\1", _SPACE_BEFORE_MARK.sub(r"\1", text))
     return text if len(text) <= max_chars else text[: max_chars - 1].rstrip() + "…"
+
+
+def description_text(markup: object, max_chars: int) -> str:
+    """A posting's description as plain text (see `plain_text`), without an opening
+    "About the role" heading: the page shows the description under its own heading."""
+    text = plain_text(markup, max_chars)
+    first, _, rest = text.partition("\n")
+    if rest.strip() and _ROLE_HEADING.match(first.strip()):
+        return rest.strip()
+    return text
 
 
 def one_line(value: object, max_chars: int) -> str | None:

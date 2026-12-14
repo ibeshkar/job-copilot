@@ -81,9 +81,15 @@ describe("ReadabilityPanel", () => {
     expect(within(open).getByText("Extracted").parentElement).toHaveTextContent(
       "Skills / Profile / Skill / Level",
     );
+    // One sentence each: the change itself (Apply fix does it), then what applying does.
     expect(within(open).getByText("Suggested fix").parentElement).toHaveTextContent(
-      "Accept 'Read the columns one after the other'. (Fixed by accepting an edit.)",
+      /^Suggested fixRead the columns one after the other, so the export holds every line once\.$/,
     );
+    expect(
+      within(open).getByText(
+        "Apply fix saves the change as a new revision and keeps your original file.",
+      ),
+    ).toBeVisible();
 
     const closed = issue("1 picture in the file");
     const closedToggle = within(closed).getByRole("button", { name: /^1 picture/ });
@@ -104,6 +110,10 @@ describe("ReadabilityPanel", () => {
       "1 picture found.",
     );
     expect(within(open).getByText(/The single-column export fixes this/)).toBeVisible();
+    // No edit to apply: the label says who fixes it.
+    expect(within(open).getByText(/^Suggested fix/)).toHaveTextContent(
+      "Suggested fix · Fixed by the single-column export",
+    );
     expect(within(open).queryByRole("button", { name: /Apply fix/ })).not.toBeInTheDocument();
   });
 

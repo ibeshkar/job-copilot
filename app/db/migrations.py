@@ -293,6 +293,25 @@ def _m50_saved_search_name_pin(conn: Connection) -> None:
     add_column(conn, "discovery_search", "pinned", "BOOLEAN NOT NULL DEFAULT 0")
 
 
+def _m51_alert_import_listings(conn: Connection) -> None:
+    """`listing_ids_json` on imported job-alert emails: the listings each one created or
+    updated, so the Inbox opens exactly them in Find jobs. Earlier imports get "[]" (the Inbox
+    then opens that portal's imported alerts instead)."""
+    if not has_table(conn, "discovery_alert_import"):
+        return
+    add_column(conn, "discovery_alert_import", "listing_ids_json", "VARCHAR NOT NULL DEFAULT '[]'")
+
+
+def _m60_gmail_interview_proposal(conn: Connection) -> None:
+    """The proposed interview time on Gmail evidence (the moment, its zone and whether the
+    user confirmed it). Existing evidence has no proposal; nothing is re-read from the mail."""
+    if not has_table(conn, "gmail_evidence"):
+        return
+    add_column(conn, "gmail_evidence", "interview_at", "DATETIME")
+    add_column(conn, "gmail_evidence", "interview_tz", "VARCHAR")
+    add_column(conn, "gmail_evidence", "interview_state", "VARCHAR")
+
+
 @dataclass(frozen=True)
 class Migration:
     version: int
@@ -311,6 +330,8 @@ MIGRATIONS: list[Migration] = [
     # Appended after 20; the runner applies pending migrations in version order.
     Migration(3, "company_domain", _m03_company_domain),
     Migration(50, "saved_search_name_pin", _m50_saved_search_name_pin),
+    Migration(51, "alert_import_listings", _m51_alert_import_listings),
+    Migration(60, "gmail_interview_proposal", _m60_gmail_interview_proposal),
 ]
 
 

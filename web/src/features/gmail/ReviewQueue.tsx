@@ -3,7 +3,7 @@
 //       the suggested cards or any other), create a new card for it, or dismiss it.
 // Why: an uncertain match never changes the board by itself. The user decides, and a
 //      resolved message leaves the queue.
-// Used by: GmailView.tsx.
+// Used by: GmailView.tsx (the queue), EventCard.tsx (one item, in the Inbox).
 
 "use client";
 
@@ -29,14 +29,17 @@ export interface ReviewOutcome {
   text: string;
 }
 
-interface ReviewItemProps {
+export interface ReviewItemProps {
   item: GmailReviewItem;
   /** Every card on the board, to pick one that was not suggested. */
   cards: readonly JobCard[];
   onResolved: (outcome: ReviewOutcome) => void;
+  /** Inside the Inbox's event card: the message is described there already, so only the
+   *  reason and the decision show, as a section instead of a list item. */
+  embedded?: boolean;
 }
 
-function ReviewItem({ item, cards, onResolved }: ReviewItemProps) {
+export function ReviewItem({ item, cards, onResolved, embedded = false }: ReviewItemProps) {
   const { message } = item;
   const [choice, setChoice] = useState<string>("");
   const [otherJobId, setOtherJobId] = useState<string>("");
@@ -95,26 +98,32 @@ function ReviewItem({ item, cards, onResolved }: ReviewItemProps) {
     });
   };
 
+  const Root = embedded ? "section" : "li";
   return (
-    <li
-      className={classes.item}
+    <Root
+      className={embedded ? classes.embeddedItem : classes.item}
       data-testid="gmail-review-item"
       data-message-id={message.message_id}
+      aria-label={embedded ? "Your decision" : undefined}
     >
-      <div className={classes.itemHead}>
-        <div className={classes.itemLead}>
-          <CompanyLogo name={message.employer} domain={message.company_domain} />
-          <Title order={3} size="h5" className={classes.itemTitle}>
-            <UntrustedText
-              as="span"
-              text={[message.kind_label, message.employer].filter(Boolean).join(" · ")}
-              preserveLineBreaks={false}
-            />
-          </Title>
-        </div>
-        <StatusBadge kind="origin" value={message.data_origin} size="sm" />
-      </div>
-      <MessageSummary message={message} />
+      {embedded ? null : (
+        <>
+          <div className={classes.itemHead}>
+            <div className={classes.itemLead}>
+              <CompanyLogo name={message.employer} domain={message.company_domain} />
+              <Title order={3} size="h5" className={classes.itemTitle}>
+                <UntrustedText
+                  as="span"
+                  text={[message.kind_label, message.employer].filter(Boolean).join(" · ")}
+                  preserveLineBreaks={false}
+                />
+              </Title>
+            </div>
+            <StatusBadge kind="origin" value={message.data_origin} size="sm" />
+          </div>
+          <MessageSummary message={message} />
+        </>
+      )}
       <dl className={classes.detail}>
         <dt>Why it needs you</dt>
         <dd data-testid="gmail-review-reason">
@@ -130,10 +139,10 @@ function ReviewItem({ item, cards, onResolved }: ReviewItemProps) {
         ) : null}
       </dl>
       <EvidenceFacts
-        signals={message.signals}
+        signals={embedded ? [] : message.signals}
         reqId={message.req_id}
-        employer={message.employer}
-        role={message.role}
+        employer={embedded ? null : message.employer}
+        role={embedded ? null : message.role}
       />
 
       <div className={classes.decision}>
@@ -223,7 +232,7 @@ function ReviewItem({ item, cards, onResolved }: ReviewItemProps) {
         </div>
         <ErrorAlert error={accept.error ?? reject.error} title="Couldn't save your decision" />
       </div>
-    </li>
+    </Root>
   );
 }
 

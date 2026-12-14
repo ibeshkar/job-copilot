@@ -1,12 +1,12 @@
-// What: a list and the detail of its selected item, side by side (about 39% / 61%). Under
-//       960 px only one of them shows: the list, or the selected item's detail with a "Back"
-//       button.
+// What: a list and the detail of its selected item, side by side (39% / 61% unless the caller
+//       chooses another share). Under 960 px only one of them shows: the list, or the
+//       selected item's detail with a "Back" button.
 // Why: Find jobs (and later Inbox, Chat and Help) read one item at a time from a long list.
 //      Side by side on a wide screen the list keeps its place while the detail changes; on a
 //      narrow screen the detail gets the whole width. Switching keeps the list mounted, so its
 //      state survives, and going back restores the scroll position and puts the focus on the
 //      item that was open.
-// Used by: src/features/discovery/ListingsSplit.tsx (Find jobs).
+// Used by: src/features/discovery/ListingsSplit.tsx (Find jobs), src/features/gmail/InboxView.tsx.
 //
 // The list marks each item's focus target with `data-split-key="<key>"`; `selectedKey` names
 // the open one. Which item is open (and so whether the detail shows on a narrow screen) is
@@ -17,7 +17,7 @@
 import { Button } from "@mantine/core";
 import { useMediaQuery } from "@mantine/hooks";
 import { IconArrowLeft } from "@tabler/icons-react";
-import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "react";
 
 import { Icon } from "./Icon";
 import classes from "./SplitView.module.css";
@@ -41,6 +41,8 @@ export interface SplitViewProps {
   detailLabel: string;
   /** Shown in the detail pane on a wide screen when nothing is open. */
   emptyDetail?: ReactNode;
+  /** The list's share of the width on a wide screen, in percent (default 39). */
+  listShare?: number;
   className?: string;
 }
 
@@ -55,6 +57,7 @@ export function SplitView({
   listLabel,
   detailLabel,
   emptyDetail = null,
+  listShare = 39,
   className,
 }: SplitViewProps) {
   const wide = useMediaQuery(SPLIT_VIEW_QUERY, true, { getInitialValueInEffect: false });
@@ -92,7 +95,16 @@ export function SplitView({
   }, [mode, wide, selectedKey]);
 
   return (
-    <div className={`${classes.split} ${className ?? ""}`} data-mode={mode}>
+    <div
+      className={`${classes.split} ${className ?? ""}`}
+      data-mode={mode}
+      style={
+        {
+          "--split-list": `${listShare}fr`,
+          "--split-detail": `${100 - listShare}fr`,
+        } as CSSProperties
+      }
+    >
       <section
         className={classes.list}
         aria-label={listLabel}

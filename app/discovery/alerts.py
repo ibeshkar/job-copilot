@@ -8,6 +8,7 @@
 # Used by: app/gmail/ (mailbox sync), app/discovery/service.py (fixture import), tests.
 
 import hashlib
+import json
 import re
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -213,6 +214,7 @@ def _import(portal: str, email: AlertEmail, message_id: str, data_origin: str):
                 created=created,
                 updated=updated,
                 skipped=skipped,
+                listing_ids_json=json.dumps(list(dict.fromkeys(ids))),
             )
         )
     logger.info("Imported %s alert: %d new, %d updated", portal, created, updated)

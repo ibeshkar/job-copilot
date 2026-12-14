@@ -30,6 +30,8 @@ import {
   useTrackedRun,
   useUser,
 } from "@/hooks";
+import { initials } from "@/components/shell/initials";
+import { boardKeys, fetchBoard, type Board } from "@/features/board/api";
 import type { ApiError } from "@/lib/api";
 import { writeStored } from "@/lib/browser-storage";
 import { sanitizeUntrustedText } from "@/lib/untrusted";
@@ -54,7 +56,7 @@ import {
 } from "./api";
 import { ApprovalCard, type Decision } from "./ApprovalCard";
 import classes from "./chat.module.css";
-import { Composer } from "./Composer";
+import { Composer, FIRST_PLACEHOLDER, FOLLOW_UP_PLACEHOLDER } from "./Composer";
 import { explainFailure, KEPT_NOTE } from "./format";
 import { MessageList } from "./MessageList";
 import { NEW_CHAT_HREF } from "./ThreadList";
@@ -247,6 +249,18 @@ export function Conversation({
   // ------------------------------------------------------------ derived state
 
   const messages = thread.data?.messages ?? [];
+  // "Compare with …" names another employer on the board: read only when a salary card shows.
+  const hasSalaryCard = messages.some((m) =>
+    (m.tools ?? []).some((t) => t.card?.kind === "salary"),
+  );
+  const board = useQuery<Board, ApiError>({
+    queryKey: boardKeys.board,
+    queryFn: ({ signal }) => fetchBoard(signal),
+    enabled: hasSalaryCard,
+  });
+  const boardCompanies = (board.data?.columns ?? []).flatMap((column) =>
+    column.cards.map((card) => card.company),
+  );
   const pending: PendingApproval | null =
     (approval.data !== undefined ? approval.data.pending : thread.data?.pending_approval) ?? null;
   const run = tracked.run;
@@ -390,110 +404,117 @@ export function Conversation({
 
   return (
     <section className={classes.conversation} aria-labelledby="chat-thread-title">
-      <Title order={2} size="h4" id="chat-thread-title" className={classes.threadHeading}>
-        {title}
-      </Title>
+      <div className={classes.scroller} data-testid="chat-scroll">
+        <Title order={2} size="h4" id="chat-thread-title" className={classes.threadHeading}>
+          {title}
+        </Title>
 
-      {threadId !== null && thread.error && !thread.error.isNotFound ? (
-        <ErrorAlert
-          error={thread.error}
-          title="Couldn't load this chat"
-          onRetry={() => void thread.refetch()}
-        />
-      ) : null}
-
-      {loadingThread ? (
-        <div role="status" aria-label="Loading this chat">
-          <Skeleton height={56} mb="sm" />
-          <Skeleton height={96} mb="sm" />
-          <Skeleton height={56} />
-        </div>
-      ) : null}
-
-      {isEmpty && !thread.error ? (
-        <EmptyState
-          title="Ask the copilot"
-          description="It answers from your documents and your board, and it asks before it changes a card or opens a link you didn't paste. Pick an example to put it in the message box, or write your own."
-          headingLevel={3}
-          secondaryAction={
-            starterPrompts.length > 0 ? (
-              <>
-                {starterPrompts.slice(0, 3).map((prompt) => (
-                  <Button
-                    key={prompt}
-                    variant="default"
-                    onClick={() => fillPrompt(prompt)}
-                    aria-label={`Use the example: ${prompt}`}
-                    disabled={blockedReason !== null}
-                    classNames={{ root: classes.exampleButton, label: classes.exampleLabel }}
-                  >
-                    {prompt}
-                  </Button>
-                ))}
-              </>
-            ) : undefined
-          }
-        />
-      ) : null}
-
-      {messages.length > 0 || pendingUserText !== null ? (
-        <MessageList
-          messages={messages}
-          pendingUserText={pendingUserText}
-          awaitingApproval={pending !== null}
-          running={runActive}
-        />
-      ) : null}
-
-      <RunProgress
-        run={run}
-        title={RUN_TITLES[run?.kind ?? ""] ?? "Working"}
-        pollError={tracked.pollError}
-        hideWhenSucceeded
-        headingLevel={3}
-      >
-        {runFailed && !settling ? (
-          <FailureHelp
-            code={run.error_code}
-            canRetry={canRetry}
-            onRetry={() => retrier.start()}
-            retrying={retrier.isStarting}
-            retryError={retrier.error}
+        {threadId !== null && thread.error && !thread.error.isNotFound ? (
+          <ErrorAlert
+            error={thread.error}
+            title="Couldn't load this chat"
+            onRetry={() => void thread.refetch()}
           />
         ) : null}
-      </RunProgress>
 
-      {canRetry && !runFailed ? (
-        <div className={classes.brokenOff} role="status">
-          <p className={classes.brokenOffTitle}>The last answer didn&apos;t finish.</p>
-          <FailureHelp
-            code="interrupted"
-            canRetry
-            onRetry={() => retrier.start()}
-            retrying={retrier.isStarting}
-            retryError={retrier.error}
+        {loadingThread ? (
+          <div role="status" aria-label="Loading this chat">
+            <Skeleton height={56} mb="sm" />
+            <Skeleton height={96} mb="sm" />
+            <Skeleton height={56} />
+          </div>
+        ) : null}
+
+        {isEmpty && !thread.error ? (
+          <EmptyState
+            title="Ask the copilot"
+            description="It answers from your documents and your board, and it asks before it changes a card or opens a link you didn't paste. Pick an example to put it in the message box, or write your own."
+            headingLevel={3}
+            secondaryAction={
+              starterPrompts.length > 0 ? (
+                <>
+                  {starterPrompts.slice(0, 3).map((prompt) => (
+                    <Button
+                      key={prompt}
+                      variant="default"
+                      onClick={() => fillPrompt(prompt)}
+                      aria-label={`Use the example: ${prompt}`}
+                      disabled={blockedReason !== null}
+                      classNames={{ root: classes.exampleButton, label: classes.exampleLabel }}
+                    >
+                      {prompt}
+                    </Button>
+                  ))}
+                </>
+              ) : undefined
+            }
           />
-        </div>
-      ) : null}
+        ) : null}
 
-      {decisionCode === "not_waiting" && !showCard ? (
-        <p className={classes.notice} role="alert" data-testid="approval-not-waiting">
-          {NOT_WAITING_NOTICE}
-        </p>
-      ) : null}
+        {messages.length > 0 || pendingUserText !== null ? (
+          <MessageList
+            messages={messages}
+            pendingUserText={pendingUserText}
+            awaitingApproval={pending !== null}
+            running={runActive}
+            threadId={threadId}
+            userInitials={initials(user.display_name || user.email)}
+            boardCompanies={boardCompanies}
+            onFollowUp={send}
+            followUpsDisabled={blockedReason !== null || sender.isStarting}
+          />
+        ) : null}
 
-      {showCard ? (
-        <ApprovalCard
-          ref={cardRef}
-          approval={pending}
-          onDecide={decide}
-          deciding={deciding}
-          error={decisionError}
-          notice={changedNotice}
-        />
-      ) : null}
+        <RunProgress
+          run={run}
+          title={RUN_TITLES[run?.kind ?? ""] ?? "Working"}
+          pollError={tracked.pollError}
+          hideWhenSucceeded
+          headingLevel={3}
+        >
+          {runFailed && !settling ? (
+            <FailureHelp
+              code={run.error_code}
+              canRetry={canRetry}
+              onRetry={() => retrier.start()}
+              retrying={retrier.isStarting}
+              retryError={retrier.error}
+            />
+          ) : null}
+        </RunProgress>
 
-      <div ref={endRef} />
+        {canRetry && !runFailed ? (
+          <div className={classes.brokenOff} role="status">
+            <p className={classes.brokenOffTitle}>The last answer didn&apos;t finish.</p>
+            <FailureHelp
+              code="interrupted"
+              canRetry
+              onRetry={() => retrier.start()}
+              retrying={retrier.isStarting}
+              retryError={retrier.error}
+            />
+          </div>
+        ) : null}
+
+        {decisionCode === "not_waiting" && !showCard ? (
+          <p className={classes.notice} role="alert" data-testid="approval-not-waiting">
+            {NOT_WAITING_NOTICE}
+          </p>
+        ) : null}
+
+        {showCard ? (
+          <ApprovalCard
+            ref={cardRef}
+            approval={pending}
+            onDecide={decide}
+            deciding={deciding}
+            error={decisionError}
+            notice={changedNotice}
+          />
+        ) : null}
+
+        <div ref={endRef} />
+      </div>
 
       <div className={classes.composerDock}>
         <ErrorAlert error={sendError} title="Your message wasn't sent" hideFields />
@@ -513,6 +534,7 @@ export function Conversation({
           error={sender.error}
           maxChars={config.data?.max_chars}
           hasDraft={draft.hasDraft}
+          placeholder={messages.length > 0 ? FOLLOW_UP_PLACEHOLDER : FIRST_PLACEHOLDER}
         />
       </div>
     </section>

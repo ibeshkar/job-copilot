@@ -349,7 +349,7 @@ export function BoardView() {
 
   return (
     // The board fills the window: its columns take the height left under the header and the
-    // tabs, and grow only with their cards (no page scroll while they fit).
+    // tabs, and their cards scroll inside them (the page itself never scrolls from 960 px).
     <div className={classes.page} data-fill-viewport>
       <PageHeader
         title="Applications"
@@ -489,7 +489,7 @@ export function BoardView() {
           <Tabs.Panel value="board" className={`${classes.panel} ${classes.boardPanel}`}>
             {filtered && shown === 0 ? noMatch : boardPanel}
           </Tabs.Panel>
-          <Tabs.Panel value="list" className={classes.panel}>
+          <Tabs.Panel value="list" className={`${classes.panel} ${classes.listPanel}`}>
             {filtered && shown === 0 ? (
               noMatch
             ) : (

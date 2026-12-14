@@ -410,3 +410,13 @@
     padding-inline-start: 0;
   }
 }
+
+/* A review decision inside the Inbox's event card: no frame of its own. */
+.embeddedItem {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-md);
+  min-width: 0;
+  padding-top: var(--mantine-spacing-md);
+  border-top: 1px solid var(--jc-color-divider);
+}

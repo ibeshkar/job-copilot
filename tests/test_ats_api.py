@@ -128,7 +128,7 @@ def test_acceptance_demo_two_column_cv_from_issue_to_measured_result(alice) -> N
     assert issue["location"]["page"] == 1 and issue["location"]["line_start"] == 4
     assert issue["excerpt"] == "Skills / Profile / Skill / Level"
     assert "11 of 40 line pairs" in issue["evidence"]
-    assert issue["impact"] and issue["fix"].startswith("Accept 'Read the columns")
+    assert issue["impact"] and issue["fix"].startswith("Read the columns one after the other")
     assert body["measurements"]["column_switches"] == 11
     assert "score" not in body["measurements"] and "ATS score" in body["disclaimer"]
 

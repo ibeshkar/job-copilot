@@ -1,23 +1,46 @@
-/* The chat page: a list of chats beside one conversation. Narrow screens show the
-   conversation only; the list opens in a drawer. Colours come from the theme variables. */
+/* The chat page: one conversation (about 70 %) beside Recent chats (about 30 %, right).
+   Narrow screens show the conversation only; the list opens in a drawer. From 960 px the page
+   fills the window: the conversation's messages and the list scroll on their own and the
+   composer stays at the bottom (shell.module.css, data-fill). Colours come from the theme. */
 
+/* A child of the page root (a flex column from 960 px): it takes the height left. */
 .layout {
   display: grid;
-  grid-template-columns: 16rem minmax(0, 1fr);
+  flex: 1 1 auto;
+  grid-template-columns: minmax(0, 7fr) minmax(16rem, 3fr);
+  grid-template-rows: minmax(0, 1fr);
   gap: var(--mantine-spacing-lg);
-  align-items: start;
+  min-height: 0;
 }
 
+.main,
 .sidebar {
-  position: sticky;
-  top: calc(var(--jc-shell-header-height) + var(--mantine-spacing-md));
-  max-height: calc(100dvh - var(--jc-shell-header-height) - 2 * var(--mantine-spacing-md));
-  overflow-y: auto;
-  padding: 2px;
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid var(--jc-color-border);
+  border-radius: var(--jc-radius-card);
+  background: var(--jc-color-surface);
+  box-shadow: var(--jc-shadow-card);
 }
 
 .main {
-  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.sidebar {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+  overflow-y: auto;
+  padding: var(--mantine-spacing-md) var(--mantine-spacing-sm);
+}
+
+.sidebarTitle {
+  margin: 0;
+  padding-inline: var(--mantine-spacing-xs);
+  color: var(--jc-color-heading);
 }
 
 @media (max-width: $mantine-breakpoint-sm) {
@@ -27,6 +50,13 @@
 
   .sidebar {
     display: none;
+  }
+}
+
+/* Below 960 px the page flows: the composer docks to the window's bottom edge instead. */
+@media (max-width: 59.99em) {
+  .layout {
+    grid-template-rows: auto;
   }
 }
 
@@ -83,21 +113,20 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 2px;
-  border-inline-start: 3px solid transparent;
-  border-radius: var(--mantine-radius-sm);
+  padding-inline-end: 4px;
+  border-radius: var(--mantine-radius-md);
 }
 
 .threadItem[data-selected] {
-  border-inline-start-color: var(--jc-color-accent);
-  background: var(--jc-color-surface);
+  background: var(--jc-color-selected);
 }
 
 .threadLink {
   display: flex;
-  flex-direction: column;
-  gap: 1px;
+  align-items: center;
+  gap: 10px;
   min-width: 0;
-  padding: 6px 8px;
+  padding: 8px 10px;
   border-radius: var(--mantine-radius-sm);
   color: var(--jc-color-text);
   font-size: var(--mantine-font-size-sm);
@@ -105,12 +134,28 @@
   text-decoration: none;
 }
 
+.threadLink > svg {
+  flex: none;
+  color: var(--jc-color-text-secondary);
+}
+
+.threadText {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
 .threadLink:hover {
   background: var(--jc-color-sunken);
 }
 
+.threadLink[aria-current="page"] {
+  color: var(--jc-color-heading);
+}
+
 .threadLink[aria-current="page"] .threadTitle {
-  font-weight: 700;
+  font-weight: 650;
 }
 
 .threadTitle {
@@ -128,13 +173,29 @@
 
 .conversation {
   display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* Everything but the composer: scrolls inside the conversation's card. */
+.scroller {
+  /* Keeps visually hidden texts inside the scrolling box (else they lengthen the page). */
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   gap: var(--mantine-spacing-md);
-  max-width: 46rem;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--mantine-spacing-md) var(--mantine-spacing-lg);
 }
 
 .threadHeading {
   margin: 0;
+  color: var(--jc-color-text-secondary);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
 
@@ -154,41 +215,254 @@
 .log {
   display: flex;
   flex-direction: column;
-  gap: var(--mantine-spacing-md);
+  gap: var(--mantine-spacing-lg);
 }
 
 .turn {
   display: flex;
-  flex-direction: column;
-  gap: var(--mantine-spacing-xs);
-  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
-  border: 1px solid var(--jc-color-border);
-  border-radius: var(--mantine-radius-md);
-  background: var(--jc-color-surface);
+  align-items: flex-start;
+  gap: var(--mantine-spacing-sm);
 }
 
+/* The user's message: a bubble on the right, with their initials beside it. */
 .turn[data-role="user"] {
-  margin-inline-start: var(--mantine-spacing-xl);
-  border-color: transparent;
-  background: var(--jc-color-sunken);
+  flex-direction: row-reverse;
 }
 
-.turn[data-pending] {
-  border: 1px dashed var(--jc-color-border-strong);
+.bubble {
+  max-width: min(36rem, 85%);
+  padding: 10px 16px;
+  border-radius: 14px;
+  background: var(--jc-color-selected);
+  color: var(--jc-color-text);
+}
+
+.turn[data-pending] .bubble {
+  outline: 1px dashed var(--jc-color-border-strong);
+}
+
+.userAvatar,
+.copilotMark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.userAvatar {
+  border-radius: 50%;
+  background: var(--jc-color-active);
+  color: var(--jc-color-accent);
+}
+
+.copilotMark {
+  border-radius: var(--mantine-radius-md);
+  background: var(--jc-color-primary);
+  color: var(--jc-color-on-primary);
+}
+
+.answer {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+  min-width: 0;
 }
 
 .speaker {
   margin: 0;
-  color: var(--jc-color-text-muted);
-  font-size: var(--mantine-font-size-xs);
+  color: var(--jc-color-heading);
+  font-size: var(--mantine-font-size-lg);
   font-weight: 700;
-  letter-spacing: 0.02em;
+  line-height: 36px;
 }
 
 .turnText {
-  max-width: var(--jc-prose-width);
+  max-width: 70ch;
   font-size: var(--mantine-font-size-md);
   line-height: 1.6;
+}
+
+/* ------------------------------------------------------------ answer text (safe Markdown) */
+
+.markdown {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6em;
+  overflow-wrap: anywhere;
+}
+
+.markdown p,
+.markdown ul,
+.markdown ol {
+  margin: 0;
+}
+
+.markdown ul,
+.markdown ol {
+  padding-inline-start: 1.4em;
+}
+
+.markdown li + li {
+  margin-top: 0.2em;
+}
+
+.markdownHeading {
+  color: var(--jc-color-heading);
+  font-weight: 700;
+}
+
+.inlineCode {
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--jc-color-sunken);
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 0.9em;
+}
+
+/* ------------------------------------------------------------ cards of an answer */
+
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+  max-width: 70ch;
+}
+
+.cardTitle {
+  margin: 0;
+  color: var(--jc-color-heading);
+  font-size: var(--mantine-font-size-md);
+  font-weight: 650;
+}
+
+.cardMuted {
+  margin: 0;
+  color: var(--jc-color-text-secondary);
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.5;
+}
+
+.salaryCard {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--mantine-spacing-md) var(--mantine-spacing-lg);
+  border: 1px solid var(--jc-color-info-border);
+  border-radius: var(--jc-radius-card);
+  background: var(--jc-color-info);
+}
+
+.salaryRange {
+  margin: 0;
+  color: var(--jc-color-heading);
+  font-size: 2rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+.salaryMissing {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--mantine-spacing-xs);
+  color: var(--jc-color-text);
+}
+
+.salaryMissingTitle {
+  margin: 0;
+  color: var(--jc-color-heading);
+  font-size: var(--mantine-font-size-lg);
+  font-weight: 700;
+}
+
+.cardSources {
+  margin-top: 4px;
+  font-size: var(--mantine-font-size-sm);
+}
+
+.cardSources > summary {
+  width: fit-content;
+  color: var(--jc-color-accent);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cardSources ul,
+.factList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 6px 0 0;
+  padding-inline-start: 1.2em;
+}
+
+.companyCard {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.companyHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.companyTitle {
+  margin: 0;
+  color: var(--jc-color-heading);
+  font-size: var(--mantine-font-size-xl);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.factList {
+  margin: 0;
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.5;
+}
+
+.factSource {
+  color: var(--jc-color-text-secondary);
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------ under an answer */
+
+.answerActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.noteForm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+  width: min(22rem, 80vw);
+}
+
+.noteButtons {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--mantine-spacing-xs);
+}
+
+.followUps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-xs);
+}
+
+.followUp {
+  max-width: 100%;
 }
 
 /* ------------------------------------------------------------ tools of an answer */
@@ -535,18 +809,52 @@
   position: sticky;
   bottom: 0;
   display: flex;
+  flex: none;
   flex-direction: column;
   gap: var(--mantine-spacing-xs);
-  margin-top: var(--mantine-spacing-xs);
-  padding-block: var(--mantine-spacing-sm);
-  border-top: 1px solid var(--jc-color-border);
-  background: var(--jc-color-page);
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-lg) var(--mantine-spacing-md);
+  border-top: 1px solid var(--jc-color-divider);
+  border-radius: 0 0 var(--jc-radius-card) var(--jc-radius-card);
+  background: var(--jc-color-surface);
 }
 
 .composer {
   display: flex;
   flex-direction: column;
+  gap: 2px;
+}
+
+/* The box and the send button sit in one rounded field, like the mockup. */
+.composerBox {
+  display: flex;
+  align-items: flex-start;
   gap: var(--mantine-spacing-xs);
+}
+
+.composerField {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.composerInput {
+  min-height: 48px;
+  padding-block: 12px;
+  font-size: var(--mantine-font-size-md);
+}
+
+/* The label is for assistive technology; the placeholder says what to type. */
+.composerLabel {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.sendButton {
+  flex: none;
+  margin-top: 4px;
 }
 
 .composerFooter {
@@ -554,6 +862,10 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--mantine-spacing-sm);
+}
+
+.documentsLink {
+  flex: none;
 }
 
 .composerNote {
@@ -588,8 +900,28 @@
 }
 
 @media (max-width: $mantine-breakpoint-sm) {
-  .turn[data-role="user"] {
-    margin-inline-start: var(--mantine-spacing-md);
+  /* Phones: the logo and "Copilot" share a row; the answer below uses the full width. */
+  .turn[data-role="assistant"] {
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr);
+    align-items: center;
+    gap: var(--mantine-spacing-sm);
+  }
+
+  .turn[data-role="assistant"] .answer {
+    display: contents;
+  }
+
+  .turn[data-role="assistant"] .answer > :not(.speaker) {
+    grid-column: 1 / -1;
+  }
+
+  .salaryRange {
+    font-size: 1.6rem;
+  }
+
+  .scroller {
+    padding-inline: var(--mantine-spacing-md);
   }
 
   .changeRow,

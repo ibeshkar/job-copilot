@@ -75,7 +75,7 @@ export function SavedListingsView({ initialFilters }: SavedListingsViewProps) {
   };
 
   return (
-    <div className={classes.stack}>
+    <div className={classes.stack} data-fill>
       <div className={classes.panelHeader}>
         <div>
           <Title order={2} size="h4" className={classes.heading} tabIndex={-1} ref={headingRef}>
@@ -134,7 +134,7 @@ export function SavedListingsView({ initialFilters }: SavedListingsViewProps) {
             change("saved", event.currentTarget.value as ListingFilters["saved"])
           }
           data={[
-            { value: "", label: "On the board or not" },
+            { value: "", label: "Any" },
             { value: "yes", label: "On my board" },
             { value: "no", label: "Not on my board" },
           ]}
@@ -149,7 +149,9 @@ export function SavedListingsView({ initialFilters }: SavedListingsViewProps) {
       <p className={classes.muted} role="status" data-testid="listing-count">
         {message ? `${message} ` : null}
         {data
-          ? `${countLabel(data.total, "listing")}${filtered ? " match your filters" : ""}${
+          ? `${countLabel(data.total, "listing")}${
+              applied.alertImport ? " from the job-alert email opened in the Inbox" : ""
+            }${filtered ? " match your filters" : ""}${
               data.pages > 1 ? ` · page ${data.page} of ${data.pages}` : ""
             }${listings.isPlaceholderData ? " · loading…" : ""}`
           : null}

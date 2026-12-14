@@ -19,6 +19,10 @@ export type ChatTool = Schemas["ToolOut"];
 export type ApprovalDecision = Schemas["ApprovalDecision"];
 export type JobDetail = Schemas["JobDetail"];
 export type ChatApprovalState = Schemas["ChatApprovalState"];
+export type SalaryCard = Schemas["SalaryCard"];
+export type CompanyCard = Schemas["CompanyCard"];
+export type AnswerFeedback = Schemas["AnswerFeedbackOut"];
+export type Rating = AnswerFeedback["rating"];
 
 /** The result of a chat run (untyped in the API schema; see app/api/routers/chat.py). */
 export interface ChatTurnResult {
@@ -100,6 +104,34 @@ export function deleteThread(threadId: string): Promise<void> {
     await api.DELETE("/api/v1/chat/threads/{thread_id}", {
       params: { path: { thread_id: threadId } },
     });
+  });
+}
+
+/** Rates one answer (👍 / 👎 and an optional note); rating it again replaces the rating. */
+export function rateAnswer(input: {
+  threadId: string;
+  messageId: string;
+  rating: Rating;
+  note?: string;
+}): Promise<AnswerFeedback> {
+  return call(async () =>
+    unwrap(
+      await api.POST("/api/v1/chat/threads/{thread_id}/messages/{message_id}/feedback", {
+        params: { path: { thread_id: input.threadId, message_id: input.messageId } },
+        body: { rating: input.rating, note: input.note ?? "" },
+      }),
+    ),
+  );
+}
+
+/** Takes back the rating of one answer. */
+export function clearRating(input: { threadId: string; messageId: string }): Promise<void> {
+  return call(async () => {
+    const { error } = await api.DELETE(
+      "/api/v1/chat/threads/{thread_id}/messages/{message_id}/feedback",
+      { params: { path: { thread_id: input.threadId, message_id: input.messageId } } },
+    );
+    if (error) throw error;
   });
 }
 

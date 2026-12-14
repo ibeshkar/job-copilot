@@ -170,4 +170,7 @@ class AlertImport(SQLModel, table=True):
     created: int = 0
     updated: int = 0
     skipped: int = 0
+    # The listings this email created or updated (ids), so the Inbox can open exactly them in
+    # Find jobs. Imports made before migration 51 have none ("[]").
+    listing_ids_json: str = "[]"
     imported_at: datetime = Field(default_factory=utc_now)
