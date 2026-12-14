@@ -144,6 +144,30 @@ export function BoardView() {
   const closedKey = closedColumnKey(user.id);
   const closedOpen = useStoredValue("local", closedKey) === "1";
 
+  // From the search palette: "?q=" (a company it found) starts the text filter with that name,
+  // "?add=1" (its "Add job" action) opens the Add job dialog. Applied once while rendering
+  // (not in an effect), then dropped from the address so a reload or Back doesn't apply them
+  // again.
+  const queryParam = params.get("q");
+  const addParam = params.get("add") === "1";
+  const paletteKey = queryParam !== null || addParam ? `${queryParam ?? ""}|${addParam}` : null;
+  const [appliedPaletteKey, setAppliedPaletteKey] = useState<string | null>(null);
+  if (paletteKey !== appliedPaletteKey) {
+    setAppliedPaletteKey(paletteKey);
+    if (queryParam !== null) {
+      setFilters((current) => ({ ...current, query: queryParam.slice(0, 100) }));
+    }
+    if (addParam) setAddStage("saved");
+  }
+  useEffect(() => {
+    if (paletteKey === null) return;
+    const query = new URLSearchParams(params.toString());
+    query.delete("q");
+    query.delete("add");
+    const text = query.toString();
+    router.replace(text ? `${pathname}?${text}` : pathname, { scroll: false });
+  }, [paletteKey, params, pathname, router]);
+
   const board = useQuery<Board, ApiError>({
     queryKey: boardKeys.board,
     queryFn: ({ signal }) => fetchBoard(signal),

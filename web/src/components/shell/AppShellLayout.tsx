@@ -4,8 +4,9 @@
 //        Below 960 px: a burger opens the same sidebar in a drawer (focus is trapped inside,
 //        Escape closes it, focus returns to the burger). The sidebar is `display: none` on
 //        narrow screens, so hidden links cannot get focus.
-//      - Header: the breadcrumb on nested pages only, then the offline badge, the colour scheme
-//        switch and the account menu. Search and notifications join it in P7.
+//      - Header: the breadcrumb on nested pages only, then search (⌘K / Ctrl+K opens the same
+//        palette), the offline badge, the notification bell, the colour scheme switch and the
+//        account menu.
 //      - Landmarks: <header>, <nav aria-label="Main">, <main id="main-content">.
 //      - The first focusable element is "Skip to main content".
 //      - Above every page: the AI key banner, only while the AI service can't be used.
@@ -16,6 +17,9 @@
 import { AppShell, Burger, Drawer } from "@mantine/core";
 import { useDisclosure, useMediaQuery } from "@mantine/hooks";
 import { useEffect, type ReactNode } from "react";
+
+import { NotificationBell } from "@/features/notifications/NotificationBell";
+import { GlobalSearch, SearchButton } from "@/features/search/GlobalSearch";
 
 import { AiKeyBanner } from "./AiKeyBanner";
 import { BreadcrumbProvider, HeaderBreadcrumbs } from "./breadcrumbs";
@@ -80,7 +84,9 @@ export function AppShellLayout({ children }: { children: ReactNode }) {
               <HeaderBreadcrumbs />
             </div>
             <div className={classes.headerEnd}>
+              <SearchButton />
               <OfflineBadge />
+              <NotificationBell />
               <ColorSchemeToggle />
               <UserMenu />
             </div>
@@ -108,6 +114,7 @@ export function AppShellLayout({ children }: { children: ReactNode }) {
           </div>
         </AppShell.Main>
       </AppShell>
+      <GlobalSearch />
     </BreadcrumbProvider>
   );
 }

@@ -49,7 +49,10 @@ Paths below are relative to `/api/v1` for the API and to the web origin for page
 
 New in the web app (no Streamlit equivalent): **Jobs** (`/jobs`, `/jobs/sources`;
 `discovery.spec.ts`), **CV** (`/cv`, `/cv/[documentId]`; `ats.spec.ts`), **Gmail**
-(`/gmail`; `gmail.spec.ts`), accounts (`auth.spec.ts`).
+(`/gmail`; `gmail.spec.ts`), accounts (`auth.spec.ts`), and in the header of every page (P7)
+**global search** (⌘K / Ctrl+K; `GET /search`) and the **notification bell**
+(`GET /notifications`, `POST /notifications/seen`; API: `test_api_search` (7),
+`test_api_notifications` (5); browser: `search-notifications.spec.ts`).
 
 Cross-cutting checks: `test_api_security` (every endpoint needs a session, every change needs
 the CSRF header, typed responses), a two-user test in every router test file (another user's

@@ -353,3 +353,39 @@ def test_chat_feedback_table_is_added_to_an_existing_database(tmp_path) -> None:
         )
         session.commit()
         assert session.exec(select(ChatFeedback)).one().rating == "up"
+
+
+def test_notifications_marker_is_added_to_existing_accounts(tmp_path) -> None:
+    """A populated database from before P7 (no `notifications_seen_at` on accounts) gets the
+    column; every account keeps its email, namespace and password, with no marker (never
+    opened the bell)."""
+    db = tmp_path / "app.db"
+    engine = create_engine(f"sqlite:///{db}")
+    migrations.migrate(engine)
+    with Session(engine) as session:
+        for user in (2, 3):
+            session.add(
+                User(
+                    id=user,
+                    email=f"u{user}@example.com",
+                    namespace=f"u{user}",
+                    password_hash=f"hash-{user}",
+                )
+            )
+        session.commit()
+    # Back to the schema before P7.
+    with sqlite3.connect(db) as conn:
+        conn.execute('ALTER TABLE "user" DROP COLUMN notifications_seen_at')
+        conn.execute("DELETE FROM schema_migrations WHERE version = 70")
+
+    assert migrations.migrate(engine) == [70]
+
+    with Session(engine) as session:
+        rows = session.exec(select(User).where(User.id.in_([2, 3])).order_by(User.id)).all()
+    assert [
+        (u.id, u.email, u.namespace, u.password_hash, u.notifications_seen_at) for u in rows
+    ] == [
+        (2, "u2@example.com", "u2", "hash-2", None),
+        (3, "u3@example.com", "u3", "hash-3", None),
+    ]
+    assert migrations.migrate(engine) == []

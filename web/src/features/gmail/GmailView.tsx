@@ -128,6 +128,33 @@ export function GmailView({ returnOutcome = null }: GmailViewProps) {
     return () => window.clearInterval(timer);
   }, [imported, refetchStatus]);
 
+  // "?sync=1" (the search palette's "Sync Gmail"): one sync once the mailbox is known to be
+  // imported, then the parameter is dropped so a reload doesn't sync again. Any other state
+  // just shows its page (connect, reconnect, import).
+  const syncRequested = params.get("sync") === "1";
+  const handledSyncRequest = useRef(false);
+  const offlineFlag = auth.data?.offline_mode;
+  const { start: startSyncRun } = syncStarter;
+  useEffect(() => {
+    if (!syncRequested || status === undefined || handledSyncRequest.current) return;
+    handledSyncRequest.current = true;
+    const ready = isImportedState(pageState(status, offlineFlag ?? status.offline_mode));
+    if (ready && !status.syncing && !activity.isActive) startSyncRun();
+    const query = new URLSearchParams(params.toString());
+    query.delete("sync");
+    const text = query.toString();
+    router.replace(text ? `${pathname}?${text}` : pathname, { scroll: false });
+  }, [
+    syncRequested,
+    status,
+    offlineFlag,
+    activity.isActive,
+    startSyncRun,
+    params,
+    pathname,
+    router,
+  ]);
+
   if (status === undefined) {
     return (
       <>

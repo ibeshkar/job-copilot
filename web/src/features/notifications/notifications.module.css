@@ -1,0 +1,138 @@
+/* The header bell, its unread badge and the popover list. */
+
+.bell {
+  position: relative;
+  color: var(--jc-color-text-secondary);
+}
+
+.badge {
+  position: absolute;
+  top: 2px;
+  right: 0;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: var(--jc-color-primary);
+  color: var(--jc-color-on-primary);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+  text-align: center;
+}
+
+.dropdown {
+  padding: 0;
+  overflow: hidden;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-sm);
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--jc-color-divider);
+}
+
+.heading {
+  margin: 0;
+  color: var(--jc-color-heading);
+  font-size: var(--mantine-font-size-md);
+  font-weight: 600;
+}
+
+.viewAll {
+  color: var(--jc-color-link);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.viewAll:hover {
+  text-decoration: underline;
+}
+
+.list {
+  max-height: min(60vh, 440px);
+  margin: 0;
+  padding: 4px 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 16px;
+  color: var(--jc-color-text);
+  text-decoration: none;
+}
+
+.row:hover {
+  background: var(--jc-color-sunken);
+}
+
+.row[data-unread] {
+  background: var(--jc-color-selected);
+}
+
+.icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--jc-color-sunken);
+  color: var(--jc-color-text-secondary);
+}
+
+.icon[data-kind="run_failed"] {
+  background: var(--jc-tone-red-bg);
+  color: var(--jc-tone-red-fg);
+}
+
+.icon[data-kind="gmail_review"] {
+  background: var(--jc-tone-amber-bg);
+  color: var(--jc-tone-amber-fg);
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.text {
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  color: var(--jc-color-text-muted);
+  font-size: var(--mantine-font-size-xs);
+  overflow-wrap: anywhere;
+}
+
+.dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: var(--jc-color-primary);
+}
+
+.empty,
+.loading {
+  margin: 0;
+  padding: 16px;
+  color: var(--jc-color-text-muted);
+  font-size: var(--mantine-font-size-sm);
+}

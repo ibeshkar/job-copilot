@@ -184,12 +184,12 @@ test.describe("desktop shell (1280x800)", () => {
     await page.keyboard.press("Enter");
     await expect(page.locator("#main-content")).toBeFocused();
 
-    // Tab order from the top: skip link, the sidebar (logo, links), then the header (colour
-    // scheme, account menu).
+    // Tab order from the top: skip link, the sidebar (logo, links), then the header (search,
+    // notifications, colour scheme, account menu).
     await page.reload();
     await expect(page.getByRole("heading", { level: 1, name: "Applications" })).toBeVisible();
     const order: string[] = [];
-    for (let presses = 0; presses < NAV_LABELS.length + 4; presses += 1) {
+    for (let presses = 0; presses < NAV_LABELS.length + 6; presses += 1) {
       await page.keyboard.press("Tab");
       order.push(await focusedName(page));
     }
@@ -198,8 +198,10 @@ test.describe("desktop shell (1280x800)", () => {
     expect(order.slice(2, 2 + NAV_LABELS.length)).toEqual(
       NAV_TEXT.map((text) => (typeof text === "string" ? text : expect.stringMatching(text))),
     );
-    expect(order[2 + NAV_LABELS.length]).toMatch(/^Switch to (dark|light) theme$/);
-    expect(order[3 + NAV_LABELS.length]).toContain("Account menu for");
+    expect(order[2 + NAV_LABELS.length]).toBe("Open search");
+    expect(order[3 + NAV_LABELS.length]).toMatch(/^Notifications(, \d+ unread)?$/);
+    expect(order[4 + NAV_LABELS.length]).toMatch(/^Switch to (dark|light) theme$/);
+    expect(order[5 + NAV_LABELS.length]).toContain("Account menu for");
 
     // The focused control has a visible focus ring.
     const outline = await page.evaluate(

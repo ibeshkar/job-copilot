@@ -361,6 +361,28 @@ describe("<GmailView> — actions", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "Sync now" })).toBeEnabled());
   });
 
+  it("?sync=1 (the search palette's Sync Gmail) starts one sync and leaves the address", async () => {
+    fakeNavigation.reset("/gmail?sync=1");
+    const { routes, api } = server(importedStatus());
+    routes.POST![P.sync] = makeRun({ id: "run-4", kind: "gmail_sync", status: "queued" });
+    routes.GET![P.run] = makeRun({ id: "run-4", kind: "gmail_sync", status: "running" });
+    renderWithProviders(<GmailView />);
+    await pageState("imported");
+
+    await waitFor(() => expect(api.to("POST", P.sync)).toHaveLength(1));
+    await waitFor(() => expect(fakeNavigation.href()).toBe("/gmail"));
+    expect(api.to("POST", P.sync)).toHaveLength(1);
+  });
+
+  it("?sync=1 on a mailbox that isn't imported only shows its page", async () => {
+    fakeNavigation.reset("/gmail?sync=1");
+    const { api } = server(makeStatus());
+    renderWithProviders(<GmailView />);
+    await pageState("not_connected");
+    await waitFor(() => expect(fakeNavigation.href()).toBe("/gmail"));
+    expect(api.to("POST", P.sync)).toHaveLength(0);
+  });
+
   it("a failed sync shows the problem with a way out beside it", async () => {
     const user = userEvent.setup();
     const { api, routes } = server(
