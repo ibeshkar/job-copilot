@@ -213,7 +213,10 @@ def test_the_salary_tool_returns_its_range_basis_and_sources_as_a_card(api) -> N
     assert card["sources"][0]["retrieved"] == "2026-12-12"
     assert card["role"] and card["company"]
     # What the model was sent is the tool's text, as before.
-    assert tool["result"].startswith(f"Salary estimate for job {job_id} (2026-12-12):")
+    # It names the job by title and company, not by its id.
+    assert tool["result"].startswith("Salary estimate (2026-12-12) for this job:\n")
+    assert f"{card['role']} at {card['company']}" in tool["result"]
+    assert f"job {job_id}" not in tool["result"].lower()
 
 
 def test_too_little_salary_data_is_a_card_without_a_range(api) -> None:  # noqa: F811

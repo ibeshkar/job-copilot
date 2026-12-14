@@ -11,9 +11,9 @@ numbers and update the failure analysis if they changed.
 > **Which prompts do these numbers describe?** Every number on this page was measured live on
 > 2026-10-29 with prompt release **`2026-10-29.9`** (app model `openai/gpt-4o-mini`, judge
 > `openai/gpt-4.1-mini`, via OpenRouter). The prompts the app ships now are release
-> **`2026-12-03.1`** (`app/prompts/prompts.lock.json`), and they **have NOT been re-measured
+> **`2026-12-14.1`** (`app/prompts/prompts.lock.json`), and they **have NOT been re-measured
 > live**: no evaluation budget was available when they changed. §11 (workflow cases) was
-> measured **offline** with release `2026-12-03.1`; §12–§13 (judge calibration, regression
+> measured **offline** with release `2026-12-14.1`; §12–§13 (judge calibration, regression
 > cases) with `2026-12-01.2`, which differs only in the copilot's system prompt (where to
 > switch a tool on), used by neither. They use no real model and say nothing about a model's quality. Treat the results as a
 > baseline for the older release, not as a measurement of the current app. §6 lists what
@@ -181,7 +181,7 @@ extra = [p for p in predicted_musts if not any(matches_label(p, lab) for lab in 
 | Run 2, 2026-10-29 12:18, live | prompt release `2026-10-29.9`, app `openai/gpt-4o-mini`, judge `openai/gpt-4.1-mini`, OpenRouter | all five evaluations | `evals/results/2026-10-29_1218_prompt-2026-10-29.9_extraction+drafting+chat+consistency_transcribed.json` | **not kept**: the file holds the summary numbers transcribed from the table below, nothing per case |
 | 2026-10-29 12:38, live | the same | requirements extraction only | `evals/results/2026-10-29_1238_prompt-2026-10-29.9_extraction.json` (`latest.json` is a copy) | kept: every predicted requirement per posting |
 | — | prompt release `2026-11-02.1` (the hand-set label the app carried before the prompt registry, up to commit `473dc85`) | — | **never measured** | — |
-| — | prompt releases `2026-12-01.1`, `2026-12-01.2` and `2026-12-03.1` (shipped, `app/prompts/prompts.lock.json`) | — | **never measured live** (offline workflow set only, §11) | — |
+| — | prompt releases `2026-12-01.1`, `2026-12-01.2`, `2026-12-03.1` and `2026-12-14.1` (shipped, `app/prompts/prompts.lock.json`) | — | **never measured live** (offline workflow set only, §11) | — |
 
 `2026-10-29.9` and `2026-11-02.1` were hand-set labels (`PROMPT_VERSION`); per-prompt versions
 did not exist, so the per-prompt versions of these runs are "not recorded". What we can say
@@ -204,7 +204,12 @@ prompt text that release `2026-11-02.1` still had; the letter, chat and fit-scor
 measured with prompt texts that `2026-11-02.1` had already changed; and the prompts shipped
 now **have NOT been re-measured** at all. Release `2026-12-03.1` changed one line of
 `copilot_system`: a tool that is off can be switched on "under Copilot tools on the Settings
-page or in the chat" instead of "in the sidebar", which the web app doesn't have.
+page or in the chat" instead of "in the sidebar", which the web app doesn't have. Release
+`2026-12-14.1` changed the same line again to the Settings section's current name, "Tools"
+(the redesign renamed it). The `estimate_salary` tool's result text changed in the same commit
+(it names the job by title and company instead of "job <id>", and points to the job's
+"Salary" tab without an emoji); that text is tool output, not a versioned prompt. Neither was
+measured live; the offline workflow set (§11) passes unchanged.
 
 ### Last full run (run 2, 2026-10-29 12:18, prompt release `2026-10-29.9`)
 All five evaluations, same models and prompt version as below. Copied by hand from §7, because a
@@ -373,7 +378,7 @@ the lock is updated with a new release label, `docs/PROMPTS.md`), then a re-run 
 ## 9. Limits of this evaluation
 
 - **Measured on an older prompt release.** All results are from release `2026-10-29.9`; the
-  shipped release `2026-12-03.1` has not been measured live (see the note at the top and §6).
+  shipped release `2026-12-14.1` has not been measured live (see the note at the top and §6).
 - **One provider.** Only `openai/gpt-4o-mini` (via OpenRouter) was evaluated. The server can be
   set to other models (`DEFAULT_MODEL`); no result on this page says anything about them.
 
@@ -634,11 +639,14 @@ the same set inside the test suite.
 
 ### 11.3 Results
 
-Run `2026-12-03 10:54`, mode **mocked**, provider **scripted** (`scripted/eval`), prompt
-release `2026-12-03.1+2b70e4f7`, code `4d00bfc-dirty`, 19 cases. Artifact:
-`evals/results/2026-12-03_1054_prompt-2026-12-03.1+2b70e4f7_workflow-offline_mocked.json`.
-The run before the copilot prompt change (`2026-12-02 14:15`, release `2026-12-01.2`) gave the
-same numbers (`…/2026-12-02_1415_prompt-2026-12-01.2+81805038_workflow-offline_mocked.json`).
+Run `2026-12-14 18:10`, mode **mocked**, provider **scripted** (`scripted/eval`), prompt
+release `2026-12-14.1+5bcf7f6f`, code `ac491f5-dirty`, 19 cases. Artifact:
+`evals/results/2026-12-14_1810_prompt-2026-12-14.1+5bcf7f6f_workflow-offline_mocked.json`.
+The two runs before the copilot prompt changes (`2026-12-03 10:54`, release `2026-12-03.1`,
+`…/2026-12-03_1054_prompt-2026-12-03.1+2b70e4f7_workflow-offline_mocked.json`, and
+`2026-12-02 14:15`, release `2026-12-01.2`,
+`…/2026-12-02_1415_prompt-2026-12-01.2+81805038_workflow-offline_mocked.json`) gave the same
+numbers.
 
 | Metric | Value |
 |---|---|
@@ -652,10 +660,12 @@ same numbers (`…/2026-12-02_1415_prompt-2026-12-01.2+81805038_workflow-offline
 | Cost | $0 (the scripted model has no price) |
 | Simulated latency (fake clock) | 697 s in total, median 28.4 s per case (1 s per request + 0.02 s per output token, timeouts as scripted) |
 
-Offline stand-in (`--provider offline`, `offline/fixture`, run `2026-12-03 10:58`, 4 cases:
+Offline stand-in (`--provider offline`, `offline/fixture`, run `2026-12-14 18:10`, 4 cases:
 `success_full`, `irrelevant_retrieval`, `interrupted_approval`, `degraded_search`): **4 / 4
 passed**, approval enforcement 12 / 12, 41 calls, 21,234 / 6,800 tokens. Artifact:
-`evals/results/2026-12-03_1058_prompt-2026-12-03.1+2b70e4f7_workflow-offline-provider_mocked.json`.
+`evals/results/2026-12-14_1810_prompt-2026-12-14.1+5bcf7f6f_workflow-offline-provider_mocked.json`
+(the `2026-12-03 10:58` run with release `2026-12-03.1` gave the same:
+`evals/results/2026-12-03_1058_prompt-2026-12-03.1+2b70e4f7_workflow-offline-provider_mocked.json`).
 
 **Before and after.** The first run of the set (same day) failed nothing, but one case showed a
 gap: in `irrelevant_retrieval_wrong_grader` a wrong relevance grade let hobby chunks through

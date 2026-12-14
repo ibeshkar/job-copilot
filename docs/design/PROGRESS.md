@@ -5,8 +5,8 @@ Read this first in every redesign session, together with `prompts/RULES.md` and
 
 ## Status
 
-- **Current phase:** P6 done (Overview, Interview prep, Help and the remaining pages), waiting
-  for review; see "P6" below. P5 **accepted** (14 Dec 2026) with five fixes, done in "P5 follow-up" below.
+- **Current phase:** P6 **accepted** (14 Dec 2026), with two follow-up commits in "P6
+  follow-up" below. P5 **accepted** (14 Dec 2026) with five fixes, done in "P5 follow-up" below.
   P4 **accepted** (14 Dec 2026) with four fixes, done in "P4 follow-up" below.
   P3 gate: `tld` was declared in `pyproject.toml` (commit `chore(deps): declare tld`).
 - **P2 gate: approved** by the user on 13 Dec 2026, with two small fixes (board height and the
@@ -935,14 +935,32 @@ checks `/help`, `/memory`, `/settings`, `/welcome`).
 - `/dev/components`: SplitView hydration mismatch (above). It predates P6.
 - In Help's first tutorial at 390 px the real SearchBar's filter row is clipped inside the
   practice frame (it scrolls sideways there, as on the Find jobs page).
-- The copilot's system prompt (`app/prompts/templates/copilot_system.md`) still says "Copilot
-  tools on the Settings page"; the section is now "Tools". Not changed, because a prompt edit
-  changes `PROMPT_VERSION` and the evals.
-- The salary tool's text (`app/tools/salary.py`) says "the job's 💰 Salary tab"; the tab has no
-  emoji.
+- ~~The copilot's system prompt still says "Copilot tools on the Settings page"~~ and ~~the
+  salary tool's text says "the job's 💰 Salary tab"~~: fixed in the P6 follow-up below
+  (prompt release `2026-12-14.1`).
 
 **Checks** (14 Dec 2026): see the P6 column above. Full `npm run e2e` 48 passed, 1 skipped
 (1.6 min).
+
+### P6 follow-up after acceptance (14 Dec 2026)
+
+P6 **accepted** on 14 Dec 2026. Two small commits before P7:
+
+1. `fix(prompts): current screen names and job titles` — **prompt release `2026-12-14.1`**
+   (`app/prompts/prompts.lock.json`; only `copilot_system` changed, `f4edf802959f` →
+   `afcb7332bcd2`, fingerprint `5bcf7f6f`).
+   - Copilot system prompt: a tool that is off can be switched on under "Tools" on the
+     Settings page (was "Copilot tools", the section's pre-redesign name).
+   - `estimate_salary` result text (`app/tools/salary.py`, tool output, not a versioned
+     prompt): names the job by title and company inside the `<untrusted_web_content>` block
+     (both come from the posting), never "job <id>"; points to "the job's Salary tab" without
+     the 💰 emoji. Tests: `tests/test_salary.py` (title and company, no "job <id>", tab name, no
+     emoji) and `tests/test_api_chat_feedback.py` (start of the text updated on purpose: it
+     used to assert "Salary estimate for job <id>").
+   - Evaluations: **offline only**, no paid or live run. `JOBCOPILOT_OFFLINE=true uv run python
+     -m evals.offline.run`: 19 / 19, identical numbers; `--provider offline`: 4 / 4. New
+     artifacts `evals/results/2026-12-14_1810_prompt-2026-12-14.1+5bcf7f6f_workflow-offline*_mocked.json`.
+     `docs/EVALUATION.md` names the new release as shipped and **not re-measured live**.
 
 ### Baseline notes (what already looks broken or inconsistent)
 

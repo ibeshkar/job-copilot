@@ -341,6 +341,16 @@ def test_the_tool_uses_the_cache_and_refresh_searches_again(salary_job, monkeypa
     assert "Range (yearly gross, EUR): 63,000 – 67,000, typical 65,000." in first
     assert "Estimate only, not financial advice." in first
     assert "<untrusted_web_content>\nSources:" in first
+    # The job is named by title and company inside the untrusted block, never as "job <id>";
+    # the pointer names the current tab, without an emoji.
+    name = (
+        f"<untrusted_web_content>\n{POSTING.title} at {POSTING.company}\n</untrusted_web_content>"
+    )
+    day = f"{salary.saved_estimate(job_id).estimated_at:%Y-%m-%d}"
+    assert first.startswith(f"Salary estimate ({day}) for this job:\n{name}")
+    assert f"job {job_id}" not in first.lower()
+    assert "Full details are in the job's Salary tab." in first
+    assert "💰" not in first
 
 
 def test_the_service_tracks_the_action_and_reports_friendly_errors(salary_job, monkeypatch):
