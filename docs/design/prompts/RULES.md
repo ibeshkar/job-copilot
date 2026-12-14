@@ -90,6 +90,11 @@ cd web && npm run lint && npm run typecheck && npm test && npm run build && npm 
   390 px wide, in light and dark, with `sh scripts/design_baseline.sh` (made in P0) or the same
   spec. Save them under `docs/design/screenshots/<phase>/`. Screenshot folders are
   **gitignored**: don't commit them. Only P8 commits a small final comparison set.
+- **Workspace pages fill the window, not more.** Board, two-pane and split views (Applications,
+  Find jobs, CV Studio, Inbox, Copilot Chat, Help) take exactly the height left under the header
+  and page title. Their panes scroll on their own, and the page itself doesn't scroll at
+  1585 × 992 or 1280 × 800. Check `document.documentElement.scrollHeight <= innerHeight` in e2e
+  for these routes. (The board in P2 and Find jobs and CV Studio in P4 broke this.)
 - Compare each redesigned page side by side with its reference image. List every visible
   difference (layout, spacing, type, colour, icon, component). Fix it or explain why it stays
   (for example, a deliberate deviation in the plan).
