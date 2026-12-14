@@ -79,6 +79,7 @@ class ActivityItem:
     # gmail_review
     review_id: int | None = None
     evidence_id: int | None = None
+    company: str | None = None  # the message's employer, sender name or domain, as stored
     # run_failed
     run_kind: str | None = None
     error_message: str | None = None
@@ -257,6 +258,14 @@ def _moves(limit: int, cards: dict[int, JobCard]) -> list[ActivityItem]:
     return items
 
 
+def _review_company(evidence: GmailEvidence | None) -> str | None:
+    """Who a message to review is from, as the Inbox names it: the employer the rules found,
+    else the sender's display name (kept only when it is the employer's), else the domain."""
+    if evidence is None:
+        return None
+    return evidence.employer or evidence.sender_name or evidence.sender_domain or None
+
+
 def activity(limit: int = 30, *, now: datetime | None = None) -> list[ActivityItem]:
     """The user's recent activity and open items, newest first (a next action by its due
     moment, so upcoming ones lead). At most `limit` items."""
@@ -273,6 +282,7 @@ def activity(limit: int = 30, *, now: datetime | None = None) -> list[ActivityIt
                 title=(evidence.subject if evidence else "") or "A message to review",
                 review_id=review.id,
                 evidence_id=review.evidence_id,
+                company=_review_company(evidence),
                 detail=review.reason,
             )
         )

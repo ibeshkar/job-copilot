@@ -49,6 +49,7 @@ const FEED = [
     title: "Your application",
     evidence_id: 9,
     review_id: 2,
+    company: "Falkenberg Systems",
     job: null,
   }),
   makeItem({ id: "move-5", event_id: 5, from_status: "applied", to_status: "interview" }),
@@ -78,7 +79,7 @@ describe("<OverviewView>", () => {
       "href",
       "/gmail?tab=review&update=message-9",
     );
-    expect(attention).toHaveTextContent("An email needs your decision");
+    expect(attention).toHaveTextContent("Falkenberg Systems: an email needs your decision");
     const interviews = screen.getByTestId("overview-interviews");
     expect(interviews).toHaveTextContent("Android Engineer · Nordlicht Robotics");
     expect(interviews).toHaveTextContent("Tomorrow, 10:00");

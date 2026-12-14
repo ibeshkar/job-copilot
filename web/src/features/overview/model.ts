@@ -91,6 +91,22 @@ export function approvalLine(item: ActivityItem): string {
   return REVIEW_STEPS[item.detail] ?? "Waiting for your decision";
 }
 
+/**
+ * A "Needs your attention" line: who it is about, then what is waiting. The company is plain
+ * text from a posting or a message header (render it as text); without one the line stands
+ * alone. Example: { company: "Nordlicht Robotics", text: "an email needs your decision" }.
+ */
+export function attentionLine(item: ActivityItem): { company: string | null; text: string } {
+  const what =
+    item.kind === "gmail_review"
+      ? "An email needs your decision"
+      : item.kind === "approval"
+        ? approvalLine(item)
+        : `${item.title} did not finish`;
+  const company = (item.job?.company || item.company || "").trim() || null;
+  return { company, text: company ? what.charAt(0).toLowerCase() + what.slice(1) : what };
+}
+
 export const SOURCE_LABELS: Record<string, string> = {
   manual: "You moved it",
   copilot: "Moved in Copilot Chat",

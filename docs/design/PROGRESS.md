@@ -962,6 +962,20 @@ P6 **accepted** on 14 Dec 2026. Two small commits before P7:
      artifacts `evals/results/2026-12-14_1810_prompt-2026-12-14.1+5bcf7f6f_workflow-offline*_mocked.json`.
      `docs/EVALUATION.md` names the new release as shipped and **not re-measured live**.
 
+2. `redesign(p6): wording fixes`
+   - Help, first tutorial's practice step: "search box **above**" (the box is above the step
+     text). `HelpView.test.tsx` updated.
+   - Overview "Needs your attention": every line names the company first when one is known,
+     e.g. "Falkenberg Systems: an email needs your decision", "Nordlicht Robotics: review the
+     draft", "<Company>: fit check did not finish"; without a company the line stands alone as
+     before. Logic in `attentionLine()` (`web/src/features/overview/model.ts`, tests in
+     `model.test.ts` and `OverviewView.test.tsx`).
+   - Backend: `GET /insights/activity` gmail_review items carry `company` (the message's
+     employer, else the sender's display name when it is the employer's, else its domain, the
+     order the Inbox uses). Derived from stored structured fields, no migration, no email text.
+     `tests/test_api_overview.py` asserts it. Client regenerated; `docs/ARCHITECTURE.md`
+     updated.
+
 ### Baseline notes (what already looks broken or inconsistent)
 
 Seen in the baseline screenshots and the check runs on 13 Dec 2026. None of these was changed

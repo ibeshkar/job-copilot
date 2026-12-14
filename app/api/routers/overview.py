@@ -28,7 +28,8 @@ class ActivityJobOut(BaseModel):
 class ActivityItemOut(BaseModel):
     """One line of the activity feed. `kind` says which of the optional fields are set:
     stage_move (event_id, from/to, source, reason, undone, can_undo), gmail_review
-    (review_id, evidence_id, detail = why it waits), approval (job, detail = the workflow's
+    (review_id, evidence_id, company = the message's employer, sender name or domain,
+    detail = why it waits), approval (job, detail = the workflow's
     review stage), run_failed (run_kind, error_message, job if it worked on one) and
     next_action (job, title = the action, at = when it is due; detail "timed" or "day")."""
 
@@ -46,6 +47,7 @@ class ActivityItemOut(BaseModel):
     can_undo: bool = False
     review_id: int | None = None
     evidence_id: int | None = None
+    company: str | None = None  # gmail_review only; plain text from a message header
     run_kind: str | None = None
     error_message: str | None = None
     detail: str = ""

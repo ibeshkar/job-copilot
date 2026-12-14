@@ -56,7 +56,7 @@ import {
 } from "./api";
 import {
   agoText,
-  approvalLine,
+  attentionLine,
   dueText,
   isOverdue,
   itemHref,
@@ -149,12 +149,7 @@ const ATTENTION_ICONS: Record<string, TablerIcon> = {
 };
 
 function AttentionRow({ item, now }: { item: ActivityItem; now: Date }) {
-  const text =
-    item.kind === "gmail_review"
-      ? "An email needs your decision"
-      : item.kind === "approval"
-        ? approvalLine(item)
-        : `${item.title} did not finish`;
+  const { company, text } = attentionLine(item);
   return (
     <li>
       <Link href={itemHref(item)} className={classes.row} data-kind={item.kind}>
@@ -162,7 +157,16 @@ function AttentionRow({ item, now }: { item: ActivityItem; now: Date }) {
           <Icon icon={ATTENTION_ICONS[item.kind] ?? IconChecklist} size={20} />
         </span>
         <span className={classes.rowText}>
-          <span className={classes.rowTitle}>{text}</span>
+          <span className={classes.rowTitle}>
+            {company ? (
+              <>
+                <UntrustedText as="span" text={company} preserveLineBreaks={false} />
+                {`: ${text}`}
+              </>
+            ) : (
+              text
+            )}
+          </span>
           <span className={classes.rowMeta}>
             {item.kind === "gmail_review" ? (
               <UntrustedText as="span" text={item.title} preserveLineBreaks={false} />

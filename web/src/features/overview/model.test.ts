@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   agoText,
+  attentionLine,
   dueText,
   isOverdue,
   itemHref,
@@ -63,6 +64,34 @@ describe("needsAttention and recentChanges", () => {
     ]);
     expect(recentChanges(items).map((item) => item.id)).toEqual(["move-2", "move-1"]);
     expect(recentChanges(items, 1)).toHaveLength(1);
+  });
+});
+
+describe("attentionLine", () => {
+  it("leads with the company when one is known", () => {
+    const email = makeItem({ kind: "gmail_review", job: null, company: "Falkenberg Systems" });
+    expect(attentionLine(email)).toEqual({
+      company: "Falkenberg Systems",
+      text: "an email needs your decision",
+    });
+    expect(attentionLine(makeItem({ kind: "approval", detail: "draft_review" }))).toEqual({
+      company: "Nordlicht Robotics",
+      text: "review the draft",
+    });
+    expect(attentionLine(makeItem({ kind: "run_failed", title: "Fit check" }))).toEqual({
+      company: "Nordlicht Robotics",
+      text: "fit check did not finish",
+    });
+  });
+
+  it("stands alone without a company", () => {
+    expect(attentionLine(makeItem({ kind: "gmail_review", job: null }))).toEqual({
+      company: null,
+      text: "An email needs your decision",
+    });
+    expect(attentionLine(makeItem({ kind: "run_failed", job: null, title: "Gmail sync" }))).toEqual(
+      { company: null, text: "Gmail sync did not finish" },
+    );
   });
 });
 

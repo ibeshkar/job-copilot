@@ -48,7 +48,7 @@ export const TUTORIALS: readonly Tutorial[] = [
       {
         heading: "Search for a role",
         text: "Type a role and a place, then search. Find jobs asks every job source you turned on at once.",
-        instruction: "Type a role in the search box below and select Search.",
+        instruction: "Type a role in the search box above and select Search.",
         doneText: "Done: one sample role was found.",
       },
       {

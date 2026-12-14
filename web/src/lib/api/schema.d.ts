@@ -2824,7 +2824,8 @@ export interface components {
      * ActivityItemOut
      * @description One line of the activity feed. `kind` says which of the optional fields are set:
      *     stage_move (event_id, from/to, source, reason, undone, can_undo), gmail_review
-     *     (review_id, evidence_id, detail = why it waits), approval (job, detail = the workflow's
+     *     (review_id, evidence_id, company = the message's employer, sender name or domain,
+     *     detail = why it waits), approval (job, detail = the workflow's
      *     review stage), run_failed (run_kind, error_message, job if it worked on one) and
      *     next_action (job, title = the action, at = when it is due; detail "timed" or "day").
      */
@@ -2839,6 +2840,8 @@ export interface components {
        * @default false
        */
       can_undo: boolean;
+      /** Company */
+      company?: string | null;
       /**
        * Detail
        * @default

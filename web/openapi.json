@@ -36,7 +36,7 @@
         "type": "object"
       },
       "ActivityItemOut": {
-        "description": "One line of the activity feed. `kind` says which of the optional fields are set:\nstage_move (event_id, from/to, source, reason, undone, can_undo), gmail_review\n(review_id, evidence_id, detail = why it waits), approval (job, detail = the workflow's\nreview stage), run_failed (run_kind, error_message, job if it worked on one) and\nnext_action (job, title = the action, at = when it is due; detail \"timed\" or \"day\").",
+        "description": "One line of the activity feed. `kind` says which of the optional fields are set:\nstage_move (event_id, from/to, source, reason, undone, can_undo), gmail_review\n(review_id, evidence_id, company = the message's employer, sender name or domain,\ndetail = why it waits), approval (job, detail = the workflow's\nreview stage), run_failed (run_kind, error_message, job if it worked on one) and\nnext_action (job, title = the action, at = when it is due; detail \"timed\" or \"day\").",
         "properties": {
           "at": {
             "format": "date-time",
@@ -47,6 +47,17 @@
             "default": false,
             "title": "Can Undo",
             "type": "boolean"
+          },
+          "company": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company"
           },
           "detail": {
             "default": "",
