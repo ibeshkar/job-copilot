@@ -1,6 +1,7 @@
-// The Jobs pages in a real browser, against the real API in offline mode (fixture data only):
-// search, sources, alert import, cross-posting groups, and the rule that opening an application
-// link never marks a job as applied. Saves screenshots in test-results/screenshots/discovery-*.png.
+// The Find jobs pages in a real browser, against the real API in offline mode (fixture data
+// only): search, the results beside the open role, saved searches, the quick skills check,
+// sources, alert import, cross-posting groups, and the rule that opening an application link
+// never marks a job as applied. Saves screenshots in test-results/screenshots/discovery-*.png.
 //
 // Needs a fresh offline stack (see playwright.config.ts): the journey counts on an account
 // that has no searches and no listings yet. The tests run in file order and build on it.
@@ -91,13 +92,41 @@ async function openJobs(page: Page): Promise<void> {
   await expect(page.getByRole("heading", { level: 1, name: "Find jobs" })).toBeVisible();
 }
 
-/** The one card of the role that several sources carry. */
+const GROUPED_TITLE = "Senior Android Engineer (m/w/d)";
+
+/** The result (in the list) of the role that several sources carry. */
+function groupedResult(page: Page): Locator {
+  return page
+    .getByTestId("result-card")
+    .filter({ hasText: ROLE_COMPANY })
+    .filter({ has: page.getByRole("link", { name: GROUPED_TITLE, exact: true }) });
+}
+
+/** The open role (the detail pane), when it is the role that several sources carry. */
 function groupedCard(page: Page): Locator {
   return page
     .getByTestId("listing-card")
     .filter({ has: page.getByTestId("other-sources") })
     .filter({ hasText: ROLE_COMPANY })
     .filter({ hasText: "Senior Android Engineer" });
+}
+
+/** Opens a result in the detail pane, as a click on its title does. */
+async function openResult(page: Page, result: Locator): Promise<Locator> {
+  const id = await result.getAttribute("data-listing-id");
+  await result.getByRole("link").first().click();
+  await expect(page).toHaveURL(new RegExp(`[?&]listing=${id}(&|$)`));
+  const detail = page.locator(`[data-testid="listing-card"][data-listing-id="${id}"]`);
+  await expect(detail).toBeVisible();
+  return detail;
+}
+
+/** Opens a criteria menu (Remote & hybrid, Experience, …) and returns its panel. */
+async function openMenu(page: Page, name: RegExp): Promise<Locator> {
+  await page.getByRole("button", { name }).click();
+  const panel = page.getByRole("dialog").last();
+  await expect(panel).toBeVisible();
+  return panel;
 }
 
 /** What has keyboard focus, as a user would name it. */
@@ -163,19 +192,36 @@ test.describe("job discovery (offline fixture data)", () => {
     expect(searchStarts).toHaveLength(0);
 
     // 2. The example fills the form; every field stays editable; the search is the user's click.
-    await page.getByRole("button", { name: "Use the example", exact: true }).click();
+    await page.getByRole("button", { name: "Use the example search" }).click();
     const roleField = page.getByRole("textbox", { name: "Role or job title" });
     await expect(roleField).toHaveValue("Senior Android Engineer");
     await expect(roleField).toBeEditable();
     await expect(page.getByRole("textbox", { name: "Locations" })).toHaveValue("Berlin");
     await expect(page.getByRole("textbox", { name: "Locations" })).toBeEditable();
-    await expect(page.getByRole("combobox", { name: "Posted within" })).toBeEnabled();
+    // Every criterion is still there, in the menus under the bar.
+    const more = await openMenu(page, /^More filters/);
+    await expect(more.getByRole("textbox", { name: "Keywords (any of these)" })).toHaveValue(
+      "Kotlin, Jetpack Compose",
+    );
+    await expect(more.getByRole("textbox", { name: "Keywords (all of these)" })).toBeEditable();
+    await expect(more.getByRole("combobox", { name: "Posting language" })).toBeEnabled();
+    await page.keyboard.press("Escape");
+    const posted = await openMenu(page, /^Date posted/);
+    await expect(posted.getByRole("radio", { name: "Last 7 days" })).toBeEnabled();
+    await page.keyboard.press("Escape");
     expect(searchStarts).toHaveLength(0);
-    await page.getByRole("button", { name: "Search jobs" }).click();
+    await page.getByRole("button", { name: "Search", exact: true }).click();
 
-    // 3. Results: labelled as fixture data, with the sources and their state above them.
+    // 3. Results: labelled as fixture data; the search details (sources and their state) one
+    //    click away; the address names the search and the open role.
+    const searchStatus = page.getByTestId("search-status");
+    await expect(searchStatus).toBeVisible({ timeout: 30_000 });
+    await expect(searchStatus).toContainText("Fixture data");
+    await expect(page).toHaveURL(/\/jobs\?search=\d+/);
+    const searchId = Number(new URL(page.url()).searchParams.get("search"));
+    await page.getByRole("button", { name: "Search details" }).click();
     const summary = page.getByTestId("search-summary");
-    await expect(summary).toBeVisible({ timeout: 30_000 });
+    await expect(summary).toBeVisible();
     await expect(summary.getByTestId("result-origin")).toHaveText(/Fixture data/);
     await expect(summary.getByTestId("fixture-notice")).toBeVisible();
     await expect(summary).toContainText("Senior Android Engineer · Berlin or remote in Germany");
@@ -184,26 +230,59 @@ test.describe("job discovery (offline fixture data)", () => {
     await expect(arbeitnow).toHaveAttribute("data-status", "ok");
     await expect(arbeitnow).toContainText(/Last successful fetch/i);
     await expect(summary.getByTestId("attribution")).toContainText("Arbeitnow");
-    await expect(page.getByTestId("result-count")).toHaveText(/^7 results/);
-    const cards = page.getByTestId("listing-card");
-    await expect(cards).toHaveCount(7);
-    for (const card of await cards.all()) {
-      await expect(card).toHaveAttribute("data-source-kind", "live_search");
-      await expect(card).toContainText("Live search");
-      await expect(card).toContainText("Fixture data");
+    await expect(page.getByTestId("result-count")).toHaveText(/^7 jobs/);
+    const results = page.getByTestId("result-card");
+    await expect(results).toHaveCount(7);
+    for (const result of await results.all()) {
+      await expect(result).toContainText("Arbeitnow ·");
     }
+    // On a wide screen the first result is open beside the list.
+    const firstDetail = page.getByTestId("listing-card");
+    await expect(firstDetail).toHaveCount(1);
+    await expect(firstDetail).toHaveAttribute("data-source-kind", "live_search");
+    await expect(firstDetail).toContainText("Live search");
+    await expect(firstDetail).toContainText("Fixture data");
     expect(searchStarts).toHaveLength(1);
     await expectHeadingOrder(page);
 
+    // All sources: narrowing to sources does not search again.
+    const sourcesMenu = await openMenu(page, /^Sources: all/);
+    await expect(sourcesMenu.getByRole("checkbox", { name: "Arbeitnow (7)" })).toBeChecked();
+    await page.keyboard.press("Escape");
+
+    // Sort: newest first is the same results in another order.
+    await page.getByRole("button", { name: /^Sort results/ }).click();
+    await page.getByRole("radio", { name: "Newest" }).check();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("button", { name: /^Sort results/ })).toContainText("Newest");
+    await expect(results).toHaveCount(7);
+    await page.getByRole("button", { name: /^Sort results/ }).click();
+    await page.getByRole("radio", { name: "Best match" }).check();
+    await page.keyboard.press("Escape");
+    expect(searchStarts).toHaveLength(1);
+
     // A posting whose link the server rejected is explained and not rendered as a link.
-    const rejected = cards.filter({ hasText: "Glühwurm Games" });
-    await expect(rejected).toHaveCount(1);
+    const rejected = await openResult(page, results.filter({ hasText: "Glühwurm Games" }));
     await expect(rejected.getByTestId("link-problem")).toBeVisible();
     await expect(rejected.getByRole("button", { name: /^Open original posting/ })).toHaveCount(0);
+    await expect(rejected.getByRole("button", { name: /^Apply on company site/ })).toHaveCount(0);
     await expect(rejected.getByRole("link", { name: /posting/i })).toHaveCount(0);
 
+    // Saved searches: save this one under a name.
+    await page.getByRole("button", { name: /^Saved searches/ }).click();
+    const saved = page.getByRole("dialog", { name: "Saved searches" });
+    await saved
+      .getByRole("textbox", { name: "Save the search on screen as" })
+      .fill("Android, Berlin");
+    await saved.getByRole("button", { name: "Save search" }).click();
+    await expect(
+      saved.getByRole("list", { name: "Saved" }).getByTestId("saved-search"),
+    ).toHaveCount(1);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("button", { name: /^Saved searches/ })).toContainText("1");
+
     // 4. Sources: honest about the portals; a company board; alert import is opt-in.
-    await page.getByRole("link", { name: "Set up sources" }).click();
+    await page.getByRole("link", { name: "Job sources" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Job sources" })).toBeVisible();
     await expect(page.getByTestId("offline-sources-note")).toBeVisible();
     await expect(page.getByTestId("source-arbeitnow").getByTestId("attribution")).toContainText(
@@ -289,42 +368,47 @@ test.describe("job discovery (offline fixture data)", () => {
     await fixtures.getByRole("link", { name: "See the imported listings" }).click();
     await expect(page).toHaveURL(/\/jobs\?view=saved/);
     await expect(page.getByTestId("listing-count")).toContainText("12 listings");
-    const importedCards = page.getByTestId("listing-card");
-    await expect(importedCards).toHaveCount(12);
-    for (const card of await importedCards.all()) {
-      await expect(card).toHaveAttribute("data-source-kind", "imported_alert");
-      await expect(card).toContainText("Imported alert");
-      await expect(card).toContainText("Fixture data");
+    const importedResults = page.getByTestId("result-card");
+    await expect(importedResults).toHaveCount(12);
+    for (const result of await importedResults.all()) {
+      await expect(result).toContainText(/(LinkedIn|Stepstone|XING) alert/);
     }
+    const importedCard = page.getByTestId("listing-card");
+    await expect(importedCard).toHaveAttribute("data-source-kind", "imported_alert");
+    await expect(importedCard).toContainText("Imported alert");
+    await expect(importedCard).toContainText("Fixture data");
     // What an alert email did not say is labelled, not left blank.
-    await expect(importedCards.first().getByText("Not provided").first()).toBeVisible();
+    await expect(importedCard.getByText("Not provided").first()).toBeVisible();
     await page.screenshot({ path: `${SCREENSHOT_DIR}/discovery-imported.png`, fullPage: true });
 
     // 6. Back on the search: the latest search is shown again, and no search was started.
     await page.getByRole("tab", { name: "Search", exact: true }).click();
-    await expect(summary).toBeVisible();
-    await expect(page.getByTestId("result-count")).toHaveText(/^7 results/);
+    await expect(searchStatus).toBeVisible();
+    await expect(page.getByTestId("result-count")).toHaveText(/^7 jobs/);
     expect(searchStarts).toHaveLength(1);
-    // The role that the alert emails also carry is still ONE card, now naming its other sources.
-    await expect(groupedCard(page)).toHaveCount(1);
+    // The role that the alert emails also carry is still ONE result, now naming its other sources.
+    await expect(groupedResult(page)).toHaveCount(1);
+    await openResult(page, groupedResult(page));
     await expect(groupedCard(page).getByTestId("other-sources")).toContainText(
       "One role, 4 sources.",
     );
 
     // Searching again (the user's click) now also asks the company board, and includes the
-    // imported alert listings that match: 7 Arbeitnow + 1 Greenhouse + 4 alerts = 12 cards,
-    // the Nordlicht role still one card with 5 sources.
-    await page.getByRole("button", { name: "Search jobs" }).click();
-    await expect(summary.getByRole("heading", { name: "Enabled sources (2)" })).toBeVisible({
-      timeout: 30_000,
-    });
-    await expect(page.getByTestId("result-count")).toHaveText(/^12 results/);
-    await expect(page.getByTestId("listing-card")).toHaveCount(12);
+    // imported alert listings that match: 7 Arbeitnow + 1 Greenhouse + 4 alerts = 12 results,
+    // the Nordlicht role still one result with 5 sources.
+    await page.getByRole("button", { name: "Search", exact: true }).click();
+    await expect(page.getByTestId("result-count")).toHaveText(/^12 jobs/, { timeout: 30_000 });
+    await expect(page.getByTestId("result-card")).toHaveCount(12);
     expect(searchStarts).toHaveLength(2);
+    // The same criteria update the same stored search (its results and run count).
+    expect(Number(new URL(page.url()).searchParams.get("search"))).toBe(searchId);
+    await page.getByRole("button", { name: "Search details" }).click();
+    await expect(summary.getByRole("heading", { name: "Enabled sources (2)" })).toBeVisible();
     // The company-scoped source says what it covers.
     await expect(summary).toContainText(`Only jobs of ${ROLE_COMPANY}`);
-    const role = groupedCard(page);
-    await expect(role).toHaveCount(1);
+    await expect(groupedResult(page)).toHaveCount(1);
+    const role = await openResult(page, groupedResult(page));
+    await expect(groupedCard(page)).toHaveCount(1);
     const others = role.getByTestId("other-sources");
     await expect(others).toContainText("One role, 5 sources.");
     const named = ["Arbeitnow", "Greenhouse", "LinkedIn", "Stepstone", "XING"];
@@ -335,41 +419,53 @@ test.describe("job discovery (offline fixture data)", () => {
     const listingId = Number(await role.getAttribute("data-listing-id"));
     expect(listingId).toBeGreaterThan(0);
 
-    // 7. Save it: the card says so and links to the board.
+    // The quick skills check: a word match against the user's documents (none yet), with
+    // no model call. Every skill is marked as not found; nothing is invented.
+    const skills = role.getByTestId("skills-check");
+    await expect(skills).toContainText("Quick skills check");
+    await expect(skills).toContainText("You have no documents to check against yet.");
+    await expect(skills.locator("li").first()).toContainText("not found in your documents");
+    await expect(role).toContainText(
+      "Word match against your documents. The full fit analysis checks evidence.",
+    );
+
+    // 7. Save it: the role says so and links to its board card.
     await expect(role).toHaveAttribute("data-board-status", "none");
     expect((await board(page)).saved).toHaveLength(0);
     await role.getByRole("button", { name: /^Save to board/ }).click();
     await expect(role).toHaveAttribute("data-board-status", "saved");
     await expect(role.getByTestId("board-status")).toContainText("On your board");
     await expect(role.getByTestId("board-status")).toContainText("Saved");
-    await expect(role.getByRole("link", { name: /Open the board/ })).toHaveAttribute(
-      "href",
-      "/board",
-    );
-    await expect(role.getByRole("button", { name: /^Save to board/ })).toHaveCount(0);
     let columns = await board(page);
     expect(columns.saved?.map((card) => card.listing_id)).toEqual([listingId]);
     expect(columns.applied).toHaveLength(0);
+    const jobId = columns.saved?.[0]?.id;
+    await expect(role.getByRole("link", { name: /^Saved, open it on your board/ })).toHaveAttribute(
+      "href",
+      `/board/${jobId}`,
+    );
+    await expect(role.getByRole("button", { name: /^Save to board/ })).toHaveCount(0);
 
-    // 8. Opening the application link opens a tab and does NOT mark the job as applied.
+    // 8. "Apply on company site" opens a tab and does NOT mark the job as applied. A prompt
+    //    asks, without blocking anything.
     const [applyTab] = await Promise.all([
       page.waitForEvent("popup"),
-      role.getByRole("button", { name: /^Open application link/ }).click(),
+      role.getByRole("button", { name: /^Apply on company site/ }).click(),
     ]);
     await applyTab.waitForURL(/^https:\/\//);
     expect(new URL(applyTab.url()).hostname).not.toBe("127.0.0.1");
     expect(await applyTab.evaluate(() => window.opener)).toBeNull();
     await applyTab.close();
-    await expect(role.getByTestId("apply-note")).toContainText(
-      /Application link opened .* not marked as applied/,
-    );
+    const ask = role.getByTestId("did-you-apply");
+    await expect(ask).toContainText("Did you apply?");
+    await expect(role.getByTestId("card-feedback")).toContainText("not marked as applied");
     await expect(role).toHaveAttribute("data-board-status", "saved");
     await expect(role.getByTestId("board-status")).toContainText("Saved");
     columns = await board(page);
     expect(columns.saved?.map((card) => card.listing_id)).toEqual([listingId]);
     expect(columns.applied).toHaveLength(0);
 
-    // 9. Only the explicit confirmation moves it to Applied — and it can be declined.
+    // 9. Only an explicit confirmation moves it to Applied — and it can be declined.
     await role.getByRole("button", { name: /^I submitted my application/ }).click();
     const dialog = page.getByRole("dialog", { name: "Did you submit this application?" });
     await expect(dialog).toBeVisible();
@@ -378,9 +474,10 @@ test.describe("job discovery (offline fixture data)", () => {
     await expect(role).toHaveAttribute("data-board-status", "saved");
     expect((await board(page)).applied).toHaveLength(0);
 
-    await role.getByRole("button", { name: /^I submitted my application/ }).click();
-    await dialog.getByRole("button", { name: "Yes, mark as applied" }).click();
+    // "Yes, I applied" in the prompt is the confirmation.
+    await ask.getByRole("button", { name: /^Yes, I applied/ }).click();
     await expect(role).toHaveAttribute("data-board-status", "applied");
+    await expect(ask).toBeHidden();
     await expect(role.getByTestId("board-status")).toContainText("Applied");
     await expect(role.getByTestId("apply-note")).toContainText("You confirmed this application");
     await expect(role.getByRole("button", { name: /^I submitted my application/ })).toHaveCount(0);
@@ -388,10 +485,12 @@ test.describe("job discovery (offline fixture data)", () => {
     expect(columns.applied?.map((card) => card.listing_id)).toEqual([listingId]);
     expect(columns.saved).toHaveLength(0);
 
-    // 10. Reload: everything is still there, and no search was started.
+    // 10. Reload: the same search and the same open role, and no search was started.
+    const address = page.url();
     await page.reload();
-    await expect(summary).toBeVisible();
-    await expect(page.getByTestId("result-count")).toHaveText(/^12 results/);
+    expect(page.url()).toBe(address);
+    await expect(searchStatus).toBeVisible();
+    await expect(page.getByTestId("result-count")).toHaveText(/^12 jobs/);
     await expect(groupedCard(page)).toHaveCount(1);
     await expect(groupedCard(page)).toHaveAttribute("data-board-status", "applied");
     await expect(groupedCard(page).getByTestId("other-sources")).toContainText(
@@ -408,6 +507,19 @@ test.describe("job discovery (offline fixture data)", () => {
     await page.screenshot({ path: `${SCREENSHOT_DIR}/discovery-desktop-dark.png`, fullPage: true });
     await page.getByRole("button", { name: "Switch to light theme" }).click();
     await expect(page.locator("html")).toHaveAttribute("data-mantine-color-scheme", "light");
+
+    // The saved search brings back its criteria and its stored results, without searching.
+    await roleField.fill("QA Engineer");
+    await page.getByRole("button", { name: /^Saved searches/ }).click();
+    await page
+      .getByRole("dialog", { name: "Saved searches" })
+      .getByRole("list", { name: "Saved" })
+      .getByRole("button", { name: /^Android, Berlin/ })
+      .click();
+    await expect(page).toHaveURL(new RegExp(`[?&]search=${searchId}(&|$)`));
+    await expect(page.getByTestId("result-count")).toHaveText(/^12 jobs/);
+    await expect(roleField).toHaveValue("Senior Android Engineer");
+    expect(searchStarts).toHaveLength(2);
 
     await page.getByRole("tab", { name: "Saved and imported" }).click();
     await expect(page.getByTestId("listing-count")).toContainText("listings");
@@ -448,8 +560,8 @@ test.describe("job discovery (offline fixture data)", () => {
     });
 
     await openJobs(page);
-    await expect(page.getByTestId("search-summary")).toBeVisible();
-    await page.getByRole("button", { name: "Search jobs" }).click();
+    await expect(page.getByTestId("search-status")).toBeVisible();
+    await page.getByRole("button", { name: "Search", exact: true }).click();
     const progress = page.getByRole("region", { name: "Searching job sources" });
     await expect(progress).toHaveAttribute("data-run-status", "running");
     const runId = await progress.getAttribute("data-run-id");
@@ -459,7 +571,7 @@ test.describe("job discovery (offline fixture data)", () => {
     await page.reload();
     await expect(progress).toHaveAttribute("data-run-status", "running");
     await expect(progress).toHaveAttribute("data-run-id", runId ?? "");
-    await expect(page.getByRole("button", { name: "Search jobs" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Search", exact: true })).toBeDisabled();
     // The form still shows what is being searched for.
     await expect(page.getByRole("textbox", { name: "Role or job title" })).toHaveValue(
       "Senior Android Engineer",
@@ -468,15 +580,16 @@ test.describe("job discovery (offline fixture data)", () => {
 
     held = false;
     await expect(progress).toBeHidden({ timeout: 30_000 });
-    await expect(page.getByTestId("search-summary")).toBeVisible();
-    await expect(page.getByTestId("result-count")).toHaveText(/^12 results/);
-    await expect(page.getByRole("button", { name: "Search jobs" })).toBeEnabled();
+    await expect(page.getByTestId("search-status")).toBeVisible();
+    await expect(page.getByTestId("result-count")).toHaveText(/^12 jobs/);
+    await expect(page.getByRole("button", { name: "Search", exact: true })).toBeEnabled();
+    await openResult(page, groupedResult(page));
     await expect(groupedCard(page)).toHaveAttribute("data-board-status", "applied");
     expect(searchStarts).toHaveLength(1);
     problems.assertNone();
   });
 
-  test("keyboard only: from the search form to the first card action", async ({
+  test("keyboard only: from the search bar to a role's first action", async ({
     page,
     context,
     baseURL,
@@ -488,7 +601,7 @@ test.describe("job discovery (offline fixture data)", () => {
     const problems = watchPage(page, baseURL ?? "");
     const searchStarts = countSearchStarts(page);
     await openJobs(page);
-    await expect(page.getByTestId("search-summary")).toBeVisible();
+    await expect(page.getByTestId("search-status")).toBeVisible();
 
     // No mouse from here on.
     await tabTo(page, /^Role or job title/);
@@ -503,12 +616,24 @@ test.describe("job discovery (offline fixture data)", () => {
     expect(borders.focused).not.toBe(borders.other);
     await page.keyboard.press("ControlOrMeta+a");
     await page.keyboard.type("Senior Android Engineer");
+
+    // A criteria menu opens with Enter, its options take Space, Escape closes it. Ticking an
+    // option and unticking it again changes nothing, so closing searches nothing.
+    await tabTo(page, /^Remote & hybrid/);
+    await page.keyboard.press("Enter");
+    const remote = page.getByRole("checkbox", { name: "Remote" });
+    await expect(remote).toBeVisible();
     await tabTo(page, /^Remote$/);
     await page.keyboard.press("Space");
-    await expect(page.getByRole("checkbox", { name: "Remote" })).toBeChecked();
+    await expect(remote).toBeChecked();
     await page.keyboard.press("Space");
-    await expect(page.getByRole("checkbox", { name: "Remote" })).not.toBeChecked();
-    await tabTo(page, /^Search jobs$/);
+    await expect(remote).not.toBeChecked();
+    await page.keyboard.press("Escape");
+    await expect(remote).toBeHidden();
+    expect(searchStarts).toHaveLength(0);
+
+    await page.getByRole("textbox", { name: "Role or job title" }).focus();
+    await tabTo(page, /^Search$/);
     const finished = page.waitForResponse(
       async (response) =>
         /\/api\/v1\/runs\/[^/]+$/.test(new URL(response.url()).pathname) &&
@@ -519,29 +644,27 @@ test.describe("job discovery (offline fixture data)", () => {
     await finished;
     expect(searchStarts).toHaveLength(1);
     await expect(page.getByRole("region", { name: "Searching job sources" })).toBeHidden();
-    await expect(page.getByRole("button", { name: "Search jobs" })).toBeEnabled();
-    await expect(page.getByTestId("search-summary")).toContainText(
-      "Senior Android Engineer · Berlin",
-    );
-    await expect(page.getByTestId("listing-card").first()).toBeVisible();
+    await expect(page.getByRole("button", { name: "Search", exact: true })).toBeEnabled();
+    await expect(page.getByTestId("result-card").first()).toBeVisible();
 
-    // On to the first action of the first card, and use it.
-    const passed = await tabTo(page, /^Open original posting/);
-    expect(passed.length).toBeGreaterThan(0);
-    const inFirstCard = await page.evaluate(() => {
-      const first = document.querySelector('[data-testid="listing-card"]');
-      return Boolean(first && document.activeElement && first.contains(document.activeElement));
+    // Open the grouped role from the list with Enter: the detail pane shows it.
+    await tabTo(page, new RegExp(`^${GROUPED_TITLE.replace(/[()]/g, "\\$&")}$`));
+    await page.keyboard.press("Enter");
+    const role = groupedCard(page);
+    await expect(role).toBeVisible();
+
+    // On to the role's first action, and use it.
+    await tabTo(page, /^(Apply on company site|Saved, open it on your board|Save to board)/);
+    const inDetail = await page.evaluate(() => {
+      const detail = document.querySelector('[data-testid="listing-card"]');
+      return Boolean(detail && document.activeElement && detail.contains(document.activeElement));
     });
-    expect(inFirstCard, "the first card's first action is reached first").toBe(true);
+    expect(inDetail, "the open role's first action is reached after the list").toBe(true);
+    await tabTo(page, /^Open original posting/);
     const [tab] = await Promise.all([page.waitForEvent("popup"), page.keyboard.press("Enter")]);
     await tab.waitForURL(/^https:\/\//);
     await tab.close();
-    await expect(
-      page.getByTestId("listing-card").first().getByTestId("card-feedback"),
-    ).not.toBeEmpty();
-
-    // The next actions are reachable the same way.
-    await tabTo(page, /^(Save to board|Review my CV against it)/);
+    await expect(role.getByTestId("card-feedback")).not.toBeEmpty();
     problems.assertNone();
   });
 
@@ -558,17 +681,31 @@ test.describe("job discovery (offline fixture data)", () => {
     const searchStarts = countSearchStarts(page);
 
     await openJobs(page);
-    await expect(page.getByTestId("search-summary")).toBeVisible();
-    await expect(page.getByTestId("listing-card").first()).toBeVisible();
+    await expect(page.getByTestId("search-status")).toBeVisible();
+    // One pane at a time: the list first, no role open.
+    await expect(page.getByTestId("result-card").first()).toBeVisible();
+    await expect(page.getByTestId("listing-card")).toHaveCount(0);
     await expectNoSidewaysScroll(page);
-    const role = groupedCard(page);
-    await role.scrollIntoViewIfNeeded();
-    await expect(role.getByTestId("other-sources")).toBeVisible();
-    await expect(role.getByRole("button", { name: /^Open original posting/ })).toBeVisible();
     await page.screenshot({ path: `${SCREENSHOT_DIR}/discovery-mobile.png`, fullPage: true });
 
+    // Opening a role shows it alone; Back returns to the list where it was.
+    const result = groupedResult(page);
+    await result.scrollIntoViewIfNeeded();
+    const scrolled = await page.evaluate(() => window.scrollY);
+    const role = await openResult(page, result);
+    await expect(page.getByTestId("result-card").first()).toBeHidden();
+    await expect(role.getByTestId("other-sources")).toBeVisible();
+    await expect(role.getByRole("button", { name: /^Open original posting/ })).toBeVisible();
+    await expectNoSidewaysScroll(page);
+    await page.screenshot({ path: `${SCREENSHOT_DIR}/discovery-mobile-role.png`, fullPage: true });
+    await page.getByRole("button", { name: "Back to results" }).click();
+    await expect(result).toBeVisible();
+    await expect(result.getByRole("link").first()).toBeFocused();
+    expect(Math.abs((await page.evaluate(() => window.scrollY)) - scrolled)).toBeLessThan(40);
+    await expect(page).not.toHaveURL(/listing=/);
+
     await page.getByRole("tab", { name: "Saved and imported" }).click();
-    await expect(page.getByTestId("listing-card").first()).toBeVisible();
+    await expect(page.getByTestId("result-card").first()).toBeVisible();
     await expectNoSidewaysScroll(page);
     await page.getByRole("button", { name: "Add a role by hand" }).click();
     const dialog = page.getByRole("dialog", { name: "Add a role by hand" });

@@ -1,5 +1,6 @@
-// What: the "Saved and imported" view of the Jobs page — every stored listing with filters
-//       by label, a form to add a role by hand, and removal with confirmation.
+// What: the "Saved and imported" view of Find jobs — every stored listing with filters by
+//       label, beside the open one (SplitView), a form to add a role by hand, and removal
+//       with confirmation.
 // Why: imported job alerts and manual entries have no search to appear in; this is where
 //      they are found, each labelled with where it came from. Search matches are stored
 //      here too, so a role seen once can be found again.
@@ -12,14 +13,15 @@ import { useDebouncedValue } from "@mantine/hooks";
 import { IconPlus } from "@tabler/icons-react";
 import { useRef, useState } from "react";
 
-import { EmptyState, ErrorAlert, LinkButton } from "@/components";
+import { EmptyState, ErrorAlert, Icon, LinkButton } from "@/components";
 
 import { DEFAULT_PAGE_SIZE, useListings } from "./api";
 import { NO_FILTERS, type ListingFilters } from "./filters";
 import classes from "./discovery.module.css";
 import { countLabel, SOURCE_KIND_LABELS } from "./labels";
-import { ListingCard } from "./ListingCard";
+import { ListingsSplit } from "./ListingsSplit";
 import { ManualEntryForm } from "./ManualEntryForm";
+import results from "./results.module.css";
 import type { SourceKind } from "./types";
 
 const PROVIDERS: { value: string; label: string }[] = [
@@ -83,10 +85,7 @@ export function SavedListingsView({ initialFilters }: SavedListingsViewProps) {
             Roles from your searches, your imported job-alert emails and the ones you added by hand.
           </p>
         </div>
-        <Button
-          leftSection={<IconPlus size={16} aria-hidden="true" />}
-          onClick={() => setAdding(true)}
-        >
+        <Button leftSection={<Icon icon={IconPlus} size={16} />} onClick={() => setAdding(true)}>
           Add a role by hand
         </Button>
       </div>
@@ -204,35 +203,33 @@ export function SavedListingsView({ initialFilters }: SavedListingsViewProps) {
       ) : null}
 
       {data && data.items.length > 0 ? (
-        <ul className={classes.results} data-testid="listings">
-          {data.items.map((listing) => (
-            <li key={listing.id}>
-              <ListingCard
-                listing={listing}
-                allowDelete
-                onDeleted={() => {
-                  setMessage("Listing removed.");
-                  headingRef.current?.focus();
-                }}
-              />
-            </li>
-          ))}
-        </ul>
-      ) : null}
-
-      {data && data.pages > 1 ? (
-        <nav className={classes.pagination} aria-label="Listing pages">
-          <Pagination
-            total={data.pages}
-            value={data.page}
-            onChange={(next) => {
-              setPage(next);
-              headingRef.current?.focus();
-            }}
-            getControlProps={(control) => ({ "aria-label": `${control} page` })}
-            getItemProps={(item) => ({ "aria-label": `Page ${item}` })}
-          />
-        </nav>
+        <ListingsSplit
+          listLabel="Saved and imported listings"
+          backLabel="Back to the listings"
+          allowDelete
+          items={data.items.map((listing) => ({ listing }))}
+          head={
+            <h3 className={results.listTitle} data-testid="listings">
+              {countLabel(data.total, "listing")}
+            </h3>
+          }
+          footer={
+            data.pages > 1 ? (
+              <nav className={classes.pagination} aria-label="Listing pages">
+                <Pagination
+                  total={data.pages}
+                  value={data.page}
+                  onChange={(next) => {
+                    setPage(next);
+                    headingRef.current?.focus();
+                  }}
+                  getControlProps={(control) => ({ "aria-label": `${control} page` })}
+                  getItemProps={(item) => ({ "aria-label": `Page ${item}` })}
+                />
+              </nav>
+            ) : null
+          }
+        />
       ) : null}
 
       <ManualEntryForm

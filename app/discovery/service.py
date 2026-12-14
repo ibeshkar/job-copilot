@@ -24,8 +24,8 @@ from sqlmodel import Session, col, select
 from app.companies.service import refresh_listing_domain
 from app.config import get_settings
 from app.db import repo
-from app.db.models import Job, JobStatus, utc_now
-from app.discovery import dedupe, derive, links, matching, portals
+from app.db.models import Document, Job, JobStatus, utc_now
+from app.discovery import dedupe, derive, links, matching, portals, skills
 from app.discovery.adapters import arbeitnow, greenhouse
 from app.discovery.adapters.base import FIXTURE_DIR, FetchResult, RawListing
 from app.discovery.errors import (
@@ -61,12 +61,15 @@ from app.discovery.schemas import (
     SearchPageOut,
     SearchResultOut,
     SearchSummaryOut,
+    SkillCheckItemOut,
+    SkillEvidenceOut,
+    SkillsCheckOut,
     SourceErrorOut,
     SourceOut,
     SourcesOut,
     SourceStatusOut,
 )
-from app.identity import current_user_id
+from app.identity import current_namespace, current_user_id
 from app.services import board
 from app.utils.deadline import Deadline
 from app.utils.errors import DeadlineExceededError, InvalidInputError, NotFoundError
@@ -78,7 +81,10 @@ logger = get_logger(__name__)
 EXCERPT_CHARS = 400
 MAX_PAGE_SIZE = 50
 MAX_BOARDS = 20
-MAX_SAVED_SEARCHES = 50
+MAX_SAVED_SEARCHES = 50  # unpinned searches kept; older ones are pruned
+MAX_PINNED_SEARCHES = 20
+SEARCH_NAME_MAX_CHARS = 80
+SKILLS_NOTE = "Word match against your documents. The full fit analysis checks evidence."
 PER_SOURCE_SECONDS = 15.0  # one source's share of a search's deadline
 BOARD_CHECK_SECONDS = 8.0  # "does this company board exist?" when the user adds one
 NO_COMPANY = "Company not provided"
@@ -339,6 +345,14 @@ def _own_listing(session: Session, listing_id: int) -> JobListing:
     if row is None or row.user_id != current_user_id():
         raise NotFoundError(f"Listing {listing_id} not found")
     return row
+
+
+def _tags(row: JobListing) -> list[str]:
+    try:
+        tags = json.loads(row.tags_json or "[]")
+    except ValueError:
+        return []
+    return [tag for tag in tags if isinstance(tag, str)] if isinstance(tags, list) else []
 
 
 def _seen(row: JobListing) -> datetime:
@@ -998,10 +1012,10 @@ def _save_search(
     record.last_run_at = now
     session.add(record)
     session.flush()
-    # Keep the newest searches only.
+    # Keep the newest searches only; a pinned (saved) search is never pruned.
     old = session.exec(
         select(SearchRecord)
-        .where(SearchRecord.user_id == user_id)
+        .where(SearchRecord.user_id == user_id, col(SearchRecord.pinned).is_(False))
         .order_by(col(SearchRecord.last_run_at).desc(), col(SearchRecord.id).desc())
         .offset(MAX_SAVED_SEARCHES)
     ).all()
@@ -1076,30 +1090,82 @@ def search_page(search_id: int, page: int = 1, page_size: int = 20) -> SearchPag
         return _search_page(session, _own_search(session, search_id), page, page_size)
 
 
+def _summary(record: SearchRecord) -> SearchSummaryOut:
+    criteria = SearchCriteria.model_validate_json(record.criteria_json)
+    return SearchSummaryOut(
+        id=record.id,
+        criteria=criteria,
+        query=matching.describe(criteria),
+        name=record.name,
+        pinned=record.pinned,
+        total=record.total,
+        data_origin=record.data_origin,
+        run_count=record.run_count,
+        created_at=_aware(record.created_at),
+        last_run_at=_aware(record.last_run_at),
+    )
+
+
 def list_searches() -> list[SearchSummaryOut]:
-    """The user's searches, most recently run first: the criteria and when they ran."""
+    """The user's searches: saved (pinned) ones first, then the others; each group most
+    recently run first."""
     with repo.session_scope() as session:
         records = session.exec(
             select(SearchRecord)
             .where(SearchRecord.user_id == current_user_id())
-            .order_by(col(SearchRecord.last_run_at).desc(), col(SearchRecord.id).desc())
-        ).all()
-        out = []
-        for record in records:
-            criteria = SearchCriteria.model_validate_json(record.criteria_json)
-            out.append(
-                SearchSummaryOut(
-                    id=record.id,
-                    criteria=criteria,
-                    query=matching.describe(criteria),
-                    total=record.total,
-                    data_origin=record.data_origin,
-                    run_count=record.run_count,
-                    created_at=_aware(record.created_at),
-                    last_run_at=_aware(record.last_run_at),
-                )
+            .order_by(
+                col(SearchRecord.pinned).desc(),
+                col(SearchRecord.last_run_at).desc(),
+                col(SearchRecord.id).desc(),
             )
-        return out
+        ).all()
+        return [_summary(record) for record in records]
+
+
+_UNSET = object()
+
+
+def update_search(
+    search_id: int, *, name: object = _UNSET, pinned: object = _UNSET
+) -> SearchSummaryOut:
+    """Save (pin), rename or unpin one of the user's searches. Only the given fields change.
+
+    `name` "" or None removes the name (the search is shown by its query).
+
+    Raises:
+        NotFoundError: no such search for this user.
+        InvalidInputError: the name is too long, or too many searches are pinned.
+    """
+    with repo.session_scope() as session:
+        record = _own_search(session, search_id)
+        if name is not _UNSET:
+            cleaned = clean_line(name or "")
+            if len(cleaned) > SEARCH_NAME_MAX_CHARS:
+                raise InvalidInputError(
+                    {"name": f"A search name can have at most {SEARCH_NAME_MAX_CHARS} characters."}
+                )
+            record.name = cleaned or None
+        if pinned is not _UNSET and bool(pinned) != record.pinned:
+            if pinned:
+                count = session.exec(
+                    select(func.count())
+                    .select_from(SearchRecord)
+                    .where(
+                        SearchRecord.user_id == record.user_id,
+                        col(SearchRecord.pinned).is_(True),
+                    )
+                ).one()
+                if count >= MAX_PINNED_SEARCHES:
+                    raise InvalidInputError(
+                        {
+                            "pinned": f"You can save at most {MAX_PINNED_SEARCHES} searches. "
+                            "Remove one you no longer need first."
+                        }
+                    )
+            record.pinned = bool(pinned)
+        session.add(record)
+        session.flush()
+        return _summary(record)
 
 
 def delete_search(search_id: int) -> None:
@@ -1118,6 +1184,70 @@ def portal_links(criteria: SearchCriteria) -> list[PortalLinkOut]:
 def search_subject(criteria: SearchCriteria) -> str:
     """The run subject of a search: the same criteria never run twice at once."""
     return f"discovery:search:{matching.criteria_hash(criteria)}"
+
+
+# ---------------------------------------------------------------- quick skills check
+
+
+def _knowledge_chunks():
+    """Every chunk of the current user's knowledge base, read without an embedding function:
+    the skills check must never call a model or an embedding provider."""
+    from app.rag.ingest import collection_name, make_vectorstore
+    from app.rag.retriever import _read_chunks
+
+    settings = get_settings()
+    store = make_vectorstore(None, settings.chroma_dir, collection_name(current_namespace()))
+    return _read_chunks(store)
+
+
+def skills_check(listing_id: int) -> SkillsCheckOut:
+    """Which of a listing's skills appear word for word in the user's own documents.
+
+    Lexical only (app/discovery/skills.py): no model or embedding call. Cached per listing
+    content and knowledge-base content.
+
+    Raises:
+        NotFoundError: no such listing for this user.
+    """
+    user_id = current_user_id()
+    with repo.session_scope() as session:
+        row = _own_listing(session, listing_id)
+        title, description = row.title, row.description or ""
+        tags = _tags(row)
+        documents = {
+            doc.filename: doc.id
+            for doc in session.exec(select(Document).where(Document.user_id == user_id)).all()
+        }
+    chunks = _knowledge_chunks()
+    key = skills.CACHE.key(
+        user_id, listing_id, skills.listing_fingerprint(title, description, tags), chunks
+    )
+    result = skills.CACHE.get(key)
+    if result is None:
+        result = skills.check(skills.listing_skills(title, description, tags), chunks)
+        skills.CACHE.put(key, result)
+    items = []
+    for item in result.skills:
+        evidence = None
+        if item.evidence is not None:
+            evidence = SkillEvidenceOut(
+                chunk_id=item.evidence.chunk_id,
+                doc_name=item.evidence.doc_name,
+                document_id=documents.get(item.evidence.doc_name),
+                snippet=item.evidence.snippet,
+            )
+        items.append(
+            SkillCheckItemOut(
+                skill=item.skill, source=item.source, status=item.status, evidence=evidence
+            )
+        )
+    return SkillsCheckOut(
+        listing_id=listing_id,
+        has_documents=result.chunks_indexed > 0,
+        chunks_indexed=result.chunks_indexed,
+        skills=items,
+        note=SKILLS_NOTE,
+    )
 
 
 # ---------------------------------------------------------------- manual entry and fixtures

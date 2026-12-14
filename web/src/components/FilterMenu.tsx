@@ -5,7 +5,8 @@
 //      (checkboxes, a search box), so it is a popover dialog, not a menu; the sort choice is a
 //      radio group in the same kind of popover that closes on a choice. Both work with the
 //      keyboard and return focus to their chip.
-// Used by: src/features/board/BoardView.tsx (Find jobs follows in P4).
+// Used by: src/features/board/BoardView.tsx, src/features/discovery/SearchBar.tsx and
+//          ListingsSplit.tsx (Find jobs).
 
 "use client";
 
@@ -40,7 +41,17 @@ export interface FilterMenuProps {
   children: ReactNode;
   /** A "Clear filters" action at the bottom of the panel, shown while a filter is on. */
   onClear?: () => void;
+  /** The text of the clear action (default "Clear filters"). */
+  clearLabel?: string;
   icon?: TablerIcon;
+  /** Called when the panel closes (Find jobs applies its search filters then). */
+  onClose?: () => void;
+  /** The chip's accessible name when it differs from `label` (e.g. it names the choice). */
+  ariaLabel?: string;
+  /** Panel width in px (default 320). */
+  width?: number;
+  /** Where the panel opens: under the chip's end (default, for right-aligned chips) or start. */
+  position?: "bottom-end" | "bottom-start";
 }
 
 export function FilterMenu({
@@ -49,17 +60,30 @@ export function FilterMenu({
   title,
   children,
   onClear,
+  clearLabel = "Clear filters",
   icon = IconFilter,
+  onClose,
+  ariaLabel,
+  width = 320,
+  position = "bottom-end",
 }: FilterMenuProps) {
   const titleId = useId();
   return (
-    <Popover position="bottom-end" width={320} trapFocus returnFocus withinPortal shadow="md">
+    <Popover
+      position={position}
+      width={width}
+      trapFocus
+      returnFocus
+      withinPortal
+      shadow="md"
+      onClose={onClose}
+    >
       <Popover.Target>
         <Button
           variant="default"
           className={classes.chip}
           data-active={activeCount > 0 || undefined}
-          aria-label={activeCount > 0 ? `${label}, ${activeCount} active` : label}
+          aria-label={ariaLabel ?? (activeCount > 0 ? `${label}, ${activeCount} active` : label)}
           leftSection={<Icon icon={icon} size={20} />}
           rightSection={<Icon icon={IconChevronDown} size={16} />}
         >
@@ -73,7 +97,7 @@ export function FilterMenu({
         <div className={classes.panelBody}>{children}</div>
         {onClear && activeCount > 0 ? (
           <Button variant="subtle" size="compact-sm" onClick={onClear} className={classes.clear}>
-            Clear filters
+            {clearLabel}
           </Button>
         ) : null}
       </Popover.Dropdown>
@@ -92,6 +116,8 @@ export interface SortMenuProps<K extends string> {
   value: K | null;
   onChange: (value: K) => void;
   label?: string;
+  /** Show the chosen option as the chip's text ("Best match") instead of `label`. */
+  showValue?: boolean;
 }
 
 /** A radio group in a popover: choosing an option sorts at once and closes the panel. */
@@ -100,6 +126,7 @@ export function SortMenu<K extends string>({
   value,
   onChange,
   label = "Sort",
+  showValue = false,
 }: SortMenuProps<K>) {
   const [opened, setOpened] = useState(false);
   const titleId = useId();
@@ -125,7 +152,7 @@ export function SortMenu<K extends string>({
           aria-expanded={opened}
           onClick={() => setOpened((open) => !open)}
         >
-          {label}
+          {showValue && current ? current.label : label}
         </Button>
       </Popover.Target>
       <Popover.Dropdown role="dialog" aria-labelledby={titleId} className={classes.panel}>

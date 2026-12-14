@@ -1,4 +1,4 @@
-// The source setup screen of the Jobs page: which sources are searched live, what each one
+// The source setup screen of Find jobs: which sources are searched live, what each one
 // covers and allows, and — for LinkedIn, Stepstone and XING — the alert-email import and the
 // link to continue on the portal.
 
@@ -18,7 +18,7 @@ export default function JobSourcesPage() {
         description="Where Find jobs looks for roles, what each source covers and how it may be used. Changes apply to your next search."
         secondaryActions={
           <LinkButton href="/jobs" variant="default">
-            Back to Jobs
+            Back to Find jobs
           </LinkButton>
         }
       />

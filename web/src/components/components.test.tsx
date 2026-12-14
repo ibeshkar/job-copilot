@@ -15,6 +15,7 @@ import {
   PageHeader,
   SideBySideDiff,
   SortMenu,
+  SplitView,
   StatusBadge,
   UntrustedText,
 } from "@/components";
@@ -329,5 +330,67 @@ describe("FilterMenu and SortMenu", () => {
     expect(within(panel).getByRole("radio", { name: "Newest first" })).toBeChecked();
     await userEvent.click(within(panel).getByRole("radio", { name: "Company (A to Z)" }));
     expect(onChange).toHaveBeenCalledWith("company");
+  });
+});
+
+describe("SplitView", () => {
+  // The test window is narrow (matchMedia answers false): one pane at a time.
+  it("on a narrow screen shows the detail alone, and Back returns to the list item", async () => {
+    const onBack = vi.fn();
+    const { rerender } = renderWithProviders(
+      <SplitView
+        listLabel="Results"
+        detailLabel="Selected"
+        selectedKey={null}
+        onBack={onBack}
+        list={
+          <button type="button" data-split-key="a">
+            Item A
+          </button>
+        }
+        detail={null}
+      />,
+    );
+    const list = screen.getByRole("region", { name: "Results" });
+    expect(list).toBeVisible();
+    // A hidden pane has no role to find; it is there, and hidden.
+    expect(document.querySelector('section[aria-label="Selected"]')).not.toBeVisible();
+
+    rerender(
+      <SplitView
+        listLabel="Results"
+        detailLabel="Selected"
+        selectedKey="a"
+        onBack={onBack}
+        list={
+          <button type="button" data-split-key="a">
+            Item A
+          </button>
+        }
+        detail={<p>Details of A</p>}
+      />,
+    );
+    const detail = screen.getByRole("region", { name: "Selected" });
+    expect(detail).toHaveTextContent("Details of A");
+    expect(detail).toHaveFocus();
+    expect(list).not.toBeVisible();
+    await userEvent.click(within(detail).getByRole("button", { name: "Back to the list" }));
+    expect(onBack).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <SplitView
+        listLabel="Results"
+        detailLabel="Selected"
+        selectedKey={null}
+        onBack={onBack}
+        list={
+          <button type="button" data-split-key="a">
+            Item A
+          </button>
+        }
+        detail={null}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Item A" })).toHaveFocus();
   });
 });

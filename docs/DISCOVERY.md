@@ -244,13 +244,14 @@ no board event (`test_no_board_event_is_written_by_search_import_or_opening_link
 
 ## 9. Data
 
-Tables (`app/discovery/models.py`, created by `create_all`, no migration needed):
+Tables (`app/discovery/models.py`, created by `create_all`; migration 50 adds the saved-search
+columns to databases made before them):
 
 | Table | Content |
 |---|---|
 | `discovery_listing` | One role from one source for one user: provider, provider job id, labels (`source_kind`: `live_search`, `imported_alert`, `manual_entry`; `data_origin`: `live`, `fixture`), title, company, location, work mode, seniority, language, posting date, plain-text description (max 20,000 characters), tags, validated links and `link_status`, group id, first seen / last seen / fetched, and the user's actions (opened, application link opened, saved → `Job.id`, applied confirmed) |
 | `discovery_source` | Per user and source (per board for Greenhouse): enabled, alert opt-in and when, last successful fetch, last count, last error, back-off until |
-| `discovery_search` | Per user and set of criteria: the criteria, when it ran, how often, the ordered result ids with scores and each source's status (the newest 50 searches are kept) |
+| `discovery_search` | Per user and set of criteria: the criteria, when it ran, how often, the ordered result ids with scores and each source's status; `name` (the user's name for it, else its query is shown) and `pinned` (a saved search). The newest 50 unpinned searches are kept; pinned ones (at most 20) are never pruned |
 | `discovery_alert_import` | Per user, portal and message id: when it was received and the counts. Never the body |
 
 ## 10. Offline mode and fixtures
@@ -330,6 +331,7 @@ the router.
 | `POST /searches` | `SearchRequest`, optional `Idempotency-Key` | `RunOut` (202); when it succeeded, `result` is a `SearchPageOut` |
 | `GET /searches` | — | `list[SearchSummaryOut]` |
 | `GET /searches/{search_id}` | `page`, `page_size` | `SearchPageOut` |
+| `PATCH /searches/{search_id}` | `SearchUpdateRequest` (`name`, `pinned`; each optional) | `SearchSummaryOut` |
 | `DELETE /searches/{search_id}` | — | 204 |
 | `GET /listings` | `source_kind`, `provider`, `data_origin`, `saved`, `q`, `page`, `page_size` | `ListingPageOut` |
 | `POST /listings/manual` | `ManualEntryRequest` | `ManualEntryOut` (201) |
@@ -342,6 +344,35 @@ the router.
 | `POST /listings/{listing_id}/confirm-applied` | — | `AppliedOut` |
 | `POST /listings/{listing_id}/ungroup` | — | `ListingOut` |
 | `POST /listings/{listing_id}/group` | `GroupRequest` | `ListingOut` |
+| `GET /listings/{listing_id}/skills-check` | — | `SkillsCheckOut` |
+
+### Saved searches
+
+`GET /searches` lists saved (pinned) searches first, then the rest by last run. `PATCH` saves
+(`pinned: true`), renames (`name`, at most 80 characters after trimming; `null` or empty shows
+the query again) or unsaves a search; at most 20 can be saved (422 on `pinned` beyond that).
+Running the same criteria again updates the same search (results, run count) and keeps its
+name and pin. Another user's search answers 404. Opening a saved search in the web app shows
+its stored results and fills the search bar with its criteria; nothing is searched again until
+the user presses Search.
+
+### Quick skills check
+
+`GET /listings/{id}/skills-check` (`app/discovery/skills.py`) compares a listing's skills with
+the user's indexed documents, word for word. **No model is called**, not even for embeddings.
+
+- Skills: the listing's tags (minus job-type words such as "Full Time", "Remote", "Berlin"),
+  then a fixed vocabulary of about 75 technical skills found in the title and text, in that
+  order, at most 12. Ambiguous words (Go, R, C, React, Rest, Room, Spark) are only taken from
+  tags.
+- Each skill is looked up in the user's own chunks (read from their Chroma collection, never
+  another user's) with the BM25 index of `app/rag/lexical.py`, requiring every word of the
+  skill in one chunk. Found: the chunk id, its document's name and id, and the first line of
+  the chunk that contains the skill (at most 160 characters). Otherwise `not_found`.
+- Cached per user, listing (its title, text and tags) and the documents' index fingerprint, so
+  an upload or deletion checks again.
+- The answer's `note` says what it is: "Word match against your documents. The full fit
+  analysis checks evidence."
 
 ## 12. Limits and open points
 

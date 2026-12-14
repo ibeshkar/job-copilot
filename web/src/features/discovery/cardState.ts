@@ -3,7 +3,7 @@
 // Why: the rule of this feature is that opening a link never means "applied". Only the board
 //      card's own column says so, and the only control here that moves it is the explicit
 //      confirmation. Keeping the rule in one pure function makes it testable.
-// Used by: ListingCard.tsx.
+// Used by: ListingCard.tsx, ResultCard.tsx.
 
 import { isBoardStage, type BoardStage } from "@/theme/status";
 
@@ -58,6 +58,16 @@ export function deriveCardState(
     canOpenApplyLink: Boolean(listing.apply_url) || hasOriginal,
     canConfirmApplied: applyStep !== "applied",
   };
+}
+
+/** CV Studio → Tailor to job, with this saved role chosen. */
+export function cvTailorHref(listingId: number, jobId: number): string {
+  const query = new URLSearchParams({
+    tab: "tailor",
+    listing: String(listingId),
+    job: String(jobId),
+  });
+  return `/cv?${query.toString()}`;
 }
 
 /** The ATS CV review page for a listing. That page reads `listing` (and `job` once saved). */

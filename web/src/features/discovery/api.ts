@@ -33,6 +33,7 @@ import type {
   SearchCriteria,
   SearchPage,
   SearchSummary,
+  SkillsCheck,
   Source,
   Sources,
 } from "./types";
@@ -41,6 +42,8 @@ export { NO_FILTERS, type ListingFilters } from "./filters";
 
 export const DEFAULT_PAGE_SIZE = 20;
 export const PAGE_SIZES = [10, 20, 50] as const;
+/** The API's largest page: Find jobs reads a search's stored results in pages of this size. */
+export const MAX_PAGE_SIZE = 50;
 
 /** The run subject of "the search on the Jobs page" (see useTrackedRun). */
 export const SEARCH_RUN_SUBJECT = "discovery:search";
@@ -50,6 +53,8 @@ export const discoveryKeys = {
   searches: ["discovery", "searches"] as const,
   searchPage: (searchId: number, page: number, pageSize: number) =>
     ["discovery", "searches", searchId, { page, pageSize }] as const,
+  searchResults: (searchId: number) => ["discovery", "searches", searchId, "all"] as const,
+  skillsCheck: (listingId: number) => ["discovery", "skills-check", listingId] as const,
   listings: ["discovery", "listings"] as const,
   listingPage: (filters: ListingFilters, page: number, pageSize: number) =>
     ["discovery", "listings", "page", filters, { page, pageSize }] as const,
@@ -144,6 +149,65 @@ export function useSearchPage(searchId: number | null, page: number, pageSize: n
   });
 }
 
+/**
+ * Every stored result of a finished search, read page by page (at most a few requests: a
+ * search keeps up to 200 results). Find jobs sorts and filters them by source in the browser,
+ * so "N jobs", the source counts and the order always describe the whole result.
+ * Returns the first page's summary with all results in `results`.
+ */
+export function useSearchResults(searchId: number | null) {
+  return useQuery<SearchPage, ApiError>({
+    queryKey: discoveryKeys.searchResults(searchId ?? 0),
+    enabled: searchId !== null,
+    queryFn: async ({ signal }) => {
+      const first = await fetchSearchPage(searchId ?? 0, 1, MAX_PAGE_SIZE, signal);
+      const results = [...first.results];
+      for (let page = 2; page <= first.pages; page += 1) {
+        const next = await fetchSearchPage(searchId ?? 0, page, MAX_PAGE_SIZE, signal);
+        results.push(...next.results);
+      }
+      return { ...first, results, page: 1, pages: 1, page_size: results.length };
+    },
+    placeholderData: keepPreviousData,
+  });
+}
+
+export interface SearchChange {
+  searchId: number;
+  name?: string | null;
+  pinned?: boolean;
+}
+
+/** Save (pin), rename, unpin and delete searches. Each refetches the list of searches. */
+export function useSearchMutations() {
+  const queryClient = useQueryClient();
+  const refresh = (): void =>
+    void queryClient.invalidateQueries({ queryKey: discoveryKeys.searches, exact: true });
+  const update = useMutation<SearchSummary, ApiError, SearchChange>({
+    mutationFn: ({ searchId, ...body }) =>
+      call(async () =>
+        unwrap(
+          await api.PATCH("/api/v1/discovery/searches/{search_id}", {
+            params: { path: { search_id: searchId } },
+            body,
+          }),
+        ),
+      ),
+    onSuccess: refresh,
+  });
+  const remove = useMutation<void, ApiError, number>({
+    mutationFn: (searchId) =>
+      call(async () => {
+        // The client throws an ApiError for any failed answer.
+        await api.DELETE("/api/v1/discovery/searches/{search_id}", {
+          params: { path: { search_id: searchId } },
+        });
+      }),
+    onSuccess: refresh,
+  });
+  return { update, remove };
+}
+
 export function startSearch(
   criteria: SearchCriteria,
   pageSize: number,
@@ -207,7 +271,7 @@ export function useListings(filters: ListingFilters, page: number, pageSize: num
   });
 }
 
-/** The full description of one listing (asked for only when the card is expanded). */
+/** The full description of one listing (asked for when it is opened in the detail pane). */
 export function useListingDetail(listingId: number, enabled: boolean) {
   return useQuery<ListingDetail, ApiError>({
     queryKey: discoveryKeys.listingDetail(listingId),
@@ -223,6 +287,42 @@ export function useListingDetail(listingId: number, enabled: boolean) {
       ),
     staleTime: 60_000,
   });
+}
+
+/**
+ * The Quick skills check of one listing: a word match against the user's own indexed
+ * documents, done by the server without any model call.
+ */
+export function useSkillsCheck(listingId: number, enabled = true) {
+  return useQuery<SkillsCheck, ApiError>({
+    queryKey: discoveryKeys.skillsCheck(listingId),
+    enabled,
+    queryFn: ({ signal }) =>
+      call(async () =>
+        unwrap(
+          await api.GET("/api/v1/discovery/listings/{listing_id}/skills-check", {
+            params: { path: { listing_id: listingId } },
+            signal,
+          }),
+        ),
+      ),
+    staleTime: 60_000,
+  });
+}
+
+/**
+ * Starts the existing fit analysis of a saved job (the paid, evidence-based workflow): the
+ * same call as "Analyse fit" on the job's page. One Idempotency-Key per click.
+ */
+export function startFitAnalysis(jobId: number, key: string): Promise<unknown> {
+  return call(async () =>
+    unwrap(
+      await api.POST("/api/v1/jobs/{job_id}/workflow/start", {
+        params: { path: { job_id: jobId }, header: { "Idempotency-Key": key } },
+        body: { restart: false },
+      }),
+    ),
+  );
 }
 
 export function useAddManualListing() {

@@ -16,7 +16,7 @@ import { IconAlertTriangle, IconBuilding, IconMail, IconPlugConnected } from "@t
 import Link from "next/link";
 import { useState, type FormEvent, type ReactNode } from "react";
 
-import { ConfirmDialog, ErrorAlert, ExternalLink, StatusBadge } from "@/components";
+import { ConfirmDialog, ErrorAlert, ExternalLink, Icon, StatusBadge } from "@/components";
 import badgeClasses from "@/components/StatusBadge.module.css";
 import { useAuthStatus } from "@/hooks";
 
@@ -47,9 +47,9 @@ function AccessBadge({ source }: { source: Source }) {
       data-tone={source.access_verified ? "neutral" : "amber"}
       leftSection={
         source.access_verified ? (
-          <IconPlugConnected size={12} aria-hidden="true" />
+          <Icon icon={IconPlugConnected} size={16} />
         ) : (
-          <IconAlertTriangle size={12} aria-hidden="true" />
+          <Icon icon={IconAlertTriangle} size={16} />
         )
       }
       data-testid="access-badge"
@@ -275,7 +275,7 @@ function GreenhouseCard({ sources }: { sources: Sources }) {
           <Badge
             className={badgeClasses.badge}
             data-tone="neutral"
-            leftSection={<IconBuilding size={12} aria-hidden="true" />}
+            leftSection={<Icon icon={IconBuilding} size={16} />}
           >
             Company-specific coverage
           </Badge>
@@ -400,8 +400,8 @@ function PortalCard({
         title={`Couldn't change the ${source.name} alert import`}
       />
       <p className={classes.text}>
-        <IconMail size={14} aria-hidden="true" /> The emails come from your mailbox, so this needs
-        Gmail connected.{" "}
+        <Icon icon={IconMail} size={16} /> The emails come from your mailbox, so this needs Gmail
+        connected.{" "}
         <Link className={classes.link} href="/gmail">
           Connect or check Gmail
         </Link>

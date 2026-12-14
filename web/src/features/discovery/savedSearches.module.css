@@ -1,0 +1,130 @@
+/* The "Saved searches" button and panel beside the Find jobs title. */
+
+.trigger {
+  height: 44px;
+  font-size: var(--mantine-font-size-md);
+  font-weight: 600;
+}
+
+.count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  margin-left: 8px;
+  padding-inline: 6px;
+  border-radius: 999px;
+  background: var(--jc-color-active);
+  color: var(--jc-color-accent);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 700;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-md);
+}
+
+.title {
+  margin: 0;
+  color: var(--jc-color-heading);
+  font-size: var(--mantine-font-size-md);
+  font-weight: 650;
+}
+
+.subtitle {
+  margin: var(--mantine-spacing-xs) 0 0;
+  color: var(--jc-color-text-secondary);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 650;
+}
+
+.saveForm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+  align-items: flex-start;
+  padding-bottom: var(--mantine-spacing-sm);
+  border-bottom: 1px solid var(--jc-color-divider);
+}
+
+.saveForm > :first-child {
+  align-self: stretch;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-xs);
+  align-items: center;
+  padding: 6px 0;
+}
+
+.row + .row {
+  border-top: 1px solid var(--jc-color-divider);
+}
+
+.open {
+  display: flex;
+  flex: 1 1 12rem;
+  flex-direction: column;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--jc-color-text);
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+}
+
+.open:hover {
+  background: var(--jc-color-lane);
+}
+
+.open[aria-current] {
+  background: var(--jc-color-selected);
+}
+
+.name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  color: var(--jc-color-text-muted);
+  font-size: var(--mantine-font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.rowActions {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+}
+
+.renameForm {
+  display: flex;
+  flex: 1 1 100%;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+}
+
+.empty,
+.note {
+  margin: 0;
+  color: var(--jc-color-text-muted);
+  font-size: var(--mantine-font-size-sm);
+}

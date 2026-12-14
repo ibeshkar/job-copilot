@@ -239,11 +239,43 @@ class SearchSummaryOut(BaseModel):
     id: int
     criteria: SearchCriteria
     query: str
+    # The user's name for a saved search; None: show `query`.
+    name: str | None = None
+    # A saved search: listed first, never pruned with the oldest searches.
+    pinned: bool = False
     total: int
     data_origin: ResultOriginName
     run_count: int
     created_at: datetime
     last_run_at: datetime
+
+
+class SkillEvidenceOut(BaseModel):
+    """Where a skill was found: one chunk of the user's own indexed documents."""
+
+    chunk_id: str  # "<document name>#<chunk number>", as fit analyses cite it
+    doc_name: str
+    document_id: int | None  # the document in Memory → Documents; None if it was removed
+    snippet: str  # the line of the chunk that has the skill's words (plain text)
+
+
+class SkillCheckItemOut(BaseModel):
+    skill: str
+    # Where the listing names it: one of its tags, or a known skill in its title or text.
+    source: Literal["tag", "title", "description"]
+    status: Literal["found", "not_found"]
+    evidence: SkillEvidenceOut | None = None  # set exactly when status is "found"
+
+
+class SkillsCheckOut(BaseModel):
+    """A word match of a listing's skills against the user's documents. No model call."""
+
+    listing_id: int
+    method: Literal["lexical"] = "lexical"
+    has_documents: bool  # False: nothing is indexed, so every skill is "not_found"
+    chunks_indexed: int
+    skills: list[SkillCheckItemOut]
+    note: str
 
 
 class LinkOut(BaseModel):

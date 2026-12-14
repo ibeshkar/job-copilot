@@ -45,6 +45,7 @@ import {
   Icon,
   PageHeader,
   SortMenu,
+  SplitView,
   StageChip,
   StageDot,
 } from "@/components";
@@ -198,6 +199,7 @@ export function Foundation() {
   const [tab, setTab] = useState<string | null>("board");
   const [sortBy, setSortBy] = useState<"stage_date" | "company">("stage_date");
   const [waitingOnly, setWaitingOnly] = useState(false);
+  const [splitKey, setSplitKey] = useState<string | null>("Android Engineer");
   return (
     <>
       <Section title="Palette: light and dark">
@@ -306,6 +308,32 @@ export function Foundation() {
             onChange={setSortBy}
           />
         </Group>
+      </Section>
+
+      <Section title="SplitView (list ~39%, detail ~61%; one pane at a time under 960 px)">
+        <SplitView
+          listLabel="Example list"
+          detailLabel="Example detail"
+          selectedKey={splitKey}
+          onBack={() => setSplitKey(null)}
+          list={
+            <Stack gap={6} p="sm">
+              {["Android Engineer", "Kotlin Developer", "Mobile Lead"].map((role) => (
+                <Button
+                  key={role}
+                  variant={splitKey === role ? "light" : "subtle"}
+                  justify="flex-start"
+                  data-split-key={role}
+                  onClick={() => setSplitKey(role)}
+                >
+                  {role}
+                </Button>
+              ))}
+            </Stack>
+          }
+          detail={splitKey ? <Text p="md">Details of {splitKey}.</Text> : null}
+          emptyDetail={<Text p="md">Choose an item to read it here.</Text>}
+        />
       </Section>
 
       <Section title="PageHeader v2 with tabs">

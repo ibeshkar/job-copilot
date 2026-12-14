@@ -230,3 +230,45 @@ def test_company_domain_upgrade_fills_in_old_jobs_and_listings(tmp_path) -> None
         ("bobs-employer.de", "posting"),
     ]
     assert migrations.migrate(engine) == []  # idempotent: nothing pending afterwards
+
+
+def test_saved_search_upgrade_keeps_every_search_unnamed_and_unpinned(tmp_path) -> None:
+    """A populated database from before P4 (no `name`/`pinned` on searches) gets both
+    columns; every search keeps its criteria, results and run count, unnamed and unpinned."""
+    from app.discovery.models import SearchRecord
+
+    db = tmp_path / "app.db"
+    engine = create_engine(f"sqlite:///{db}")
+    migrations.migrate(engine)
+    with Session(engine) as session:
+        for user, key in ((2, "a"), (3, "b")):
+            session.add(User(id=user, email=f"u{user}@example.com", namespace=f"u{user}"))
+            session.add(
+                SearchRecord(
+                    user_id=user,
+                    criteria_hash=key,
+                    criteria_json='{"role": "Android"}',
+                    result_json='{"items": [{"id": 1}]}',
+                    total=1,
+                    run_count=3,
+                )
+            )
+        session.commit()
+    # Back to the schema before P4: no name or pinned column, migration 50 not applied.
+    with sqlite3.connect(db) as conn:
+        conn.execute("ALTER TABLE discovery_search DROP COLUMN name")
+        conn.execute("ALTER TABLE discovery_search DROP COLUMN pinned")
+        conn.execute("DELETE FROM schema_migrations WHERE version = 50")
+
+    assert migrations.migrate(engine) == [50]
+
+    with Session(engine) as session:
+        rows = session.exec(select(SearchRecord).order_by(SearchRecord.user_id)).all()
+    assert [
+        (r.user_id, r.criteria_json, r.result_json, r.total, r.run_count, r.name, r.pinned)
+        for r in rows
+    ] == [
+        (2, '{"role": "Android"}', '{"items": [{"id": 1}]}', 1, 3, None, False),
+        (3, '{"role": "Android"}', '{"items": [{"id": 1}]}', 1, 3, None, False),
+    ]
+    assert migrations.migrate(engine) == []

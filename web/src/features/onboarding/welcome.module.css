@@ -187,6 +187,15 @@
   padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
 }
 
+/* A link to one document (Find jobs' skills check: /memory#document-7) lands below the header
+   and marks the row. */
+.document:target {
+  scroll-margin-top: calc(var(--jc-shell-header-height) + var(--mantine-spacing-md));
+  border-radius: var(--jc-radius-card);
+  background: var(--jc-color-selected);
+  box-shadow: inset 0 0 0 2px var(--jc-color-accent);
+}
+
 .document + .document {
   border-top: 1px solid var(--jc-color-border);
 }

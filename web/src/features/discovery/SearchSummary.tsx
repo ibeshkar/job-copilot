@@ -14,7 +14,7 @@ import { IconAlertTriangle, IconCheck, IconClock } from "@tabler/icons-react";
 import Link from "next/link";
 import { useId } from "react";
 
-import { ExternalLink, StatusBadge, UntrustedText } from "@/components";
+import { ExternalLink, Icon, StatusBadge, UntrustedText } from "@/components";
 import badgeClasses from "@/components/StatusBadge.module.css";
 
 import classes from "./discovery.module.css";
@@ -68,11 +68,11 @@ function SourceRow({ source, now, onRetry, retrying, timeZone }: SourceRowProps)
   const wait = error ? retryWait(error.retry_at ?? source.backoff_until, now, { timeZone }) : null;
   const icon =
     source.status === "ok" ? (
-      <IconCheck size={12} aria-hidden="true" />
+      <Icon icon={IconCheck} size={16} />
     ) : source.status === "rate_limited" ? (
-      <IconClock size={12} aria-hidden="true" />
+      <Icon icon={IconClock} size={16} />
     ) : (
-      <IconAlertTriangle size={12} aria-hidden="true" />
+      <Icon icon={IconAlertTriangle} size={16} />
     );
 
   return (

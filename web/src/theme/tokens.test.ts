@@ -78,6 +78,9 @@ describe.each(schemes)("%s scheme", (scheme) => {
     ["text on suggestion", s.text, s.suggestion],
     ["muted text on suggestion", s.textMuted, s.suggestion],
     ["text on highlight", s.text, s.highlight],
+    // Find jobs' quick skills check: ✓ and ⚠ marks in tone colours on the info panel.
+    ["green tone text on info (skill found)", tones[scheme].green.fg, s.info],
+    ["amber tone text on info (skill not found)", tones[scheme].amber.fg, s.info],
   ])("%s meets AA for text", (_name, fg, bg) => {
     expect(contrast(fg, bg)).toBeGreaterThanOrEqual(AA_TEXT);
   });

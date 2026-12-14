@@ -83,6 +83,28 @@ function fakeBackend(initial: Listing) {
       }),
     }),
     "POST /api/v1/discovery/listings/{listing_id}/ungroup": () => listing,
+    "GET /api/v1/discovery/listings/{listing_id}/skills-check": () => ({
+      listing_id: listing.id,
+      method: "lexical",
+      has_documents: true,
+      chunks_indexed: 4,
+      skills: [
+        {
+          skill: "Kotlin",
+          source: "tag",
+          status: "found",
+          evidence: {
+            chunk_id: "cv-1#3",
+            doc_name: "cv.pdf",
+            document_id: 7,
+            snippet: "Seven years of Kotlin on Android.",
+          },
+        },
+        { skill: "GraphQL", source: "description", status: "not_found", evidence: null },
+      ],
+      note: "Word match against your documents. The full fit analysis checks evidence.",
+    }),
+    "POST /api/v1/jobs/{job_id}/workflow/start": () => ({ id: "run-fit-1", status: "queued" }),
     "DELETE /api/v1/discovery/listings/{listing_id}": () => undefined,
   });
   return { calls, page };
@@ -128,12 +150,21 @@ beforeEach(() => {
 });
 
 describe("ListingCard: what the card shows", () => {
-  it("shows role, employer, place, dates and a clamped plain-text excerpt", () => {
-    renderWithProviders(<ListingCard listing={makeListing()} />);
+  it("shows role, employer, place, the facts the source states and the full text", async () => {
+    const backend = fakeBackend(makeListing());
+    renderWithProviders(<Harness backend={backend} />);
     const card = screen.getByRole("article", { name: "Senior Android Engineer (m/w/d)" });
-    expect(within(card).getByRole("heading", { level: 3 })).toHaveTextContent(
+    expect(within(card).getByRole("heading", { level: 2 })).toHaveTextContent(
       "Senior Android Engineer (m/w/d)",
     );
+    // Chips only for what the source states; never an invented employment type.
+    const chips = within(card).getByRole("list", { name: "Facts from the source" });
+    expect(
+      within(chips)
+        .getAllByRole("listitem")
+        .map((chip) => chip.textContent),
+    ).toEqual(["On-site", "English", "Posted 26 Nov 2026"]);
+    expect(card).not.toHaveTextContent(/Full-time|Part-time|Contract/);
     expect(card).toHaveTextContent("Nordlicht Mobility GmbH · Berlin");
     expect(card).toHaveTextContent("On-site");
     expect(card).toHaveTextContent("Senior");
@@ -141,7 +172,9 @@ describe("ListingCard: what the card shows", () => {
     expect(card.querySelector('time[datetime="2026-11-26T10:00:00Z"]')).not.toBeNull();
     const excerpt = within(card).getByText(/You will build and shape our Android app/);
     expect(excerpt).toHaveAttribute("data-untrusted", "true");
-    expect(excerpt).toHaveAttribute("data-clamp", "true");
+    // The full text replaces the excerpt once loaded, still as untrusted text.
+    const full = await within(card).findByText(/The full text of the posting\./);
+    expect(full.closest("[data-untrusted]")).not.toBeNull();
     expect(card).toHaveTextContent("Job data from Arbeitnow (arbeitnow.com)");
     expect(card.querySelectorAll("[data-missing]")).toHaveLength(0);
   });
@@ -239,7 +272,7 @@ describe("ListingCard: what the card shows", () => {
       "No link to the posting. The email only had a click-tracking link.",
     );
     expect(within(card).queryByRole("button", { name: /Open original posting/ })).toBeNull();
-    expect(within(card).queryByRole("button", { name: /Open application link/ })).toBeNull();
+    expect(within(card).queryByRole("button", { name: /^Apply on company site/ })).toBeNull();
     // Saving and confirming still work without a link.
     expect(within(card).getByRole("button", { name: /^Save to board/ })).toBeEnabled();
     expect(within(card).getByRole("button", { name: /^I submitted my application/ })).toBeEnabled();
@@ -257,18 +290,16 @@ describe("ListingCard: what the card shows", () => {
     );
   });
 
-  it("loads the full description only when asked", async () => {
-    const backend = fakeBackend(makeListing());
+  it("does not ask for a full text the source never gave", () => {
+    const backend = fakeBackend(makeListing({ has_description: false }));
     renderWithProviders(<Harness backend={backend} />);
-    expect(callsTo(backend.calls, "GET", "{listing_id}")).toHaveLength(0);
-    const toggle = screen.getByRole("button", { name: /^Show full description/ });
-    expect(toggle).toHaveAttribute("aria-expanded", "false");
-    await userEvent.click(toggle);
-    expect(await screen.findByText(/The full text of the posting\./)).toBeVisible();
-    expect(screen.getByRole("button", { name: /^Show less/ })).toHaveAttribute(
-      "aria-expanded",
-      "true",
+    expect(screen.getByTestId("listing-card")).toHaveTextContent(
+      "Description not provided by this source.",
     );
+    const detail = backend.calls.filter(
+      (call) => call.method === "GET" && call.path.endsWith("/listings/{listing_id}"),
+    );
+    expect(detail).toHaveLength(0);
   });
 });
 
@@ -329,7 +360,7 @@ describe("ListingCard: cross-postings", () => {
 });
 
 describe("ListingCard: save, open, apply — and only the confirmation marks Applied", () => {
-  it("save puts it on the board in Saved and links to the board and the CV review", async () => {
+  it("save puts it on the board in Saved and links to its board card", async () => {
     const backend = fakeBackend(makeListing());
     renderWithProviders(<Harness backend={backend} />);
     const card = screen.getByTestId("listing-card");
@@ -341,25 +372,32 @@ describe("ListingCard: save, open, apply — and only the confirmation marks App
     const status = await within(card).findByTestId("board-status");
     expect(status).toHaveTextContent("On your board");
     expect(status).toHaveTextContent("Saved");
-    expect(within(status).getByRole("link", { name: /Open the board/ })).toHaveAttribute(
-      "href",
-      "/board",
-    );
     expect(within(card).getByTestId("card-feedback")).toHaveTextContent("Saved to your board.");
     expect(within(card).queryByRole("button", { name: /^Save to board/ })).toBeNull();
-    expect(within(card).getByRole("link", { name: /^Review my CV against it/ })).toHaveAttribute(
-      "href",
-      "/cv?listing=1&job=4",
-    );
+    expect(
+      within(card).getByRole("link", { name: /^Saved, open it on your board/ }),
+    ).toHaveAttribute("href", "/board/4");
     expect(posts(backend.calls)).toEqual(["save"]);
   });
 
-  it("reviewing the CV of an unsaved role saves it first, then opens the CV review", async () => {
+  it("Tailor my CV saves an unsaved role first, then opens CV Studio's Tailor tab with it", async () => {
     const backend = fakeBackend(makeListing());
     renderWithProviders(<Harness backend={backend} />);
-    await userEvent.click(screen.getByRole("button", { name: /^Review my CV against it/ }));
-    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/cv?listing=1&job=4"));
+    await userEvent.click(await screen.findByRole("button", { name: /^Tailor my CV/ }));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/cv?tab=tailor&listing=1&job=4"));
     expect(posts(backend.calls)).toEqual(["save"]);
+  });
+
+  it("Run full fit analysis saves the role, starts the existing workflow and opens its card", async () => {
+    const backend = fakeBackend(makeListing());
+    renderWithProviders(<Harness backend={backend} />);
+    await userEvent.click(await screen.findByRole("button", { name: /^Run full fit analysis/ }));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/board/4"));
+    const start = callsTo(backend.calls, "POST", "/workflow/start");
+    expect(start).toHaveLength(1);
+    expect(start[0]?.params?.path).toEqual({ job_id: 4 });
+    expect(start[0]?.params?.header?.["Idempotency-Key"]).toEqual(expect.stringMatching(/.{8,}/));
+    expect(start[0]?.body).toEqual({ restart: false });
   });
 
   it("opens the original posting in a new tab through the server's validated link", async () => {
@@ -396,7 +434,7 @@ describe("ListingCard: save, open, apply — and only the confirmation marks App
     await waitFor(() => expect(card).toHaveAttribute("data-board-status", "saved"));
 
     // 2. Open the application link.
-    await userEvent.click(within(card).getByRole("button", { name: /^Open application link/ }));
+    await userEvent.click(within(card).getByRole("button", { name: /^Apply on company site/ }));
     await waitFor(() => expect(tab.location.replace).toHaveBeenCalledTimes(1));
 
     //    Only the click was recorded. Nothing told the server "applied".
@@ -404,15 +442,22 @@ describe("ListingCard: save, open, apply — and only the confirmation marks App
     expect(card).toHaveAttribute("data-board-status", "saved");
     expect(within(card).getByTestId("board-status")).toHaveTextContent("Saved");
     expect(within(card).getByTestId("board-status")).not.toHaveTextContent("Applied");
-    expect(within(card).getByTestId("apply-note")).toHaveTextContent(
-      /Application link opened on .* — not marked as applied/,
-    );
     const feedback = within(card).getByTestId("card-feedback");
     expect(feedback).toHaveTextContent("Application link opened — not marked as applied.");
     expect(feedback).toHaveTextContent(
       "This source has no separate application link, so this is the posting page.",
     );
     expect(feedback).toHaveTextContent(APPLY_NOTE);
+
+    //    "Did you apply?" asks without blocking anything; "Not yet" changes nothing.
+    const ask = within(card).getByTestId("did-you-apply");
+    await userEvent.click(within(ask).getByRole("button", { name: "Not yet" }));
+    expect(within(card).queryByTestId("did-you-apply")).toBeNull();
+    expect(posts(backend.calls)).toEqual(["save", "apply-link"]);
+    //    The lasting note says what happened, and what did not.
+    expect(within(card).getByTestId("apply-note")).toHaveTextContent(
+      /Application link opened on .* — not marked as applied/,
+    );
 
     // 3. The explicit confirmation, behind a dialog. Cancelling changes nothing.
     await userEvent.click(
@@ -443,18 +488,35 @@ describe("ListingCard: save, open, apply — and only the confirmation marks App
     expect(within(card).queryByRole("button", { name: /^I submitted my application/ })).toBeNull();
   });
 
+  it("“Yes, I applied” in the prompt is the confirmation that marks it applied", async () => {
+    const backend = fakeBackend(makeListing());
+    fakeTab();
+    renderWithProviders(<Harness backend={backend} />);
+    const card = screen.getByTestId("listing-card");
+    await userEvent.click(within(card).getByRole("button", { name: /^Apply on company site/ }));
+    const ask = await within(card).findByTestId("did-you-apply");
+    expect(posts(backend.calls)).toEqual(["apply-link"]);
+    expect(card).toHaveAttribute("data-board-status", "none");
+
+    await userEvent.click(within(ask).getByRole("button", { name: /^Yes, I applied/ }));
+    await waitFor(() => expect(card).toHaveAttribute("data-board-status", "applied"));
+    expect(posts(backend.calls)).toEqual(["apply-link", "confirm-applied"]);
+    expect(within(card).queryByTestId("did-you-apply")).toBeNull();
+  });
+
   it("opening the application link of an unsaved role does not put it on the board", async () => {
     const backend = fakeBackend(makeListing({ apply_url: "https://jobs.example.com/apply/1" }));
     const { tab } = fakeTab();
     renderWithProviders(<Harness backend={backend} />);
     const card = screen.getByTestId("listing-card");
-    await userEvent.click(within(card).getByRole("button", { name: /^Open application link/ }));
+    await userEvent.click(within(card).getByRole("button", { name: /^Apply on company site/ }));
     await waitFor(() =>
       expect(tab.location.replace).toHaveBeenCalledWith("https://jobs.example.com/apply/1"),
     );
     expect(card).toHaveAttribute("data-board-status", "none");
     expect(within(card).queryByTestId("board-status")).toBeNull();
-    expect(within(card).getByTestId("apply-note")).toHaveTextContent("not marked as applied");
+    expect(within(card).getByTestId("did-you-apply")).toBeVisible();
+    expect(within(card).getByTestId("card-feedback")).toHaveTextContent("not marked as applied");
     expect(within(card).getByTestId("card-feedback")).not.toHaveTextContent("posting page");
     expect(posts(backend.calls)).toEqual(["apply-link"]);
   });
@@ -463,7 +525,7 @@ describe("ListingCard: save, open, apply — and only the confirmation marks App
     const backend = fakeBackend(makeListing());
     vi.spyOn(window, "open").mockReturnValue(null);
     renderWithProviders(<Harness backend={backend} />);
-    await userEvent.click(screen.getByRole("button", { name: /^Open application link/ }));
+    await userEvent.click(screen.getByRole("button", { name: /^Apply on company site/ }));
     const feedback = screen.getByTestId("card-feedback");
     await waitFor(() => expect(feedback).toHaveTextContent("Your browser did not open a new tab."));
     const link = within(feedback).getByRole("link", { name: /Application link/ });
@@ -488,8 +550,9 @@ describe("ListingCard: save, open, apply — and only the confirmation marks App
     });
     renderWithProviders(<Harness backend={backend} />);
     await userEvent.click(screen.getByRole("button", { name: /^Open original posting/ }));
-    const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent("This listing has no link that could be verified.");
+    expect(
+      await screen.findByText("This listing has no link that could be verified."),
+    ).toBeVisible();
     expect(tab.close).toHaveBeenCalled();
     expect(tab.location.replace).not.toHaveBeenCalled();
   });

@@ -284,6 +284,15 @@ def _m03_company_domain(conn: Connection) -> None:
             )
 
 
+def _m50_saved_search_name_pin(conn: Connection) -> None:
+    """`name` and `pinned` on job searches (Find jobs → Saved searches). Existing searches
+    keep their criteria and results, get no name and are not pinned."""
+    if not has_table(conn, "discovery_search"):
+        return
+    add_column(conn, "discovery_search", "name", "VARCHAR")
+    add_column(conn, "discovery_search", "pinned", "BOOLEAN NOT NULL DEFAULT 0")
+
+
 @dataclass(frozen=True)
 class Migration:
     version: int
@@ -301,6 +310,7 @@ MIGRATIONS: list[Migration] = [
     Migration(20, "usage_call_metrics", _m20_usage_call_metrics),
     # Appended after 20; the runner applies pending migrations in version order.
     Migration(3, "company_domain", _m03_company_domain),
+    Migration(50, "saved_search_name_pin", _m50_saved_search_name_pin),
 ]
 
 
