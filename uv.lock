@@ -1627,6 +1627,7 @@ dependencies = [
     { name = "rank-bm25" },
     { name = "reportlab" },
     { name = "sqlmodel" },
+    { name = "tld" },
     { name = "trafilatura" },
     { name = "uvicorn", extra = ["standard"] },
 ]
@@ -1663,6 +1664,7 @@ requires-dist = [
     { name = "rank-bm25", specifier = ">=0.2.2" },
     { name = "reportlab", specifier = ">=4.2" },
     { name = "sqlmodel", specifier = ">=0.0.22" },
+    { name = "tld", specifier = ">=0.13" },
     { name = "trafilatura", specifier = ">=2.0" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.30" },
 ]

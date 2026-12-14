@@ -39,6 +39,7 @@ dependencies = [
     "rank-bm25>=0.2.2",
     "pdfplumber>=0.11",
     "lxml>=5",
+    "tld>=0.13",  # registrable domain for company logos (app/companies/domain.py)
 ]
 
 [dependency-groups]
