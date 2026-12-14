@@ -41,6 +41,12 @@ the same file, opened with default settings (no busy timeout set by the app, nev
   interpreter exit (`atexit`) and between tests (`tests/conftest.py` → `clear_app_caches`).
   The next call to `get_checkpointer()` opens a new connection.
 - `get_store()` / `close_store()` follow the same pattern for `memory.db`.
+- **First open:** when several threads ask for a file that isn't open yet, one thread opens it
+  and the others wait for it (a lock per file), for both `get_checkpointer()` and
+  `get_store()`. Opening a new file from several connections at once makes their WAL switches
+  collide ("database is locked", without waiting for the busy timeout), and a
+  `functools.lru_cache` doesn't prevent it: it lets several threads run the function at once.
+  `tests/test_checkpointing.py` races eight threads on a new file for each.
 
 **Why one shared connection:** SQLite allows one writer at a time for the whole file. Several
 connections inside one process cannot write in parallel; they only add lock hand-overs between

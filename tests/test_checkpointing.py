@@ -968,6 +968,39 @@ def test_the_memory_store_connection_is_opened_like_the_checkpointers(app_db) ->
     assert store.get_store() is store.get_store()  # one per process
 
 
+def test_get_store_opens_the_file_once_even_when_threads_race(app_db, monkeypatch) -> None:
+    # The same race as `get_checkpointer`'s: eight threads ask for the memory store of a new
+    # file at the same moment. `functools.lru_cache` does not stop two threads from running
+    # the function at once, so each of them opened its own connection (all but one leaked)
+    # and the WAL switches could collide ("database is locked"). The slow open below widens
+    # the window, so the old code fails every time instead of now and then.
+    from app.agent import checkpoint as checkpoint_module
+
+    store.close_store()
+    start = threading.Barrier(8)
+    opened: list[str] = []
+    real_connect = checkpoint_module.connect_sqlite
+
+    def slow_counting_connect(path, **kwargs) -> sqlite3.Connection:
+        opened.append(str(path))
+        threading.Event().wait(0.05)  # stay inside the open long enough for the others
+        return real_connect(path, **kwargs)
+
+    monkeypatch.setattr(checkpoint_module, "connect_sqlite", slow_counting_connect)
+
+    def get(_index: int):
+        start.wait()
+        return store.get_store()
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        stores = list(pool.map(get, range(8)))
+
+    assert all(s is stores[0] for s in stores)
+    assert len(opened) == 1  # opened once, by one thread; nothing leaked
+    stores[0].put(("local", "probe"), "k", {"ok": True})  # and the one we kept works
+    assert stores[0].get(("local", "probe"), "k").value == {"ok": True}
+
+
 def test_close_store_closes_the_connection_and_the_next_call_reopens_it(app_db) -> None:
     first = store.get_store()
     store.save_company_research(7, {"summary": "Lumen Health builds AI for clinics."})
