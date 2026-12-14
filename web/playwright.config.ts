@@ -30,6 +30,14 @@ const webPort = Number(env.E2E_WEB_PORT ?? 3010);
 const apiOrigin = env.API_ORIGIN ?? `http://127.0.0.1:${apiPort}`;
 const baseURL = externalBaseUrl ?? `http://127.0.0.1:${webPort}`;
 
+function excludedTags(): RegExp | undefined {
+  const tags = [
+    ...(env.DESIGN_BASELINE ? [] : ["@design-baseline"]),
+    ...(env.VISUAL ? [] : ["@visual"]),
+  ];
+  return tags.length ? new RegExp(tags.join("|")) : undefined;
+}
+
 type WebServer = NonNullable<Parameters<typeof defineConfig>[0]["webServer"]>;
 
 function bootedStack(): WebServer {
@@ -77,15 +85,24 @@ function bootedStack(): WebServer {
 export default defineConfig({
   testDir: "./e2e",
   // The redesign's screenshot run (e2e/design-baseline.spec.ts) is not a test of the app: it
-  // runs only through scripts/design_baseline.sh, which sets DESIGN_BASELINE=1.
-  grepInvert: env.DESIGN_BASELINE ? undefined : /@design-baseline/,
+  // runs only through scripts/design_baseline.sh, which sets DESIGN_BASELINE=1. The visual
+  // regression tests (e2e/visual.spec.ts) run only in Docker, through
+  // scripts/visual_baselines.sh, which sets VISUAL=1.
+  grepInvert: excludedTags(),
+  // Visual baselines: one file per page, size and scheme, made in the Linux Docker image.
+  snapshotPathTemplate: "{testDir}/visual-baselines/{arg}-{platform}{ext}",
   outputDir: "./test-results",
   fullyParallel: false,
   workers: 1,
   forbidOnly: Boolean(env.CI),
   retries: 0,
   timeout: 30_000,
-  expect: { timeout: 10_000 },
+  expect: {
+    timeout: 10_000,
+    // Same image, same fonts, same data: no pixel may differ (beyond Playwright's default
+    // per-pixel colour threshold).
+    toHaveScreenshot: { animations: "disabled", caret: "hide" },
+  },
   reporter: env.CI ? [["list"], ["html", { open: "never" }]] : [["list"]],
   use: {
     baseURL,

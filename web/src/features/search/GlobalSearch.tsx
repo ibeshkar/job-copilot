@@ -12,7 +12,7 @@
 "use client";
 
 import { Kbd, Loader, UnstyledButton, VisuallyHidden } from "@mantine/core";
-import { useDebouncedValue, useOs } from "@mantine/hooks";
+import { useDebouncedValue } from "@mantine/hooks";
 import { createSpotlight, Spotlight, useSpotlight } from "@mantine/spotlight";
 import { IconSearch } from "@tabler/icons-react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
@@ -21,6 +21,7 @@ import { useEffect, useId, useState } from "react";
 
 import { CompanyLogo, Icon } from "@/components";
 import type { ApiError } from "@/lib/api";
+import { useModKeyLabel } from "@/lib/platform";
 
 import { fetchSearch, MAX_QUERY, searchKeys, type SearchResponse, type SearchResult } from "./api";
 import {
@@ -45,8 +46,7 @@ export const SEARCH_LABEL = "Search applications, jobs, companies, chats and CV 
 
 /** The header's search button. Its name contains its visible text ("Search"). */
 export function SearchButton() {
-  const os = useOs();
-  const shortcut = os === "macos" || os === "ios" ? "⌘K" : "Ctrl K";
+  const shortcut = useModKeyLabel("K"); // null until the browser knows the platform
   return (
     <UnstyledButton
       className={classes.trigger}
@@ -58,9 +58,11 @@ export function SearchButton() {
     >
       <Icon icon={IconSearch} size={20} />
       <span className={classes.triggerText}>Search</span>
-      <Kbd className={classes.triggerKbd} size="xs" aria-hidden>
-        {shortcut}
-      </Kbd>
+      {shortcut ? (
+        <Kbd className={classes.triggerKbd} size="xs" aria-hidden>
+          {shortcut}
+        </Kbd>
+      ) : null}
     </UnstyledButton>
   );
 }

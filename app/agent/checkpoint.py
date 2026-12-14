@@ -180,6 +180,7 @@ def deny_foreign_threads(thread_id: str) -> None:
 _registry_lock = threading.Lock()
 _shared: dict[Path, GuardedSqliteSaver] = {}  # one per database file, for `get_checkpointer`
 _open: list[GuardedSqliteSaver] = []  # everything `make_checkpointer` opened and not yet closed
+_opening: dict[Path, threading.Lock] = {}  # one per file: held while `get_checkpointer` opens it
 
 
 def make_checkpointer(
@@ -217,12 +218,21 @@ def get_checkpointer(db_path: Path | str | None = None) -> GuardedSqliteSaver:
     path = Path(db_path or get_settings().runtime_dir / CHECKPOINT_DB_NAME).resolve()
     with _registry_lock:
         saver = _shared.get(path)
-    if saver is None:
-        candidate = make_checkpointer(path, thread_guard=deny_foreign_threads)
+        if saver is not None:
+            return saver
+        opening = _opening.setdefault(path, threading.Lock())
+    # One thread opens the file; the others wait here and share its saver. Opening it from
+    # several threads at once is not just wasteful: switching a new file to WAL needs an
+    # exclusive lock, and when two connections both hold a shared lock and want it, SQLite
+    # answers one of them "database is locked" at once, without waiting for busy_timeout
+    # (its deadlock rule). tests/test_checkpointing.py races eight threads on a new file.
+    with opening:
         with _registry_lock:
-            saver = _shared.setdefault(path, candidate)
-        if saver is not candidate:  # another thread was faster: keep one, close ours
-            _close(candidate)
+            saver = _shared.get(path)
+        if saver is None:
+            saver = make_checkpointer(path, thread_guard=deny_foreign_threads)
+            with _registry_lock:
+                _shared[path] = saver
     return saver
 
 

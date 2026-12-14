@@ -1,5 +1,6 @@
 /* The Overview page: stage tiles, then two columns of panels (attention and recent changes;
-   interviews, next actions and saved searches). One column below 1200 px. */
+   interviews, next actions and saved searches). One column below 1200 px, in the order
+   attention, interviews, next actions, recent changes, saved searches (OverviewView.tsx). */
 
 .page {
   display: flex;
@@ -164,6 +165,29 @@ a.row:focus-visible {
 
 .change[data-undone] {
   opacity: 0.75;
+}
+
+/* Recent changes: Undo sits at the end of the row, or under the text when the list is narrow
+   (a phone, or a narrow column), so it never squeezes a long title. The width is the
+   list's own, not the window's. */
+.changes {
+  container-type: inline-size;
+}
+
+.undo {
+  flex: none;
+}
+
+@container (max-width: 32rem) {
+  .change {
+    flex-wrap: wrap;
+    row-gap: var(--mantine-spacing-xs);
+  }
+
+  .undo {
+    flex-basis: 100%;
+    padding-left: calc(32px + var(--mantine-spacing-sm)); /* under the text, past the logo */
+  }
 }
 
 .rowIcon {

@@ -46,6 +46,7 @@ import { useGmailStatus } from "@/features/gmail/queries";
 import { fetchOnboarding, onboardingKeys } from "@/features/onboarding/api";
 import type { ApiError } from "@/lib/api";
 import { boardStageStyles } from "@/theme";
+import { useMatchMedia } from "@/lib/media";
 
 import {
   fetchActivity,
@@ -260,16 +261,18 @@ function ChangeRow({
         </span>
       </span>
       {item.can_undo && item.job ? (
-        <Button
-          size="xs"
-          variant="default"
-          leftSection={<Icon icon={IconArrowBackUp} size={14} />}
-          onClick={() => onUndo(item)}
-          loading={undoing}
-          aria-label={`Undo: ${item.job.title} back to ${boardStageStyles[from].label}`}
-        >
-          Undo
-        </Button>
+        <span className={classes.undo}>
+          <Button
+            size="xs"
+            variant="default"
+            leftSection={<Icon icon={IconArrowBackUp} size={14} />}
+            onClick={() => onUndo(item)}
+            loading={undoing}
+            aria-label={`Undo: ${item.job.title} back to ${boardStageStyles[from].label}`}
+          >
+            Undo
+          </Button>
+        </span>
       ) : null}
     </li>
   );
@@ -373,6 +376,110 @@ export function OverviewView() {
   const changes = recentChanges(items);
   const data = overview.data;
   const newAccount = data !== undefined && data.total === 0;
+  // Two columns from 1200 px (the CSS breakpoint of .grid). Narrower, the panels are one
+  // column in DOM order, so reading and Tab order match what is seen.
+  const wide = useMatchMedia("(min-width: 75em)", true);
+
+  const attentionPanel = (
+    <Section id="attention" title="Needs your attention" count={attention.length}>
+      {attention.length ? (
+        <ul className={classes.list}>
+          {attention.map((item) => (
+            <AttentionRow key={item.id} item={item} now={now} />
+          ))}
+        </ul>
+      ) : (
+        <Empty>Nothing waits for you. Emails to review and steps to approve show here.</Empty>
+      )}
+    </Section>
+  );
+  const recentPanel = (
+    <Section
+      id="recent"
+      title="Recent changes"
+      action={
+        <Link href="/board" className={classes.more}>
+          All applications
+        </Link>
+      }
+    >
+      {changes.length ? (
+        <ul className={`${classes.list} ${classes.changes}`}>
+          {changes.map((item) => (
+            <ChangeRow
+              key={item.id}
+              item={item}
+              now={now}
+              onUndo={(picked) => undo.mutate(picked)}
+              undoing={undo.isPending && undo.variables?.id === item.id}
+            />
+          ))}
+        </ul>
+      ) : (
+        <Empty>No card has moved yet.</Empty>
+      )}
+    </Section>
+  );
+  const interviewsPanel = (
+    <Section
+      id="interviews"
+      title="Upcoming interviews"
+      count={interviews.length}
+      action={
+        <Link href="/interview" className={classes.more}>
+          Interview prep
+        </Link>
+      }
+    >
+      {interviews.length ? (
+        <ul className={classes.list}>
+          {interviews.map((item) => (
+            <DueRow key={item.id} item={item} now={now} interview />
+          ))}
+        </ul>
+      ) : (
+        <Empty>No interview in the next 7 days.</Empty>
+      )}
+    </Section>
+  );
+  const actionsPanel = (
+    <Section id="next-actions" title="Next actions" count={data?.next_actions_due}>
+      {actions.length ? (
+        <ul className={classes.list}>
+          {actions.map((item) => (
+            <DueRow key={item.id} item={item} now={now} />
+          ))}
+        </ul>
+      ) : (
+        <Empty>No next action planned. Add one in an application&apos;s details.</Empty>
+      )}
+    </Section>
+  );
+  const savedPanel = data?.saved_searches.length ? (
+    <Section id="saved-searches" title="Saved searches">
+      <ul className={classes.list}>
+        {data.saved_searches.map((search) => (
+          <li key={search.id}>
+            <Link href={`/jobs?search=${search.id}`} className={classes.row}>
+              <span className={classes.rowIcon} data-tone="blue">
+                <Icon icon={IconSearch} size={20} />
+              </span>
+              <span className={classes.rowText}>
+                <span className={classes.rowTitle}>
+                  <UntrustedText as="span" text={search.name} preserveLineBreaks={false} />
+                </span>
+                <span className={classes.rowMeta}>
+                  {search.total} results
+                  {search.new_count > 0 ? ` · ${search.new_count} new in the latest run` : ""}
+                </span>
+              </span>
+              <Icon icon={IconChevronRight} size={16} className={classes.chevron} />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </Section>
+  ) : null;
 
   return (
     <div className={classes.page} data-testid="overview-page">
@@ -411,112 +518,28 @@ export function OverviewView() {
       ) : null}
 
       {data && !newAccount ? (
-        <div className={classes.grid}>
-          <div className={classes.column}>
-            <Section id="attention" title="Needs your attention" count={attention.length}>
-              {attention.length ? (
-                <ul className={classes.list}>
-                  {attention.map((item) => (
-                    <AttentionRow key={item.id} item={item} now={now} />
-                  ))}
-                </ul>
-              ) : (
-                <Empty>
-                  Nothing waits for you. Emails to review and steps to approve show here.
-                </Empty>
-              )}
-            </Section>
-            <Section
-              id="recent"
-              title="Recent changes"
-              action={
-                <Link href="/board" className={classes.more}>
-                  All applications
-                </Link>
-              }
-            >
-              {changes.length ? (
-                <ul className={classes.list}>
-                  {changes.map((item) => (
-                    <ChangeRow
-                      key={item.id}
-                      item={item}
-                      now={now}
-                      onUndo={(picked) => undo.mutate(picked)}
-                      undoing={undo.isPending && undo.variables?.id === item.id}
-                    />
-                  ))}
-                </ul>
-              ) : (
-                <Empty>No card has moved yet.</Empty>
-              )}
-            </Section>
+        wide ? (
+          <div className={classes.grid}>
+            <div className={classes.column}>
+              {attentionPanel}
+              {recentPanel}
+            </div>
+            <div className={classes.column}>
+              {interviewsPanel}
+              {actionsPanel}
+              {savedPanel}
+            </div>
           </div>
+        ) : (
+          // One column: what to do comes before what happened.
           <div className={classes.column}>
-            <Section
-              id="interviews"
-              title="Upcoming interviews"
-              count={interviews.length}
-              action={
-                <Link href="/interview" className={classes.more}>
-                  Interview prep
-                </Link>
-              }
-            >
-              {interviews.length ? (
-                <ul className={classes.list}>
-                  {interviews.map((item) => (
-                    <DueRow key={item.id} item={item} now={now} interview />
-                  ))}
-                </ul>
-              ) : (
-                <Empty>No interview in the next 7 days.</Empty>
-              )}
-            </Section>
-            <Section id="next-actions" title="Next actions" count={data.next_actions_due}>
-              {actions.length ? (
-                <ul className={classes.list}>
-                  {actions.map((item) => (
-                    <DueRow key={item.id} item={item} now={now} />
-                  ))}
-                </ul>
-              ) : (
-                <Empty>No next action planned. Add one in an application&apos;s details.</Empty>
-              )}
-            </Section>
-            {data.saved_searches.length ? (
-              <Section id="saved-searches" title="Saved searches">
-                <ul className={classes.list}>
-                  {data.saved_searches.map((search) => (
-                    <li key={search.id}>
-                      <Link href={`/jobs?search=${search.id}`} className={classes.row}>
-                        <span className={classes.rowIcon} data-tone="blue">
-                          <Icon icon={IconSearch} size={20} />
-                        </span>
-                        <span className={classes.rowText}>
-                          <span className={classes.rowTitle}>
-                            <UntrustedText
-                              as="span"
-                              text={search.name}
-                              preserveLineBreaks={false}
-                            />
-                          </span>
-                          <span className={classes.rowMeta}>
-                            {search.total} results
-                            {search.new_count > 0
-                              ? ` · ${search.new_count} new in the latest run`
-                              : ""}
-                          </span>
-                        </span>
-                        <Icon icon={IconChevronRight} size={16} className={classes.chevron} />
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </Section>
-            ) : null}
+            {attentionPanel}
+            {interviewsPanel}
+            {actionsPanel}
+            {recentPanel}
+            {savedPanel}
           </div>
-        </div>
+        )
       ) : null}
     </div>
   );

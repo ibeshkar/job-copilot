@@ -179,9 +179,22 @@ def test_all_three_graphs_share_one_checkpointer(app_db, monkeypatch) -> None:
     assert (app_db / "checkpoints.db").exists()
 
 
-def test_get_checkpointer_is_one_object_per_file_even_when_threads_race(tmp_path) -> None:
+def test_get_checkpointer_is_one_object_per_file_even_when_threads_race(
+    tmp_path, monkeypatch
+) -> None:
+    # Eight threads ask for the checkpointer of a new file at the same moment. Only one may
+    # open it: when several connections switch a new file to WAL together, SQLite answers one
+    # of them "database is locked" at once (it skips busy_timeout to avoid a deadlock). This
+    # test failed about once in twenty runs while every thread opened its own connection.
     start = threading.Barrier(8)
     already_open = len(checkpoint._open)  # an earlier test may have left one open
+    opened: list[Path] = []
+
+    def counting_make_checkpointer(path, **kwargs) -> GuardedSqliteSaver:
+        opened.append(Path(path))
+        return make_checkpointer(path, **kwargs)
+
+    monkeypatch.setattr(checkpoint, "make_checkpointer", counting_make_checkpointer)
 
     def get(_index: int) -> GuardedSqliteSaver:
         start.wait()
@@ -191,8 +204,8 @@ def test_get_checkpointer_is_one_object_per_file_even_when_threads_race(tmp_path
         savers = list(pool.map(get, range(8)))
 
     assert all(saver is savers[0] for saver in savers)
-    # The losers of the race closed their connection: one new connection stays open.
-    assert len(checkpoint._open) == already_open + 1
+    assert opened == [(tmp_path / "checkpoints.db").resolve()]  # opened once, by one thread
+    assert len(checkpoint._open) == already_open + 1  # one new connection stays open
     assert get_checkpointer(tmp_path / "other.db") is not savers[0]
     # The same file through another spelling of its path is still the same checkpointer.
     assert get_checkpointer(tmp_path / "sub" / ".." / "checkpoints.db") is savers[0]
