@@ -112,9 +112,23 @@ test("completing every tutorial sends no write request", async ({ page, baseURL 
   await expect(player(page).getByTestId("salary-card")).toBeVisible();
   await finish(page, "Research a company", "Copilot Chat", "/chat");
 
-  // Progress is kept in this browser.
+  // Get new jobs every day (P9): save the search, check it daily, show the new jobs.
+  await open(page, "Get new jobs every day");
+  await player(page).getByRole("button", { name: "Save search" }).click();
+  await expect(status(page)).toContainText("Saved:");
+  await next(page);
+  await player(page)
+    .getByRole("switch", { name: /Check daily/ })
+    .click();
+  await expect(status(page)).toContainText("runs every day at 07:00");
+  await next(page);
+  await player(page).getByRole("button", { name: /New/ }).click();
+  await expect(status(page)).toContainText("only the new jobs are listed");
+  await finish(page, "Get new jobs every day", "Find jobs", "/jobs");
+
+  // Progress is kept in this browser. (Six tutorials since P9.)
   await page.reload();
-  await expect(page.getByTestId("tutorial-item")).toHaveCount(5);
+  await expect(page.getByTestId("tutorial-item")).toHaveCount(6);
   for (const item of await page.getByTestId("tutorial-item").all()) {
     await expect(item).toContainText("Done");
   }

@@ -48,7 +48,8 @@ One tile per stage with its number of applications (a tile opens the board filte
 stage), then **Needs your attention** (Gmail updates to confirm, AI steps that failed, next
 actions that are overdue), **Recent changes** (stage moves with their source; the latest move
 of a card has **Undo**), **Upcoming interviews** (the next 7 days), **Next actions** and, for
-pinned saved searches, how many new results the last run found. The numbers are the same as on
+pinned saved searches, how many new results the last run found. A sixth tile, **New jobs
+today**, counts the new jobs your daily searches found today that you haven't opened yet. The numbers are the same as on
 the board. While setup is incomplete, **Get started in three steps** comes first: add your CV,
 find a job, connect Gmail.
 
@@ -255,6 +256,15 @@ practice for other applications.
 - **Saved searches** (beside the title): save the search on screen under a name, open a saved
   or recent search again (its results and criteria come back, nothing is searched), rename,
   unsave or delete.
+- **Check daily** (in Saved searches, under each saved search): the app searches your sources
+  again every day at the time you pick, in your timezone, also when the app is closed. Up to
+  five searches can be checked daily. The panel shows the next check, the last run and how
+  many jobs were new; **Run now** searches again at once. You get one notification per daily
+  run that found something new.
+- **New**: jobs a saved search found that you hadn't seen get a **New** badge. The **New** chip
+  under the search bar lists only those, and a message says "12 new jobs since yesterday ·
+  **Show them**". A job found by several sources counts once. Opening the search marks them as
+  seen for next time. **Overview → New jobs today** opens the search with the most new jobs.
 - On the open role: **Apply on company site** opens the application link and then asks **Did
   you apply?**. Opening the link does not count as applying; only **Yes, I applied** (or **I
   submitted my application**, then **Yes, mark as applied**) does. **Save** puts it on your
@@ -264,10 +274,17 @@ practice for other applications.
   a word match, not an assessment: **Run full fit analysis** saves the role and starts the
   full analysis; **Tailor my CV** opens CV Studio with this job.
 - **Saved and imported** lists stored listings, and has **Add a role by hand**.
-- **Job sources** (top right) opens the source setup: **Search Arbeitnow**, and company boards
-  on Greenhouse (**Greenhouse board token**, **Add board**). LinkedIn, Stepstone and XING are
-  not searched live: switch on the import of their job-alert emails (through Gmail), or follow
-  the link to search on the portal yourself.
+- **Job sources** (top right) opens the source setup: **Search Arbeitnow**, **Search Adzuna**
+  (works once the person running the server has added an Adzuna key; the card says "Not
+  configured" until then, and shows the calls used this month), **Search the Bundesagentur's
+  Jobsuche** (off until you switch it on: it has no official API, and the card quotes the
+  agency's terms of use so you can decide), and company boards on Greenhouse (**Greenhouse board
+  token**, **Add board**).
+- **Daily alerts from job portals**: LinkedIn, Stepstone, XING and Indeed are not searched
+  live. Set up a daily job alert on the portal (each card has the steps and a link to the
+  portal's help or alert settings), then switch on **Import … job-alert emails**: the alert
+  emails are read through Gmail and become listings. Each card shows when the last alert email
+  arrived. Without Gmail connected nothing is imported, and the page says so.
 
 ![Jobs: search criteria, the search summary and a result with its origin](assets/jobs-search.png)
 
@@ -345,7 +362,8 @@ tables by action, model and workflow. Costs are estimates from list prices in US
 ## Settings
 
 Six sections, listed on the left: **Account** (who is signed in, **Sign out**, the theme: light,
-dark or as your device), **AI model and key** (offline mode, whether the AI model and web search
+dark or as your device, and **Timezone for daily searches**: taken from your browser when you
+first sign in, Europe/Berlin otherwise), **AI model and key** (offline mode, whether the AI model and web search
 are set up, **Key check** for the server's key, the model in use and the prices of the models
 the administrator can choose; read-only), **Tools** (the same switches as in the chat, with
 **Reset to defaults**), **Company logos** (on or off, and what Logo.dev learns), **Gmail**
@@ -355,7 +373,8 @@ Keys are never shown here.
 
 ## Help page
 
-**Help** has short tutorials: search them with **Search guides…**, pick one on the left, and
+**Help** has six short tutorials (the sixth, **Get new jobs every day**, shows saving a
+search, **Check daily** and the **New** chip): search them with **Search guides…**, pick one on the left, and
 follow it step by step on the right (**Step N of M**, **Back**, **Next**, **Done**). Each step
 runs in **practice mode** on the app's real parts with made-up data: practice changes never
 affect your board and nothing is saved on the server. Your progress is remembered in this

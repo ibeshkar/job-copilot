@@ -21,6 +21,7 @@ function ChipLabel({ label, count }: { label: string; count: number }) {
   return (
     <>
       {label}
+      {count > 0 ? " " : null}
       {count > 0 ? (
         <span className={classes.count} data-numeric aria-hidden="true">
           {count}

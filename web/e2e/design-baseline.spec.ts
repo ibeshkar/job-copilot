@@ -116,6 +116,10 @@ async function shoot(
     await page.getByTestId("header-notifications").click();
     await page.getByRole("dialog", { name: "Notifications" }).waitFor({ timeout: 10_000 });
     await settle(page);
+  } else if (overlay === "saved-searches") {
+    await page.getByRole("button", { name: /^Saved searches/ }).click();
+    await page.getByRole("dialog", { name: "Saved searches" }).waitFor({ timeout: 10_000 });
+    await settle(page);
   }
   await page.screenshot({
     path: path.join(OUT_DIR, `${name}--${size}--${scheme}.png`),
@@ -125,9 +129,21 @@ async function shoot(
   });
 }
 
+/**
+ * P9: opening a saved search marks its jobs as seen on the server, so the first capture of
+ * Find jobs would empty the "New" state for every later one. Captures answer that call here,
+ * so each one shows the seeded state (some jobs New).
+ */
+async function keepNewJobsNew(context: BrowserContext): Promise<void> {
+  await context.route("**/api/v1/discovery/searches/*/viewed", (route) =>
+    route.fulfill({ status: 200, json: { search_id: 0, last_viewed_at: null } }),
+  );
+}
+
 async function newPage(browser: Browser, scheme: (typeof SCHEMES)[number], baseURL?: string) {
   const context = await browser.newContext({ baseURL, colorScheme: scheme, viewport: SIZES[0] });
   if (env.DESIGN_LOGOS) await serveStandInLogos(context);
+  await keepNewJobsNew(context);
   return context.newPage();
 }
 

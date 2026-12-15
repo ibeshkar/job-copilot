@@ -1,5 +1,6 @@
 # What: reads the job cards (title, company, location, posting link) out of a LinkedIn job
-#       alert, a Stepstone JobAgent email or a XING job alert, in English or German.
+#       alert, a Stepstone JobAgent email, a XING job alert or an Indeed job alert, in English
+#       or German.
 # Why: these portals offer no search API this project may use, but the user already receives
 #      their alerts by email. An email is untrusted input: scripts and styles are dropped,
 #      only text is kept, and a link is kept only if it is an https job link on the portal's
@@ -267,4 +268,15 @@ def parse_xing(html: str, text: str = "") -> list[AlertCard]:
     return parse_alert("xing", html, text)
 
 
-PARSERS = {"linkedin": parse_linkedin, "stepstone": parse_stepstone, "xing": parse_xing}
+def parse_indeed(html: str, text: str = "") -> list[AlertCard]:
+    """Indeed job alert: links carrying the job key, like /rc/clk?jk=<16 hex> or
+    /viewjob?jk=<16 hex> on indeed.com or a country site (de.indeed.com)."""
+    return parse_alert("indeed", html, text)
+
+
+PARSERS = {
+    "linkedin": parse_linkedin,
+    "stepstone": parse_stepstone,
+    "xing": parse_xing,
+    "indeed": parse_indeed,
+}

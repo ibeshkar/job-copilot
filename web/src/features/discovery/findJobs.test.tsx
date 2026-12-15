@@ -167,6 +167,16 @@ describe("SavedSearchesMenu", () => {
       run_count: 1,
       created_at: page.ran_at,
       last_run_at: page.ran_at,
+      daily_enabled: false,
+      daily_time: "07:00",
+      timezone: "Europe/Berlin",
+      next_run_at: null,
+      last_new_count: 0,
+      unseen_count: 0,
+      last_viewed_at: null,
+      runs: [],
+      run_sources: [],
+      daily_limit: 5,
       ...overrides,
     };
   }

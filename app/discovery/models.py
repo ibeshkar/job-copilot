@@ -82,6 +82,15 @@ class JobListing(SQLModel, table=True):
     # The employer's web domain from the listing's links, for its logo (app/companies/domain.py)
     company_domain: str | None = None
     company_domain_source: str | None = None  # posting | greenhouse
+    # Salary only when the provider states it (Adzuna: `salary_is_predicted` is "0"); never a
+    # prediction or an estimate. Shown with its source.
+    salary_min: float | None = None
+    salary_max: float | None = None
+    salary_currency: str | None = None  # "EUR"
+    salary_period: str | None = None  # "year"
+    # Bundesagentur: the search returns no description; it is fetched only when the user opens
+    # or saves the listing, and this records when.
+    detail_fetched_at: datetime | None = None
 
     # Freshness.
     first_seen_at: datetime = Field(default_factory=utc_now)
@@ -123,6 +132,10 @@ class SourceState(SQLModel, table=True):
     last_error: str | None = None  # safe to show
     last_error_at: datetime | None = None
     backoff_until: datetime | None = None  # rate limited: no request before this time
+    # Calls counted against a monthly budget (Adzuna; one row for the whole server, user 0,
+    # because the key is the server's): the month ("2026-12") and the calls made in it.
+    calls_month: str | None = None
+    calls_used: int = 0
     created_at: datetime = Field(default_factory=utc_now)
 
 
@@ -151,6 +164,20 @@ class SearchRecord(SQLModel, table=True):
     last_run_at: datetime = Field(default_factory=utc_now)
     name: str | None = None  # the user's name for it; None: shown as its query
     pinned: bool = False
+    # Daily runs (app/discovery/scheduler.py). Only a saved (pinned) search can run daily.
+    daily_enabled: bool = False
+    daily_time: str = "07:00"  # local time of the user's timezone, HH:MM
+    next_run_at: datetime | None = None  # UTC; NULL when daily runs are off
+    last_scheduled_on: str | None = None  # the local date of the last scheduled run
+    # Results first seen in the newest run (counted per cross-posting group, so the same job
+    # from three sources counts once). `run_log_json`: the newest runs, newest first:
+    # [{"at", "trigger": "daily"|"run_now", "new", "total", "status"}].
+    last_new_count: int = 0
+    run_log_json: str = "[]"
+    last_viewed_at: datetime | None = None  # "New" = first seen after this
+    # Two API workers never run the same search at once: the run holds this lease.
+    lease_owner: str | None = None
+    lease_until: datetime | None = None
 
 
 class AlertImport(SQLModel, table=True):

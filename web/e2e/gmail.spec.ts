@@ -472,7 +472,7 @@ test.describe("Gmail tracking (offline, synthetic mailbox)", () => {
       await expect(page.getByTestId("gmail-timeline-entry")).toHaveCount(applied);
       await expect(moved).toHaveAttribute("data-undo", "undone");
       await expect(moved.getByTestId("gmail-move-undone")).toContainText("Undone.");
-      await expect(moved.getByRole("button", { name: /Undo the move/ })).toHaveCount(0);
+      await expect(moved.getByRole("button", { name: /Undo this move/ })).toHaveCount(0);
       const older = page
         .locator('[data-testid="gmail-timeline-entry"][data-undo="superseded"]')
         .first();

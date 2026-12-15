@@ -185,7 +185,8 @@ def test_the_portal_is_decided_by_the_sender_domain_only(sender, portal) -> None
 
 
 def test_the_interface_matches_the_contract() -> None:
-    assert alerts.Portal.__args__ == ("linkedin", "stepstone", "xing")
+    # P9 added Indeed (docs/design/prompts/P9-daily-new-jobs.md, step 4).
+    assert alerts.Portal.__args__ == ("linkedin", "stepstone", "xing", "indeed")
     assert [f.name for f in fields(AlertEmail)] == [
         "message_id",
         "sender",
@@ -400,7 +401,7 @@ def _listings() -> list[JobListing]:
 
 def test_nothing_is_imported_without_that_portals_own_opt_in(db) -> None:
     with use_user(ALICE):
-        assert [alerts.alerts_enabled(p) for p in alerts.PORTALS] == [False, False, False]
+        assert [alerts.alerts_enabled(p) for p in alerts.PORTALS] == [False, False, False, False]
         service.set_alert_opt_in("xing", True)
 
         assert alerts.alerts_enabled("xing") and not alerts.alerts_enabled("linkedin")
@@ -507,3 +508,122 @@ def test_each_user_has_their_own_imported_alerts(db) -> None:
     with use_user(ALICE):
         mine = service.list_listings(source_kind="imported_alert")
     assert mine.total == 2 and len(_listings()) == 4
+
+
+# ---------------------------------------------------------------- Indeed (P9)
+
+
+@pytest.mark.parametrize(
+    ("url", "canonical"),
+    [
+        (
+            "https://de.indeed.com/rc/clk?jk=a1b2c3d4e5f60001&from=ja&tk=fxTK",
+            "https://de.indeed.com/viewjob?jk=a1b2c3d4e5f60001",
+        ),
+        (
+            "https://www.indeed.com/viewjob?jk=A1B2C3D4E5F60003&alid=fx",
+            "https://www.indeed.com/viewjob?jk=a1b2c3d4e5f60003",
+        ),
+        (
+            "https://uk.indeed.com/m/viewjob?jk=0123456789abcdef",
+            "https://uk.indeed.com/viewjob?jk=0123456789abcdef",
+        ),
+        # A link with a job key on another Indeed host is rebuilt on www.indeed.com.
+        (
+            "https://click.indeed.com/viewjob?jk=0123456789abcdef",
+            "https://www.indeed.com/viewjob?jk=0123456789abcdef",
+        ),
+    ],
+)
+def test_an_indeed_job_link_is_rebuilt_from_its_job_key(url, canonical) -> None:
+    link = links.portal_job_link("indeed", url)
+    assert link is not None and link.url == canonical and link.job_id in canonical
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://de.indeed.com/viewjob?jk=a1b2c3d4e5f60001",  # not https
+        "https://de.indeed.com.evil.example/viewjob?jk=a1b2c3d4e5f60001",  # look-alike
+        "https://de.indeed.com/viewjob?jk=not-a-key",  # no 16-hex job key
+        "https://de.indeed.com/cmp/Nordlicht?jk=a1b2c3d4e5f60001",  # a company page
+        "https://secure.indeed.com/settings/notifications",
+    ],
+)
+def test_other_indeed_links_are_not_job_links(url) -> None:
+    assert links.portal_job_link("indeed", url) is None
+
+
+@pytest.mark.parametrize(
+    ("sender", "portal"),
+    [
+        ("Indeed <alert@indeed.com>", "indeed"),
+        ("Indeed <donotreply@indeedemail.com>", "indeed"),
+        ("jobs@mail.indeedmail.com", "indeed"),
+        ("Indeed <alert@indeed.com.evil.example>", None),
+        ("alert@notindeed.com", None),
+    ],
+)
+def test_indeed_alerts_are_recognised_by_the_domains_indeed_names(sender, portal) -> None:
+    assert alerts.detect_portal(sender, "2 new jobs") == portal
+
+
+@pytest.mark.parametrize("part", ["html", "text"])
+def test_the_indeed_parser_reads_german_and_english_alerts(part) -> None:
+    assert _cards("indeed_alert_de", part) == [
+        (
+            "Senior Android Engineer (m/w/d)",
+            "Nordlicht Mobility GmbH",
+            "Berlin",
+            "https://de.indeed.com/viewjob?jk=a1b2c3d4e5f60001",
+        ),
+        (
+            "Android Entwickler (m/w/d)",
+            "Quellwasser Software GmbH",
+            "10115 Berlin",
+            "https://de.indeed.com/viewjob?jk=a1b2c3d4e5f60002",
+        ),
+    ]
+    assert _cards("indeed_alert_en", part) == [
+        (
+            "Senior Android Engineer",
+            "Nordlicht Mobility",
+            "Berlin",
+            "https://www.indeed.com/viewjob?jk=a1b2c3d4e5f60001",
+        ),
+        (
+            "Lead Mobile Engineer (Android)",
+            "Tidewater Labs",
+            "Remote in Germany",
+            "https://www.indeed.com/viewjob?jk=a1b2c3d4e5f60003",
+        ),
+    ]
+
+
+def test_indeed_alerts_need_their_own_opt_in_and_keep_no_body(db) -> None:
+    with use_user(ALICE):
+        service.set_alert_opt_in("linkedin", True)
+        with pytest.raises(AlertsNotEnabledError):
+            alerts.import_alert("indeed", _email("indeed_alert_de"))
+
+        service.set_alert_opt_in("indeed", True)
+        first = alerts.import_alert("indeed", _email("indeed_alert_de"))
+        second = alerts.import_alert("indeed", _email("indeed_alert_en"))
+        again = alerts.import_alert("indeed", _email("indeed_alert_de"))
+
+    assert (first.created, first.updated) == (2, 0)
+    assert (second.created, second.updated) == (1, 1)  # the same job key: one listing
+    assert again.already_imported and again.created == 0
+    rows = [row for row in _listings() if row.provider == "indeed"]
+    assert {r.source_kind for r in rows} == {"imported_alert"}
+    # The job in both mails keeps the link of the later one.
+    assert {r.canonical_url for r in rows} == {
+        "https://www.indeed.com/viewjob?jk=a1b2c3d4e5f60001",
+        "https://de.indeed.com/viewjob?jk=a1b2c3d4e5f60002",
+        "https://www.indeed.com/viewjob?jk=a1b2c3d4e5f60003",
+    }
+    stored = json.dumps([row.model_dump(mode="json") for row in rows])
+    for part in ("fxTK", "fxALID", "fxQD", "from=ja", "Abmelden", "Ihre Suche", "<"):
+        assert part not in stored
+    # Only title, company, location and the link are kept: no description from the mail.
+    assert all(row.description == "" for row in rows)

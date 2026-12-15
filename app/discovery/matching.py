@@ -54,6 +54,9 @@ class SearchCriteria(BaseModel):
     seniority: Seniority | None = None
     language: str | None = Field(default=None, pattern=r"^[a-z]{2}$")
     posted_within_days: int | None = Field(default=None, ge=1, le=365)
+    # Sources that search around a place (Adzuna, Bundesagentur) use this radius around the
+    # first location; None: their default (Adzuna 10 km, Bundesagentur 25 km).
+    radius_km: int | None = Field(default=None, ge=0, le=200)
     include_unknown: bool = True
     # Also match the user's imported alerts and manual entries, not only the live sources.
     include_saved_listings: bool = True
@@ -94,6 +97,10 @@ EXAMPLE_CRITERIA = SearchCriteria(
 def criteria_hash(criteria: SearchCriteria) -> str:
     """A stable id for a set of criteria (same search → same saved-search row)."""
     data = criteria.model_dump(mode="json")
+    # Fields added later are left out while unset, so a saved search keeps its id.
+    for added in ("radius_km",):
+        if data.get(added) is None:
+            data.pop(added, None)
     for key, value in data.items():
         if isinstance(value, list):
             data[key] = sorted(fold(str(item)) for item in value)
@@ -256,6 +263,7 @@ def match(
     tags: tuple[str, ...] | list[str] = (),
     now: datetime,
     interpreted: Interpreted | None = None,
+    near: str | None = None,
 ) -> Match | None:
     """Score a listing against the criteria, or None if it does not match.
 
@@ -323,6 +331,10 @@ def match(
         if named is not None:
             result.matched.append(f"location: {named}")
             result.score += 2
+        elif near is not None and near in criteria.locations:
+            # The provider searched around this place (a radius search): trust its answer.
+            result.matched.append(f"near {near}")
+            result.score += 1
         else:
             inside = [region_of_remote(r, location) for r in criteria.remote_in]
             if remote == "remote" and True in inside:

@@ -26,6 +26,18 @@ export type AlertFixtureResult = Schemas["AlertFixtureResultOut"];
 export type ExampleSearch = Schemas["ExampleSearchOut"];
 export type SkillsCheck = Schemas["SkillsCheckOut"];
 export type SkillCheckItem = Schemas["SkillCheckItemOut"];
+export type SearchRun = Schemas["SearchRunOut"];
+export type RunSource = Schemas["RunSourceOut"];
+/** The result of a "Run now" background run (app/discovery/schemas.py `RunNowOut`). */
+export interface RunNowAnswer {
+  search_id: number;
+  ran: boolean;
+  new_count: number;
+  total: number;
+  status: "ok" | "partial" | "failed" | "busy";
+}
+export type Salary = Schemas["SalaryOut"];
+export type TimezoneAnswer = Schemas["TimezoneOut"];
 
 export type SourceKind = Listing["source_kind"];
 export type LinkStatus = Listing["link_status"];

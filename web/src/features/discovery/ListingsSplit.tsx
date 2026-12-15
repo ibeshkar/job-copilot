@@ -25,6 +25,8 @@ export interface SplitItem {
   listing: Listing;
   /** Search results: why it matched and which filtered details it does not state. */
   match?: { matched: string[]; unknown: string[] };
+  /** A job new to the user in this saved search (the "New" badge). */
+  isNew?: boolean;
 }
 
 export interface ListingsSplitProps {
@@ -114,6 +116,7 @@ export function ListingsSplit({
                 onSelect={choose}
                 nowMs={now}
                 onHidden={afterHidden}
+                isNew={item.isNew}
               />
             </li>
           ))}

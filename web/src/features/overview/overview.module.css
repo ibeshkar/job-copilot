@@ -27,7 +27,7 @@
 
 .tiles {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: var(--mantine-spacing-md);
 }
 
@@ -51,6 +51,15 @@
 .tile:focus-visible {
   outline: 2px solid var(--jc-color-focus);
   outline-offset: 2px;
+}
+
+/* "New jobs today": the one tile that is not a board stage. */
+.tileLabel {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  color: var(--jc-color-text);
+  font-weight: 600;
 }
 
 .tileNumber {

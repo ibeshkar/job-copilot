@@ -44,20 +44,21 @@ export const closeSearch = searchPalette.close;
 const DEBOUNCE_MS = 200;
 export const SEARCH_LABEL = "Search applications, jobs, companies, chats and CV files";
 
-/** The header's search button. Its name contains its visible text ("Search"). */
+/** The header's search button. Its name contains its visible text, the shortcut included
+ *  ("Open search ⌘K"), so speech input and axe's label-in-name rule (WCAG 2.5.3) both match. */
 export function SearchButton() {
   const shortcut = useModKeyLabel("K"); // null until the browser knows the platform
   return (
     <UnstyledButton
       className={classes.trigger}
       onClick={searchPalette.open}
-      aria-label="Open search"
+      aria-label={shortcut ? `Open search ${shortcut}` : "Open search"}
       aria-haspopup="dialog"
       aria-keyshortcuts="Meta+K Control+K"
       data-testid="header-search"
     >
       <Icon icon={IconSearch} size={20} />
-      <span className={classes.triggerText}>Search</span>
+      <span className={classes.triggerText}>Search</span>{" "}
       {shortcut ? (
         <Kbd className={classes.triggerKbd} size="xs" aria-hidden>
           {shortcut}

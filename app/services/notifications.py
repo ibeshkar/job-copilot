@@ -17,6 +17,7 @@ from sqlmodel import col, select
 
 from app.db import repo
 from app.db.models import ApplicationEvent, Job, JobStatus, User, utc_now
+from app.discovery.models import SearchRecord
 from app.identity import current_user_id
 from app.services import overview, workspace_views
 from app.services.overview import JobRef
@@ -163,9 +164,32 @@ def _failed_runs(cards: dict[int, JobCard], now: datetime) -> list[Notification]
 
 
 def _saved_searches() -> list[Notification]:
+    """One item per scheduled run of a saved search that found new jobs (P9), from the run
+    log the daily runs keep; a run with nothing new is no item. A saved search without any
+    logged run (never run daily) keeps the P7 rule: its latest run's new results."""
+    from app.discovery import daily
+
     with repo.session_scope() as session:
         board = set(session.exec(select(Job.id).where(Job.user_id == current_user_id())).all())
-    return [
+        logged = {
+            record.id
+            for record in session.exec(
+                select(SearchRecord).where(SearchRecord.user_id == current_user_id())
+            ).all()
+            if daily.has_run_log(record)
+        }
+        runs = [
+            Notification(
+                id=f"search-{news.search_id}-{int(news.at.timestamp())}",
+                kind="saved_search_new",
+                at=news.at,
+                title=news.name,
+                search_id=news.search_id,
+                new_count=news.new,
+            )
+            for news in daily.daily_news(session, current_user_id())
+        ]
+    return runs + [
         Notification(
             id=f"search-{search.id}-{int(search.last_run_at.timestamp())}",
             kind="saved_search_new",
@@ -175,7 +199,7 @@ def _saved_searches() -> list[Notification]:
             new_count=search.new_count,
         )
         for search in overview.saved_search_counts({i for i in board if i is not None})
-        if search.new_count > 0
+        if search.new_count > 0 and search.id not in logged
     ]
 
 

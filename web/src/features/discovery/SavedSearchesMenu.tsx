@@ -3,6 +3,8 @@
 // Why: a search worth repeating should be one click away. Opening one shows its stored results
 //      and fills the search bar with its criteria; nothing is searched again until the user
 //      presses Search. Saved (pinned) searches are never pruned with the oldest ones.
+//      A saved search can also be checked daily (DailySearchControls): the panel shows its time,
+//      its last run, how many jobs are new, and "Run now".
 // Used by: src/app/(app)/jobs/JobsView.tsx.
 
 "use client";
@@ -21,6 +23,7 @@ import { useId, useState, type FormEvent } from "react";
 import { ErrorAlert, Icon, UntrustedText } from "@/components";
 
 import { useSearches, useSearchMutations } from "./api";
+import { DailySearchControls } from "./DailySearchControls";
 import { countLabel, formatDateTime } from "./labels";
 import classes from "./savedSearches.module.css";
 import type { SearchSummary } from "./types";
@@ -43,10 +46,12 @@ function Row({
   search,
   current,
   onOpen,
+  dailyCount = 0,
 }: {
   search: SearchSummary;
   current: boolean;
   onOpen: (searchId: number) => void;
+  dailyCount?: number;
 }) {
   const { update, remove } = useSearchMutations();
   const [renaming, setRenaming] = useState(false);
@@ -112,6 +117,11 @@ function Row({
             />
             <span className={classes.meta}>
               {countLabel(search.total, "job")} · {formatDateTime(search.last_run_at)}
+              {search.pinned && search.unseen_count > 0 ? (
+                <span className={classes.newCount} data-numeric>
+                  {search.unseen_count} new
+                </span>
+              ) : null}
             </span>
           </button>
           {search.pinned ? (
@@ -164,6 +174,9 @@ function Row({
               </Tooltip>
             </div>
           )}
+          {search.pinned ? (
+            <DailySearchControls search={search} title={title} dailyCount={dailyCount} />
+          ) : null}
         </>
       )}
       <ErrorAlert error={update.error ?? remove.error} title="Couldn't change this search" />
@@ -178,6 +191,7 @@ export function SavedSearchesMenu({ currentSearchId, onOpen }: SavedSearchesMenu
   const { update } = useSearchMutations();
   const all = searches.data ?? [];
   const pinned = all.filter((search) => search.pinned);
+  const dailyCount = pinned.filter((search) => search.daily_enabled).length;
   const recent = all.filter((search) => !search.pinned).slice(0, MAX_RECENT);
   const current = all.find((search) => search.id === currentSearchId) ?? null;
   const [name, setName] = useState<string | null>(null);
@@ -201,7 +215,7 @@ export function SavedSearchesMenu({ currentSearchId, onOpen }: SavedSearchesMenu
       opened={opened}
       onChange={setOpened}
       position="bottom-start"
-      width={420}
+      width={460}
       trapFocus
       returnFocus
       withinPortal
@@ -264,6 +278,7 @@ export function SavedSearchesMenu({ currentSearchId, onOpen }: SavedSearchesMenu
                 search={search}
                 current={search.id === currentSearchId}
                 onOpen={open}
+                dailyCount={dailyCount}
               />
             ))}
           </ul>

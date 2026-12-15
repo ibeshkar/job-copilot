@@ -37,6 +37,7 @@ describe("<HelpView> — guided tutorials", () => {
       "Track an application2 min",
       "Connect Gmail3 min",
       "Research a company2 min",
+      "Get new jobs every day2 min",
     ]);
     expect(items[0]).toHaveAttribute("aria-current", "step");
     expect(within(player()).getByRole("heading", { name: "Save your first job" })).toBeVisible();

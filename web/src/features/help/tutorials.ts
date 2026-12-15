@@ -12,11 +12,17 @@ import {
   IconBuildingSkyscraper,
   IconFileText,
   IconMail,
+  IconSparkles,
   type TablerIcon,
 } from "@tabler/icons-react";
 
 export type TutorialId =
-  "save-job" | "review-cv" | "track-application" | "connect-gmail" | "research-company";
+  | "save-job"
+  | "review-cv"
+  | "track-application"
+  | "connect-gmail"
+  | "research-company"
+  | "daily-jobs";
 
 export interface TutorialStep {
   heading: string;
@@ -170,6 +176,33 @@ export const TUTORIALS: readonly Tutorial[] = [
         text: "A salary estimate says how many figures it found and where. With too few figures it shows no range at all.",
         instruction: "Read the salary card below.",
         doneText: "",
+      },
+    ],
+  },
+  {
+    id: "daily-jobs",
+    title: "Get new jobs every day",
+    minutes: 2,
+    icon: IconSparkles,
+    page: { href: "/jobs", label: "Find jobs" },
+    steps: [
+      {
+        heading: "Save the search",
+        text: "Run a search on Find jobs, then save it under Saved searches. Only saved searches can be checked daily, up to five of them.",
+        instruction: "Select Save search.",
+        doneText: "Saved: the search is in your Saved searches.",
+      },
+      {
+        heading: "Check it daily",
+        text: "Switch on Check daily and pick a time. The server searches your sources at that time in your timezone, also when the app is closed, and never more than once a day.",
+        instruction: "Switch on Check daily.",
+        doneText: "On: this search runs every day at 07:00.",
+      },
+      {
+        heading: "See what is new",
+        text: "Jobs you haven't seen get a New badge, and Overview counts them. A job found by several sources counts once. Portals that email you alerts can add their jobs too: see Job sources.",
+        instruction: "Select the New chip to list only the new jobs.",
+        doneText: "Done: only the new jobs are listed.",
       },
     ],
   },

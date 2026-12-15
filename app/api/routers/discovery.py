@@ -18,11 +18,12 @@ from pydantic import BaseModel, Field
 
 from app.api.deps import CurrentUser
 from app.api.routers.runs import RunOut
-from app.discovery import service
+from app.discovery import daily, service
 from app.discovery.matching import EXAMPLE_CRITERIA, SearchCriteria, describe
 from app.discovery.schemas import (
     AlertFixtureImportOut,
     AppliedOut,
+    DailyRequest,
     LinkOut,
     ListingDetailOut,
     ListingOut,
@@ -30,12 +31,16 @@ from app.discovery.schemas import (
     ManualEntryOut,
     PortalLinkOut,
     PortalName,
+    RunNowOut,
     SaveOut,
     SearchPageOut,
     SearchSummaryOut,
     SkillsCheckOut,
     SourceOut,
     SourcesOut,
+    TimezoneOut,
+    TimezoneRequest,
+    ViewedOut,
 )
 from app.services import runs
 
@@ -79,7 +84,7 @@ class ManualEntryRequest(BaseModel):
 
 
 class FixtureImportRequest(BaseModel):
-    portals: list[PortalName] | None = None  # default: all three
+    portals: list[PortalName] | None = None  # default: every portal
 
 
 class GroupRequest(BaseModel):
@@ -105,6 +110,19 @@ def list_sources(_user: CurrentUser) -> SourcesOut:
 @router.patch("/sources/arbeitnow")
 def set_arbeitnow_enabled(body: EnabledRequest, _user: CurrentUser) -> SourceOut:
     return service.set_source_enabled("arbeitnow", body.enabled)
+
+
+@router.patch("/sources/adzuna")
+def set_adzuna_enabled(body: EnabledRequest, _user: CurrentUser) -> SourceOut:
+    """Use Adzuna in your searches (when the server has a key). On by default."""
+    return service.set_source_enabled("adzuna", body.enabled)
+
+
+@router.patch("/sources/arbeitsagentur")
+def set_arbeitsagentur_enabled(body: EnabledRequest, _user: CurrentUser) -> SourceOut:
+    """Use the Bundesagentur's Jobsuche in your searches. Off until you switch it on; read its
+    status on the sources page first (no official API)."""
+    return service.set_source_enabled("arbeitsagentur", body.enabled)
 
 
 @router.post("/sources/greenhouse/boards", status_code=status.HTTP_201_CREATED)
@@ -189,10 +207,77 @@ def update_search(
 
 @router.get("/searches/{search_id}")
 def get_search_page(
-    search_id: int, _user: CurrentUser, page: PageNumber = 1, page_size: PageSize = 20
+    search_id: int,
+    _user: CurrentUser,
+    page: PageNumber = 1,
+    page_size: PageSize = 20,
+    new: bool = False,
 ) -> SearchPageOut:
-    """A page of a finished search: results, query, per-source status, data origin."""
-    return service.search_page(search_id, page, page_size)
+    """A page of a finished search: results, query, per-source status, data origin.
+    `new=true`: only the results marked "New" (a saved search's jobs you haven't seen)."""
+    return service.search_page(search_id, page, page_size, new_only=new)
+
+
+@router.get("/searches/{search_id}/summary")
+def get_search_summary(search_id: int, _user: CurrentUser) -> SearchSummaryOut:
+    """One search with its daily-run status (next run, recent runs, new count)."""
+    return service.search_summary(search_id)
+
+
+@router.put("/searches/{search_id}/daily")
+def set_daily(search_id: int, body: DailyRequest, _user: CurrentUser) -> SearchSummaryOut:
+    """Switch "Check daily" on or off for a saved search, or change its local time of day.
+    At most `daily_limit` searches per user run daily."""
+    daily.set_daily(search_id, enabled=body.enabled, daily_time=body.daily_time)
+    return service.search_summary(search_id)
+
+
+@router.post("/searches/{search_id}/run-now", status_code=status.HTTP_202_ACCEPTED)
+def run_now(
+    search_id: int,
+    _user: CurrentUser,
+    idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
+) -> RunOut:
+    """Run a saved search now with its stored criteria, as a background run (result:
+    `RunNowOut`). It doesn't move the daily schedule."""
+    service.search_summary(search_id)  # 404 before a run is started
+
+    def work(progress) -> RunNowOut:
+        outcome = daily.run_saved_search(search_id, trigger="run_now", on_progress=progress)
+        if outcome is None:
+            return RunNowOut(search_id=search_id, ran=False, status="busy")
+        return RunNowOut(
+            search_id=search_id,
+            ran=True,
+            new_count=outcome.new_count,
+            total=outcome.total,
+            status=outcome.status,
+        )
+
+    run = runs.start(
+        "job_search", f"saved-search:{search_id}", work, idempotency_key=idempotency_key
+    )
+    return RunOut.of(run)
+
+
+@router.post("/searches/{search_id}/viewed")
+def mark_viewed(search_id: int, _user: CurrentUser) -> ViewedOut:
+    """The user opened the saved search: its results are no longer "New"."""
+    return ViewedOut(search_id=search_id, viewed_at=daily.mark_viewed(search_id))
+
+
+@router.get("/timezone")
+def get_timezone(_user: CurrentUser) -> TimezoneOut:
+    """The timezone daily searches run in (Europe/Berlin until one is set)."""
+    return TimezoneOut(timezone=daily.get_timezone(), default=daily.DEFAULT_TIMEZONE)
+
+
+@router.put("/timezone")
+def set_timezone(body: TimezoneRequest, _user: CurrentUser) -> TimezoneOut:
+    """Set the timezone for daily searches (an IANA name such as Europe/Berlin). The browser
+    sends its own with `only_if_unset` after sign-in; a zone the user chose is kept."""
+    zone = daily.set_timezone(body.timezone, only_if_unset=body.only_if_unset)
+    return TimezoneOut(timezone=zone, default=daily.DEFAULT_TIMEZONE)
 
 
 @router.delete("/searches/{search_id}", status_code=status.HTTP_204_NO_CONTENT)

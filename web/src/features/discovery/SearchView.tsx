@@ -8,11 +8,14 @@
 //        "N jobs", the sort and the source filter describe the whole result.
 //      The search on screen is in the address (`?search=ID`), the open role too (`?listing=ID`);
 //      opening the page again shows the latest search. Nothing is ever started on mount.
+//      A saved search marks the jobs the user hadn't seen as "New" (a chip, a badge per card, a
+//      banner); `?new=1` lists only those. Opening a saved search tells the server it was looked
+//      at, so the same jobs are not "New" next time (their badges stay for this visit).
 // Used by: src/app/(app)/jobs/JobsView.tsx.
 
 "use client";
 
-import { Button, Skeleton } from "@mantine/core";
+import { Button, CloseButton, Skeleton } from "@mantine/core";
 import { IconChevronDown, IconChevronUp } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
@@ -30,6 +33,7 @@ import {
   MAX_PAGE_SIZE,
   SEARCH_RUN_SUBJECT,
   startSearch,
+  useDailyMutations,
   useSearches,
   useSearchResults,
 } from "./api";
@@ -44,11 +48,12 @@ import {
   type SearchFormValues,
 } from "./criteria";
 import classes from "./discovery.module.css";
-import { countLabel, formatDateTime, providerName } from "./labels";
+import { countLabel, formatDate, formatDateTime, newJobsLabel, providerName } from "./labels";
 import { ListingsSplit, parseListingParam, type SplitItem } from "./ListingsSplit";
 import results from "./results.module.css";
 import { SearchBar, type SourceChoice } from "./SearchBar";
 import { ResultOriginBadge, SearchSummary } from "./SearchSummary";
+import { useNow } from "./useNow";
 import type { ExampleSearch, SearchCriteria, SearchPage, SearchResult } from "./types";
 
 /**
@@ -95,8 +100,60 @@ function parseSearchParam(value: string | null): number | null {
   return parseListingParam(value);
 }
 
-function sameCriteria(a: SearchCriteria, b: SearchCriteria): boolean {
-  return JSON.stringify(a) === JSON.stringify(b);
+/** "since yesterday", "since 28 Nov 2026" or "since your last visit". */
+export function sinceLabel(lastViewed: string | null | undefined, nowMs: number): string {
+  if (!lastViewed) return "since your last visit";
+  const day = (ms: number): string => new Date(ms).toDateString();
+  const viewed = Date.parse(lastViewed);
+  if (Number.isNaN(viewed)) return "since your last visit";
+  if (day(viewed) === day(nowMs)) return "since your last visit";
+  if (day(viewed) === day(nowMs - 24 * 3600 * 1000)) return "since yesterday";
+  return `since ${formatDate(lastViewed)}`;
+}
+
+/** The banner over a saved search's results when some are new. */
+function NewBanner({
+  count,
+  since,
+  onShow,
+  onDismiss,
+  showing,
+}: {
+  count: number;
+  since: string;
+  onShow: () => void;
+  onDismiss: () => void;
+  showing: boolean;
+}) {
+  return (
+    <div className={results.newBanner} role="status" data-testid="new-banner">
+      <p className={results.newBannerText}>
+        {newJobsLabel(count)} {since}
+      </p>
+      {showing ? null : (
+        <Button variant="subtle" size="compact-sm" onClick={onShow}>
+          Show them
+        </Button>
+      )}
+      <CloseButton aria-label="Dismiss the new jobs message" onClick={onDismiss} />
+    </div>
+  );
+}
+
+/** The criteria without empty fields, keys sorted: what the form can express. */
+function comparable(criteria: SearchCriteria): string {
+  const entries = Object.entries(criteria)
+    .filter(([, value]) => value !== null && value !== undefined)
+    .sort(([a], [b]) => a.localeCompare(b));
+  return JSON.stringify(entries);
+}
+
+/**
+ * Whether two searches ask for the same thing. A field the form doesn't have (P9's
+ * `radius_km`, null unless set through the API) must not count as a change.
+ */
+export function sameCriteria(a: SearchCriteria, b: SearchCriteria): boolean {
+  return comparable(a) === comparable(b);
 }
 
 function ResultsSkeleton() {
@@ -181,6 +238,10 @@ export function SearchView() {
 
   const searches = useSearches();
   const tracked = useTrackedRun<SearchPage>(SEARCH_RUN_SUBJECT);
+  const { markViewed } = useDailyMutations();
+  const nowMs = useNow(60_000);
+  const viewedHere = useRef(new Set<number>());
+  const [dismissed, setDismissed] = useState<number | null>(null);
 
   // The search this tab last ran to the end. A fixture search can finish before the first
   // poll, so this is read from the run's state, not from a "just finished" event. The run's
@@ -251,6 +312,26 @@ export function SearchView() {
   const searchId = parseSearchParam(params.get("search")) ?? finishedSearchId ?? latestId;
   const answer = useSearchResults(searchId);
   const shown = answer.data && answer.data.search_id === searchId ? answer.data : null;
+  const summary = searches.data?.find((search) => search.id === searchId) ?? null;
+  const saved = summary?.pinned ?? false;
+  const newOnly = saved && params.get("new") === "1";
+
+  // Opening a saved search: the server notes it, so these jobs aren't "New" next time. The
+  // results on screen keep their badges (they were read before).
+  const shownId = shown?.search_id ?? null;
+  useEffect(() => {
+    if (shownId === null || !saved || viewedHere.current.has(shownId)) return;
+    viewedHere.current.add(shownId);
+    markViewed.mutate(shownId);
+  }, [shownId, saved, markViewed]);
+
+  const setNewOnly = (value: boolean): void => {
+    const next = new URLSearchParams(params.toString());
+    if (value) next.set("new", "1");
+    else next.delete("new");
+    next.delete("listing");
+    router.replace(`${pathname}?${next.toString()}`, { scroll: false });
+  };
 
   const storedForm = useStoredValue("session", FORM_STORAGE_KEY);
   const shownCriteria =
@@ -316,11 +397,14 @@ export function SearchView() {
   const hiddenProviders = hidden.searchId === searchId ? hidden.providers : [];
   const allResults = shown?.results ?? [];
   const sources = sourceChoices(allResults);
+  const newCount = allResults.filter((result) => result.is_new).length;
   const items: SplitItem[] = sortResults(allResults, sort)
     .filter((result) => !hiddenProviders.includes(result.listing.provider))
+    .filter((result) => !newOnly || result.is_new)
     .map((result) => ({
       listing: result.listing,
       match: { matched: result.matched, unknown: result.unknown },
+      isNew: saved && result.is_new,
     }));
 
   return (
@@ -348,6 +432,9 @@ export function SearchView() {
         sources={sources}
         hiddenSources={hiddenProviders}
         onHiddenSourcesChange={(providers) => setHidden({ searchId, providers })}
+        newCount={saved && shown ? newCount : null}
+        newOnly={newOnly}
+        onNewOnlyChange={setNewOnly}
       />
       <ErrorAlert
         error={example.error}
@@ -419,6 +506,15 @@ export function SearchView() {
       {shown ? (
         <>
           <SearchDetails key={shown.search_id} page={shown} onRetry={searchAgain} retrying={busy} />
+          {saved && newCount > 0 && dismissed !== shown.search_id ? (
+            <NewBanner
+              count={newCount}
+              since={sinceLabel(shown.last_viewed_at, nowMs)}
+              showing={newOnly}
+              onShow={() => setNewOnly(true)}
+              onDismiss={() => setDismissed(shown.search_id)}
+            />
+          ) : null}
           <ListingsSplit
             listLabel="Search results"
             items={items}
@@ -426,7 +522,7 @@ export function SearchView() {
               <>
                 <h2 className={results.listTitle} role="status" data-testid="result-count">
                   {countLabel(shown.total, "job")}
-                  {hiddenProviders.length > 0 ? ` · ${items.length} shown` : ""}
+                  {hiddenProviders.length > 0 || newOnly ? ` · ${items.length} shown` : ""}
                   {answer.isPlaceholderData ? " · loading…" : ""}
                 </h2>
                 <SortMenu
@@ -443,9 +539,15 @@ export function SearchView() {
                 <h3 className={classes.heading}>
                   {shown.total === 0
                     ? "Nothing matched this search"
-                    : "No results from these sources"}
+                    : newOnly
+                      ? "No new jobs in this search"
+                      : "No results from these sources"}
                 </h3>
-                {shown.total === 0 ? (
+                {newOnly && shown.total > 0 ? (
+                  <Button variant="default" onClick={() => setNewOnly(false)}>
+                    Show all results
+                  </Button>
+                ) : shown.total === 0 ? (
                   <ul className={classes.bulletList}>
                     <li>Every word of the role must be in the job title: try fewer words.</li>
                     <li>Remove a filter such as language, posting date or work mode.</li>

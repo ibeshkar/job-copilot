@@ -1,24 +1,36 @@
-// What: the source setup screen (/jobs/sources) — the two live sources (Arbeitnow, company
-//       boards on Greenhouse) and the three portals without a search API available to this
-//       app (LinkedIn, Stepstone, XING).
+// What: the source setup screen (/jobs/sources) — the live sources (Arbeitnow, Adzuna with the
+//       server's key, the Bundesagentur's Jobsuche off by default, company boards on
+//       Greenhouse) and "Daily alerts from job portals": LinkedIn, Stepstone, XING and Indeed,
+//       which have no search API available to this app.
 // Why: the screen says for each source what the API reports: how it may be accessed, what it
 //      covers, how to credit it. For the portals it is plain about what is NOT there (no
 //      integrated live search; for XING not even verified terms) and offers the two honest
 //      things instead: importing that portal's job-alert emails, each with its own opt-in,
 //      and a link the user opens to continue searching on the portal — navigation, never a
 //      search result. In offline mode the sample alert emails can be imported as fixtures.
+//      Adzuna shows whether the server has a key and how much of its monthly call budget is
+//      used; the Bundesagentur card says why it is off until the user switches it on (its terms
+//      of use, quoted by the server).
 // Used by: src/app/(app)/jobs/sources/page.tsx.
 
 "use client";
 
 import { Badge, Button, Skeleton, Switch, Table, TextInput, Title } from "@mantine/core";
-import { IconAlertTriangle, IconBuilding, IconMail, IconPlugConnected } from "@tabler/icons-react";
+import {
+  IconAlertTriangle,
+  IconBuilding,
+  IconKey,
+  IconMail,
+  IconPlugConnected,
+} from "@tabler/icons-react";
 import Link from "next/link";
 import { useState, type FormEvent, type ReactNode } from "react";
 
 import { ConfirmDialog, ErrorAlert, ExternalLink, Icon, StatusBadge } from "@/components";
 import badgeClasses from "@/components/StatusBadge.module.css";
 import { useAuthStatus } from "@/hooks";
+
+import { useGmailStatus } from "../gmail/queries";
 
 import { usePortalLinks, useSearches, useSourceMutations, useSources } from "./api";
 import { EMPTY_FORM, formToCriteria, isEmptyCriteria } from "./criteria";
@@ -34,7 +46,7 @@ import {
 import type { AlertFixtureImport, PortalLink, PortalName, Source, Sources } from "./types";
 
 const NO_CRITERIA = formToCriteria(EMPTY_FORM);
-const PORTALS: readonly PortalName[] = ["linkedin", "stepstone", "xing"];
+const PORTALS: readonly PortalName[] = ["linkedin", "stepstone", "xing", "indeed"];
 
 function isPortal(value: string): value is PortalName {
   return (PORTALS as readonly string[]).includes(value);
@@ -167,6 +179,138 @@ function ArbeitnowCard({ source }: { source: Source }) {
       <ErrorAlert error={setArbeitnow.error} title="Couldn't change Arbeitnow" />
       <FetchState source={source} />
       <SourceFacts source={source} />
+    </SourceCard>
+  );
+}
+
+/** Adzuna: searched with the server's free key, within a monthly call budget. */
+function AdzunaCard({ source }: { source: Source }) {
+  const { setAdzuna } = useSourceMutations();
+  const enabled = setAdzuna.isPending ? setAdzuna.variables : Boolean(source.enabled);
+  const configured = source.configured === true;
+  const used = source.calls_used ?? 0;
+  const budget = source.calls_budget ?? 0;
+  const exhausted = configured && budget > 0 && used >= budget;
+  const resets = formatDate(source.budget_resets_on, { timeZone: "UTC" });
+  return (
+    <SourceCard
+      title={source.name}
+      testId="source-adzuna"
+      badges={
+        <>
+          <AccessBadge source={source} />
+          <Badge
+            className={badgeClasses.badge}
+            data-tone={configured ? "neutral" : "amber"}
+            leftSection={<Icon icon={IconKey} size={16} />}
+            data-testid="adzuna-configured"
+          >
+            {configured ? "Key configured" : "Not configured"}
+          </Badge>
+          <StatusBadge kind="origin" value={source.data_origin} />
+        </>
+      }
+    >
+      <Switch
+        label="Search Adzuna"
+        description={
+          configured
+            ? "A job search engine that collects ads from many sites, searched with the server's key."
+            : "Needs the server's Adzuna key first: until then Adzuna is skipped."
+        }
+        checked={enabled}
+        onChange={(event) => setAdzuna.mutate(event.currentTarget.checked)}
+        disabled={setAdzuna.isPending}
+      />
+      <ErrorAlert error={setAdzuna.error} title="Couldn't change Adzuna" />
+      {configured ? (
+        <p className={classes.text} data-testid="adzuna-budget">
+          {used} of {budget} calls used this month
+          {resets ? ` · the count starts again on ${resets}` : ""}.
+          {exhausted ? " Monthly limit reached: Adzuna is asked again from the 1st." : ""} Every
+          page of results is one call, for all users of this server together.
+        </p>
+      ) : (
+        <div className={classes.notice} data-tone="amber" data-testid="adzuna-setup">
+          <p>
+            <strong>Not configured.</strong> The person who runs this server adds the key; it is
+            never entered in the browser.
+          </p>
+          <ol className={classes.bulletList}>
+            <li>
+              Register for free at{" "}
+              <ExternalLink href={source.docs_url}>developer.adzuna.com</ExternalLink> and open the
+              dashboard&apos;s API access details.
+            </li>
+            <li>
+              Put the Application ID and Application Key in the server&apos;s <code>.env</code> as{" "}
+              <code>ADZUNA_APP_ID</code> and <code>ADZUNA_APP_KEY</code>.
+            </li>
+            <li>Restart the server. This card then says “Key configured”.</li>
+          </ol>
+        </div>
+      )}
+      <FetchState source={source} />
+      <SourceFacts source={source} />
+      {source.terms_url ? (
+        <p className={classes.muted}>
+          <ExternalLink href={source.terms_url}>Adzuna API terms of service</ExternalLink>
+        </p>
+      ) : null}
+    </SourceCard>
+  );
+}
+
+/** The Bundesagentur's Jobsuche: no official API, off until the user switches it on. */
+function ArbeitsagenturCard({ source }: { source: Source }) {
+  const { setArbeitsagentur } = useSourceMutations();
+  const enabled = setArbeitsagentur.isPending
+    ? setArbeitsagentur.variables
+    : Boolean(source.enabled);
+  return (
+    <SourceCard
+      title={source.name}
+      testId="source-arbeitsagentur"
+      badges={
+        <>
+          <AccessBadge source={source} />
+          <Badge className={badgeClasses.badge} data-tone="amber" data-testid="off-by-default">
+            Off by default
+          </Badge>
+          <StatusBadge kind="origin" value={source.data_origin} />
+        </>
+      }
+    >
+      <p className={classes.notice} data-tone="amber" data-testid="arbeitsagentur-terms">
+        <strong>Read this before switching it on.</strong> {source.permitted_use}
+      </p>
+      <Switch
+        label="Search the Bundesagentur's Jobsuche"
+        description="Your choice: switch it on only if you accept using an interface the Bundesagentur has not authorised. It can stop working or be blocked at any time."
+        checked={enabled}
+        onChange={(event) => setArbeitsagentur.mutate(event.currentTarget.checked)}
+        disabled={setArbeitsagentur.isPending}
+      />
+      <ErrorAlert error={setArbeitsagentur.error} title="Couldn't change the Bundesagentur" />
+      <FetchState source={source} />
+      <dl className={classes.facts}>
+        <div>
+          <dt>Covers</dt>
+          <dd>{source.coverage}</dd>
+        </div>
+      </dl>
+      <p className={classes.muted}>
+        Terms checked on {formatDate(source.verified_on, { timeZone: "UTC" }) ?? source.verified_on}
+        .{" "}
+        {source.terms_url ? (
+          <ExternalLink href={source.terms_url}>Terms of use (German)</ExternalLink>
+        ) : null}{" "}
+        <ExternalLink href={source.docs_url}>bundesAPI documentation</ExternalLink>
+      </p>
+      <p className={classes.muted} data-testid="attribution">
+        Credit: {source.attribution.text}{" "}
+        <ExternalLink href={source.attribution.url}>{source.attribution.name}</ExternalLink>
+      </p>
     </SourceCard>
   );
 }
@@ -344,11 +488,14 @@ function PortalCard({
   source,
   link,
   linkBasis,
+  linksLoaded,
 }: {
   source: Source;
   link: PortalLink | undefined;
   /** The query the "continue" link was built from; null when there is no search yet. */
   linkBasis: string | null;
+  /** The portal links arrived: a portal without one (Indeed) has no "continue" link. */
+  linksLoaded: boolean;
 }) {
   const { setAlerts } = useSourceMutations();
   const portal = isPortal(source.id) ? source.id : null;
@@ -399,6 +546,26 @@ function PortalCard({
         error={setAlerts.error}
         title={`Couldn't change the ${source.name} alert import`}
       />
+      <div className={classes.stack} data-testid="alert-guide">
+        <p className={classes.text}>
+          <strong>Get these alerts every day:</strong>
+        </p>
+        <ol className={classes.bulletList}>
+          <li>Search for your role on {source.name} and save the search as a job alert.</li>
+          <li>
+            Choose daily emails, sent to the Gmail address you connect here.
+            {source.alert_settings_path ? ` Manage them under ${source.alert_settings_path}.` : ""}
+          </li>
+          <li>Switch the import on above. New alerts are read when Gmail syncs.</li>
+        </ol>
+        {source.alert_settings_url ? (
+          <p className={classes.text}>
+            <ExternalLink href={source.alert_settings_url}>
+              Open {source.name}&apos;s alert settings
+            </ExternalLink>
+          </p>
+        ) : null}
+      </div>
       <p className={classes.text}>
         <Icon icon={IconMail} size={16} /> The emails come from your mailbox, so this needs Gmail
         connected.{" "}
@@ -419,6 +586,9 @@ function PortalCard({
             }. `
           : "Alert import is off. "}
         {countLabel(count, "listing")} imported from {source.name} so far.{" "}
+        {source.last_alert_at
+          ? `Last alert email: ${formatDateTime(source.last_alert_at)}. `
+          : "No alert email imported yet. "}
         {count > 0 ? (
           <Link className={classes.link} href={`/jobs?view=saved&provider=${source.id}`}>
             See the {source.name} listings
@@ -439,6 +609,10 @@ function PortalCard({
                 : "You have no search yet, so it opens the portal's general job search."}
             </p>
           </>
+        ) : linksLoaded ? (
+          <p className={classes.muted}>
+            {source.name} has no link here to continue your search: open {source.name} yourself.
+          </p>
         ) : (
           <p className={classes.muted}>
             The link to continue on {source.name} is not available right now.
@@ -477,8 +651,8 @@ function FixtureImport({ onImported }: { onImported?: (result: AlertFixtureImpor
       </div>
       <p className={classes.text}>
         This server runs in offline mode. Instead of a mailbox it can import invented LinkedIn,
-        Stepstone and XING alert emails, for the portals whose alert import is switched on above.
-        The listings are labelled “Imported alert” and “Fixture data”.
+        Stepstone, XING and Indeed alert emails, for the portals whose alert import is switched on
+        above. The listings are labelled “Imported alert” and “Fixture data”.
       </p>
       <div>
         <Button
@@ -543,6 +717,7 @@ function FixtureImport({ onImported }: { onImported?: (result: AlertFixtureImpor
 export function SourcesView() {
   const sources = useSources();
   const authStatus = useAuthStatus();
+  const gmail = useGmailStatus();
   const searches = useSearches();
   // The "continue on the portal" links are built for the criteria of the latest search.
   const latest = searches.data?.[0] ?? null;
@@ -572,6 +747,8 @@ export function SourcesView() {
 
   const data = sources.data;
   const arbeitnow = data.sources.find((source) => source.source === "arbeitnow");
+  const adzuna = data.sources.find((source) => source.source === "adzuna");
+  const arbeitsagentur = data.sources.find((source) => source.source === "arbeitsagentur");
   const portals = data.sources.filter((source) => source.integration === "alert_import");
   // Offline mode as the server reports it for sign-in; the import endpoint refuses otherwise.
   const offline = authStatus.data?.offline_mode === true;
@@ -591,11 +768,14 @@ export function SourcesView() {
             Live search sources
           </Title>
           <p className={classes.muted}>
-            Searched when you run a search on Find jobs. Neither needs a key or Gmail.
+            Searched when you run a search on Find jobs, and each day for the saved searches you
+            check daily. None of them needs Gmail.
           </p>
         </div>
         <div className={classes.sourceCards}>
           {arbeitnow ? <ArbeitnowCard source={arbeitnow} /> : null}
+          {adzuna ? <AdzunaCard source={adzuna} /> : null}
+          {arbeitsagentur ? <ArbeitsagenturCard source={arbeitsagentur} /> : null}
           <GreenhouseCard sources={data} />
         </div>
       </section>
@@ -603,15 +783,24 @@ export function SourcesView() {
       <section className={classes.stack} aria-labelledby="portal-sources-heading">
         <div>
           <Title order={2} size="h3" id="portal-sources-heading" className={classes.heading}>
-            LinkedIn, Stepstone and XING
+            Daily alerts from job portals
           </Title>
           <p className={classes.text}>
-            None of these three offers this app a way to search jobs, so they are{" "}
-            <strong>not</strong> part of the live search. For each you can import the job-alert
-            emails the portal already sends you, and open a link to continue searching on the portal
-            yourself.
+            LinkedIn, Stepstone, XING and Indeed offer this app no way to search jobs, so they are{" "}
+            <strong>not</strong> part of the live search. Each can email you new jobs every day:
+            switch on the import for a portal and its alert emails become listings here. The email
+            itself is not stored.
           </p>
         </div>
+        {gmail.data && !gmail.data.connected ? (
+          <p className={classes.notice} data-tone="amber" data-testid="gmail-not-connected">
+            <strong>Gmail is not connected.</strong> Alert emails are read from your mailbox, so
+            nothing is imported until you connect it.{" "}
+            <Link className={classes.link} href="/gmail">
+              Set up Gmail in Inbox
+            </Link>
+          </p>
+        ) : null}
         <ErrorAlert
           error={portalLinks.error}
           title="Couldn't build the links to the portals"
@@ -625,6 +814,7 @@ export function SourcesView() {
               source={source}
               link={portalLinks.data?.find((link) => link.portal === source.id)}
               linkBasis={linkBasis}
+              linksLoaded={portalLinks.isSuccess}
             />
           ))}
         </div>

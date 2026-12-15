@@ -198,8 +198,8 @@ test.describe("desktop shell (1280x800)", () => {
     expect(order.slice(2, 2 + NAV_LABELS.length)).toEqual(
       NAV_TEXT.map((text) => (typeof text === "string" ? text : expect.stringMatching(text))),
     );
-    expect(order[2 + NAV_LABELS.length]).toBe("Open search");
-    expect(order[3 + NAV_LABELS.length]).toMatch(/^Notifications(, \d+ unread)?$/);
+    expect(order[2 + NAV_LABELS.length]).toMatch(/^Open search( ⌘K| Ctrl K)?$/);
+    expect(order[3 + NAV_LABELS.length]).toMatch(/^Notifications(, (\d|more than 9) unread)?$/);
     expect(order[4 + NAV_LABELS.length]).toMatch(/^Switch to (dark|light) theme$/);
     expect(order[5 + NAV_LABELS.length]).toContain("Account menu for");
 

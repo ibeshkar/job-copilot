@@ -74,6 +74,14 @@ class RawListing:
     apply_url: str | None = None
     link_status: str = "ok"
     data_origin: str = "live"
+    # Salary only when the provider states it (never a prediction).
+    salary_min: float | None = None
+    salary_max: float | None = None
+    salary_currency: str | None = None
+    salary_period: str | None = None
+    # The criteria place a radius search was made around (Adzuna, Bundesagentur), so a result
+    # in a nearby town still matches that place.
+    near: str | None = None
 
 
 @dataclass
@@ -184,6 +192,7 @@ def get_json(
     sleep: Sleep = time.sleep,
     now: Now = utc_now,
     max_attempts: int = MAX_ATTEMPTS,
+    headers: dict[str, str] | None = None,
 ) -> Any:
     """GET a provider's fixed endpoint and parse JSON, within the deadline.
 
@@ -200,7 +209,7 @@ def get_json(
     def attempt(timeout: float) -> Any:
         with (
             client_factory() as client,
-            client.stream("GET", url, params=params, timeout=timeout) as response,
+            client.stream("GET", url, params=params, headers=headers, timeout=timeout) as response,
         ):
             response.raise_for_status()
             chunks: list[bytes] = []

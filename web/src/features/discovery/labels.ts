@@ -136,6 +136,8 @@ export function sourceStatusLabel(status: SourceStatus["status"]): SourceStatusL
 
 const ACCESS_LABELS: Record<Source["access"], string> = {
   open_api: "Open API, no key needed",
+  free_key_api: "Official API with a free key",
+  unofficial_api: "No official API",
   public_company_feed: "Public company feed",
   partner_credentials_required: "Partner credentials required",
   no_public_api: "No public search API",
@@ -238,6 +240,9 @@ const PROVIDER_NAMES: Record<string, string> = {
   linkedin: "LinkedIn",
   stepstone: "Stepstone",
   xing: "XING",
+  indeed: "Indeed",
+  adzuna: "Adzuna",
+  arbeitsagentur: "Bundesagentur",
   manual: "Manual",
 };
 
@@ -277,4 +282,26 @@ export function ageLabel(
   const weeks = Math.floor(days / 7);
   if (weeks <= 8) return `${weeks}w ago`;
   return formatDate(date.toISOString(), options);
+}
+
+/** "07:00" in a zone as the user reads it, with the day when it isn't today: "Tue 07:00". */
+export function formatRunTime(
+  iso: string | null | undefined,
+  timeZone: string,
+  nowMs: number = Date.now(),
+): string | null {
+  const date = parse(iso);
+  if (!date) return null;
+  const day = (value: Date): string =>
+    new Intl.DateTimeFormat("en-GB", { timeZone, dateStyle: "short" }).format(value);
+  const time = new Intl.DateTimeFormat("en-GB", { timeZone, timeStyle: "short" }).format(date);
+  if (day(date) === day(new Date(nowMs))) return `today ${time}`;
+  if (day(date) === day(new Date(nowMs + 24 * 3600 * 1000))) return `tomorrow ${time}`;
+  const weekday = new Intl.DateTimeFormat("en-GB", { timeZone, weekday: "short" }).format(date);
+  return `${weekday} ${time}`;
+}
+
+/** "12 new jobs" / "1 new job". */
+export function newJobsLabel(count: number): string {
+  return `${count} new ${count === 1 ? "job" : "jobs"}`;
 }

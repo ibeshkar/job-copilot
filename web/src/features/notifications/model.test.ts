@@ -8,6 +8,8 @@ describe("notification model", () => {
   it("names the bell with the unread count", () => {
     expect(bellLabel(0)).toBe("Notifications");
     expect(bellLabel(3)).toBe("Notifications, 3 unread");
+    // Above nine the badge says "9+": the name contains what is shown (WCAG 2.5.3).
+    expect(bellLabel(12)).toBe("Notifications, more than 9 unread");
     expect(badgeText(4)).toBe("4");
     expect(badgeText(12)).toBe("9+");
   });

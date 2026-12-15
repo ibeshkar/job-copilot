@@ -314,6 +314,7 @@ export function GmailView({ returnOutcome = null }: GmailViewProps) {
                   rightSection={
                     value === "review" && status.review_open > 0 ? (
                       <span className={inbox.tabCount} data-testid="inbox-review-count">
+                        {" "}
                         {status.review_open}
                       </span>
                     ) : null

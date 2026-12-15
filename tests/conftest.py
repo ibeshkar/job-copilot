@@ -48,7 +48,7 @@ def clear_app_caches() -> None:
     from app.agent.interview_graph import get_interview_graph
     from app.config import get_settings
     from app.db.repo import get_engine
-    from app.memory.store import close_store, get_store
+    from app.memory.store import close_store
     from app.rag.ingest import get_vectorstore
 
     close_checkpointers()
@@ -57,7 +57,6 @@ def clear_app_caches() -> None:
     for cached in (
         get_settings,
         get_engine,
-        get_store,
         get_vectorstore,
         get_application_graph,
         get_copilot_graph,

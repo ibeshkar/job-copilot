@@ -116,7 +116,7 @@ function Entry({
             variant="default"
             size="xs"
             onClick={() => onUndo(entry)}
-            aria-label={`Undo the move of ${entry.cardTitle} to ${stageLabel(move.to_status)}`}
+            aria-label={`Undo this move: ${entry.cardTitle} to ${stageLabel(move.to_status)}`}
           >
             Undo this move
           </Button>

@@ -9,9 +9,10 @@
 
 import contextlib
 import sqlite3
+import threading
 import uuid
 from datetime import UTC, datetime
-from functools import lru_cache
+from pathlib import Path
 from typing import Literal, TypeVar
 
 from langgraph.store.base import BaseStore
@@ -78,31 +79,55 @@ class Fact(BaseModel):
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
-@lru_cache
+_registry_lock = threading.Lock()
+_stores: dict[Path, SqliteStore] = {}  # one per database file
+_opening: dict[Path, threading.Lock] = {}  # one per file: held while `get_store` opens it
+
+
 def get_store() -> BaseStore:
-    """The app's long-term memory store: one connection per process, shared by all threads.
+    """The app's long-term memory store: one connection per database file and process,
+    shared by all threads.
 
     The connection is opened like the checkpointer's (app/agent/checkpoint.py →
     `connect_sqlite`: WAL, a bounded busy timeout, usable from any thread) and in autocommit
     mode, as `SqliteStore` expects. `SqliteStore` runs every operation under its own lock,
     which is what makes sharing the connection between threads safe. `close_store()` closes
     it (API shutdown, between tests).
-    """
-    from app.agent.checkpoint import connect_sqlite
 
-    store = SqliteStore(connect_sqlite(get_settings().memory_db_path, autocommit=True))
-    store.setup()  # creates the tables on first use
+    Opened the way `get_checkpointer` opens its file: one thread opens it, the others wait
+    and share it. (`functools.lru_cache`, used before, lets several threads run the function
+    at once: each opened a connection, all but one leaked, and their WAL switches could
+    collide with "database is locked". tests/test_checkpointing.py races eight threads.)
+    """
+    path = Path(get_settings().memory_db_path).resolve()
+    with _registry_lock:
+        store = _stores.get(path)
+        if store is not None:
+            return store
+        opening = _opening.setdefault(path, threading.Lock())
+    with opening:
+        with _registry_lock:
+            store = _stores.get(path)
+        if store is None:
+            from app.agent import checkpoint
+
+            store = SqliteStore(checkpoint.connect_sqlite(path, autocommit=True))
+            store.setup()  # creates the tables now, while only this thread knows the store
+            with _registry_lock:
+                _stores[path] = store
     return store
 
 
 def close_store() -> None:
-    """Close the memory store's connection, if one is open; the next `get_store()` reopens."""
-    if get_store.cache_info().currsize:
-        store = get_store()
+    """Close every memory-store connection this process opened; the next `get_store()`
+    reopens. Closing twice is harmless."""
+    with _registry_lock:
+        stores = list(_stores.values())
+        _stores.clear()
+    for store in stores:
         # An error here means "already closed or broken": nothing is left to release.
         with store.lock, contextlib.suppress(sqlite3.Error):
             store.conn.close()
-    get_store.cache_clear()
 
 
 def _ns(kind: str, user_id: str | None) -> tuple[str, ...]:

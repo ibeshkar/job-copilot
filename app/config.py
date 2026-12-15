@@ -265,6 +265,29 @@ class Settings(BaseSettings):
     discovery_cache_seconds: float = Field(default=600.0, ge=0.0, le=86_400.0)
     discovery_arbeitnow_pages: int = Field(default=3, ge=1, le=5)
     discovery_max_results: int = Field(default=200, ge=1, le=500)
+    # Daily saved-search runs (app/discovery/scheduler.py). The thread of the API process
+    # runs each "Check daily" search once a day at the user's local time, plus a few minutes
+    # of jitter so not every search asks the providers at 07:00 sharp.
+    discovery_scheduler_enabled: bool = True
+    discovery_max_daily_searches: int = Field(default=5, ge=1, le=20)
+    discovery_daily_jitter_minutes: int = Field(default=10, ge=0, le=60)
+    # Adzuna (app/discovery/adapters/adzuna.py): the server's own free key from
+    # developer.adzuna.com. Without both values the source shows "Not configured". The free
+    # plan allows about 1,000 calls a month; the app stops at `adzuna_monthly_calls`.
+    adzuna_app_id: str | None = None
+    adzuna_app_key: SecretStr | None = None
+    adzuna_country: str = Field(default="de", pattern=r"^[a-z]{2}$")
+    adzuna_monthly_calls: int = Field(default=900, ge=0, le=100_000)
+    adzuna_pages: int = Field(default=1, ge=1, le=5)  # 50 results per page
+    # Bundesagentur für Arbeit (app/discovery/adapters/arbeitsagentur.py): opt-in per user.
+    arbeitsagentur_pages: int = Field(default=1, ge=1, le=3)  # 50 results per page
+    arbeitsagentur_min_interval_seconds: float = Field(default=1.0, ge=0.0, le=30.0)
+
+    @property
+    def has_adzuna_key(self) -> bool:
+        """True when both Adzuna values are set (the source is "Not configured" otherwise)."""
+        key = self.adzuna_app_key
+        return bool(self.adzuna_app_id) and key is not None and bool(key.get_secret_value())
 
     @property
     def has_llm_key(self) -> bool:

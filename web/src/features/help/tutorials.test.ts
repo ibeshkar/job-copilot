@@ -10,13 +10,15 @@ import {
 } from "./tutorials";
 
 describe("the tutorials", () => {
-  it("are the five of the Help mockup, with their durations", () => {
+  // P9 adds a sixth: "Get new jobs every day" (2 min), after the five of the Help mockup.
+  it("are the five of the Help mockup and the daily-jobs one, with their durations", () => {
     expect(TUTORIALS.map((tutorial) => [tutorial.title, tutorial.minutes])).toEqual([
       ["Save your first job", 2],
       ["Review your CV", 3],
       ["Track an application", 2],
       ["Connect Gmail", 3],
       ["Research a company", 2],
+      ["Get new jobs every day", 2],
     ]);
     for (const tutorial of TUTORIALS) {
       expect(tutorial.steps.length).toBeGreaterThanOrEqual(2);
@@ -34,7 +36,7 @@ describe("search", () => {
   });
 
   it("finds tutorials by title and step headings", () => {
-    expect(searchTutorials("").map((t) => t.id)).toHaveLength(5);
+    expect(searchTutorials("").map((t) => t.id)).toHaveLength(6);
     expect(searchTutorials("cv").map((t) => t.id)).toEqual(["review-cv"]);
     // "Undo a mistake" is a step of Track an application; Gmail has "Undo a move".
     expect(searchTutorials("undo").map((t) => t.id)).toEqual([

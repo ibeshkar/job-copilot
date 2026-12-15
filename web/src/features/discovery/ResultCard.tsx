@@ -41,6 +41,8 @@ export interface ResultCardProps {
   nowMs: number;
   /** The role was hidden: the caller moves the selection on. */
   onHidden?: (listingId: number) => void;
+  /** New to the user since they last opened this saved search. */
+  isNew?: boolean;
 }
 
 export function ResultCard({
@@ -50,6 +52,7 @@ export function ResultCard({
   onSelect,
   nowMs,
   onHidden,
+  isNew = false,
 }: ResultCardProps) {
   const titleId = useId();
   const actions = useListingActions(listing.id);
@@ -88,6 +91,7 @@ export function ResultCard({
       data-selected={selected || undefined}
       data-testid="result-card"
       data-listing-id={listing.id}
+      data-new={isNew || undefined}
       onClick={(event) => {
         // Clicks on the menu or a link inside it are theirs.
         if ((event.target as HTMLElement).closest("a, button, [role='menu']")) return;
@@ -106,6 +110,12 @@ export function ResultCard({
           >
             <UntrustedText as="span" text={title} preserveLineBreaks={false} />
           </Link>
+          {isNew ? (
+            <span className={classes.newBadge} data-testid="new-badge">
+              {" "}
+              New
+            </span>
+          ) : null}
         </h3>
         <p className={classes.resultCompany}>
           {company ? (

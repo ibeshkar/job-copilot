@@ -38,7 +38,24 @@ PORTAL_DOMAINS: dict[str, tuple[str, ...]] = {
         "stepstone.com",
     ),
     "xing": ("xing.com",),
+    # Indeed's country sites are subdomains of indeed.com (de.indeed.com, uk.indeed.com).
+    "indeed": ("indeed.com",),
 }
+# The domains a portal's alert emails come from: its own domains, and for Indeed the two
+# mail domains its help page "How To Verify Emails From Indeed" names (checked 2026-12-14).
+ALERT_SENDER_DOMAINS: dict[str, tuple[str, ...]] = {
+    **PORTAL_DOMAINS,
+    "indeed": ("indeed.com", "indeedemail.com", "indeedmail.com"),
+}
+# Adzuna's country sites: `redirect_url` of its API points to one of them.
+ADZUNA_DOMAINS = (
+    "adzuna.de", "adzuna.at", "adzuna.ch", "adzuna.co.uk", "adzuna.com", "adzuna.fr",
+    "adzuna.nl", "adzuna.be", "adzuna.it", "adzuna.es", "adzuna.pl", "adzuna.com.au",
+    "adzuna.ca", "adzuna.in", "adzuna.co.nz", "adzuna.sg", "adzuna.co.za", "adzuna.com.br",
+    "adzuna.com.mx",
+)  # fmt: skip
+ARBEITSAGENTUR_JOB = "https://www.arbeitsagentur.de/jobsuche/jobdetail/{refnr}"
+_ARBEITSAGENTUR_REFNR = re.compile(r"^[A-Za-z0-9][A-Za-z0-9\-]{3,40}$")
 # Arbeitnow's country boards. The feed (verified live on 2026-12-01) links ads on all five;
 # a link on any other host is not stored.
 ARBEITNOW_DOMAINS = (
@@ -54,6 +71,10 @@ _STEPSTONE_JOB = re.compile(
     r"^/(?:stellenangebote|jobs)--(?P<slug>[A-Za-z0-9\-._~%]*?)-(?P<id>\d{5,12})-inline\.html$"
 )
 _XING_JOB = re.compile(r"^/jobs/(?P<slug>[A-Za-z0-9\-._~%]*?)-?(?P<id>\d{5,12})/?$")
+# Indeed: the job key `jk` (16 hex digits) on its job and click pages, `vjk` on a search page.
+_INDEED_JOB_PATHS = ("/viewjob", "/m/viewjob", "/rc/clk", "/pagead/clk", "/jobs", "/m/jobs")
+_INDEED_KEY = re.compile(r"^[0-9a-f]{16}$")
+_INDEED_COUNTRY_HOST = re.compile(r"^(?:www|[a-z]{2})\.indeed\.com$")
 
 
 @dataclass(frozen=True)
@@ -167,6 +188,16 @@ def _match_portal_job(portal: str, parts) -> CanonicalLink | None:
         slug = match["slug"].rstrip("-")
         tail = f"{slug}-{match['id']}" if slug else match["id"]
         return CanonicalLink(f"https://www.xing.com/jobs/{tail}", match["id"])
+    if portal == "indeed":
+        if parts.path.rstrip("/") not in _INDEED_JOB_PATHS:
+            return None
+        query = dict(parse_qsl(parts.query))
+        key = (query.get("jk") or query.get("vjk") or "").lower()
+        if not _INDEED_KEY.match(key):
+            return None
+        host = parts.netloc.lower()
+        host = host if _INDEED_COUNTRY_HOST.match(host) else "www.indeed.com"
+        return CanonicalLink(f"https://{host}/viewjob?jk={key}", key)
     return None
 
 
@@ -214,3 +245,25 @@ def arbeitnow_link(url: object) -> str | None:
     if parts is None or not host_in(parts.netloc, ARBEITNOW_DOMAINS):
         return None
     return urlunsplit(parts._replace(query="", fragment=""))
+
+
+def adzuna_link(url: object) -> str | None:
+    """Adzuna's `redirect_url`: https on one of Adzuna's own sites, else None.
+
+    Kept whole (query included): Adzuna's terms ask to send the user through this link, and
+    it is the only place the app sends the user for an Adzuna listing. The server never opens
+    it.
+    """
+    parts = _split_https(url)
+    if parts is None or not host_in(parts.netloc, ADZUNA_DOMAINS):
+        return None
+    return urlunsplit(parts._replace(fragment=""))
+
+
+def arbeitsagentur_link(refnr: object) -> str | None:
+    """The Jobsuche page of one Bundesagentur listing, built from its reference number
+    ("10001-1002716922-S"), else None."""
+    value = str(refnr or "").strip()
+    if not _ARBEITSAGENTUR_REFNR.match(value):
+        return None
+    return ARBEITSAGENTUR_JOB.format(refnr=value)

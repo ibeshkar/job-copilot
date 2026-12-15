@@ -957,6 +957,7 @@ export interface paths {
     /**
      * Get Search Page
      * @description A page of a finished search: results, query, per-source status, data origin.
+     *     `new=true`: only the results marked "New" (a saved search's jobs you haven't seen).
      */
     get: operations["get_search_page_api_v1_discovery_searches__search_id__get"];
     put?: never;
@@ -971,6 +972,88 @@ export interface paths {
      *     `name: ""` or `null` removes the name. Fields left out are not changed.
      */
     patch: operations["update_search_api_v1_discovery_searches__search_id__patch"];
+    trace?: never;
+  };
+  "/api/v1/discovery/searches/{search_id}/daily": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Set Daily
+     * @description Switch "Check daily" on or off for a saved search, or change its local time of day.
+     *     At most `daily_limit` searches per user run daily.
+     */
+    put: operations["set_daily_api_v1_discovery_searches__search_id__daily_put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/discovery/searches/{search_id}/run-now": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Run Now
+     * @description Run a saved search now with its stored criteria, as a background run (result:
+     *     `RunNowOut`). It doesn't move the daily schedule.
+     */
+    post: operations["run_now_api_v1_discovery_searches__search_id__run_now_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/discovery/searches/{search_id}/summary": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Search Summary
+     * @description One search with its daily-run status (next run, recent runs, new count).
+     */
+    get: operations["get_search_summary_api_v1_discovery_searches__search_id__summary_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/discovery/searches/{search_id}/viewed": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Mark Viewed
+     * @description The user opened the saved search: its results are no longer "New".
+     */
+    post: operations["mark_viewed_api_v1_discovery_searches__search_id__viewed_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
     trace?: never;
   };
   "/api/v1/discovery/sources": {
@@ -993,6 +1076,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/discovery/sources/adzuna": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Set Adzuna Enabled
+     * @description Use Adzuna in your searches (when the server has a key). On by default.
+     */
+    patch: operations["set_adzuna_enabled_api_v1_discovery_sources_adzuna_patch"];
+    trace?: never;
+  };
   "/api/v1/discovery/sources/arbeitnow": {
     parameters: {
       query?: never;
@@ -1008,6 +1111,27 @@ export interface paths {
     head?: never;
     /** Set Arbeitnow Enabled */
     patch: operations["set_arbeitnow_enabled_api_v1_discovery_sources_arbeitnow_patch"];
+    trace?: never;
+  };
+  "/api/v1/discovery/sources/arbeitsagentur": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Set Arbeitsagentur Enabled
+     * @description Use the Bundesagentur's Jobsuche in your searches. Off until you switch it on; read its
+     *     status on the sources page first (no official API).
+     */
+    patch: operations["set_arbeitsagentur_enabled_api_v1_discovery_sources_arbeitsagentur_patch"];
     trace?: never;
   };
   "/api/v1/discovery/sources/greenhouse/boards": {
@@ -1061,6 +1185,31 @@ export interface paths {
      * @description Switch the import of one portal's job-alert emails on or off (independent opt-in).
      */
     put: operations["set_alert_opt_in_api_v1_discovery_sources__portal__alerts_put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/discovery/timezone": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Timezone
+     * @description The timezone daily searches run in (Europe/Berlin until one is set).
+     */
+    get: operations["get_timezone_api_v1_discovery_timezone_get"];
+    /**
+     * Set Timezone
+     * @description Set the timezone for daily searches (an IANA name such as Europe/Berlin). The browser
+     *     sends its own with `only_if_unset` after sign-in; a zone the user chose is kept.
+     */
+    put: operations["set_timezone_api_v1_discovery_timezone_put"];
     post?: never;
     delete?: never;
     options?: never;
@@ -3008,7 +3157,7 @@ export interface components {
        * Portal
        * @enum {string}
        */
-      portal: "linkedin" | "stepstone" | "xing";
+      portal: "linkedin" | "stepstone" | "xing" | "indeed";
       /**
        * Skipped
        * @default 0
@@ -4810,6 +4959,16 @@ export interface components {
       /** Text */
       text: string;
     };
+    /**
+     * DailyRequest
+     * @description Switch "Check daily" on or off, and optionally the local time of day.
+     */
+    DailyRequest: {
+      /** Daily Time */
+      daily_time?: string | null;
+      /** Enabled */
+      enabled: boolean;
+    };
     /** DeleteAllOut */
     DeleteAllOut: {
       /**
@@ -5280,7 +5439,7 @@ export interface components {
     /** FixtureImportRequest */
     FixtureImportRequest: {
       /** Portals */
-      portals?: ("linkedin" | "stepstone" | "xing")[] | null;
+      portals?: ("linkedin" | "stepstone" | "xing" | "indeed")[] | null;
     };
     /** GlobalSearchGroupOut */
     GlobalSearchGroupOut: {
@@ -6839,6 +6998,7 @@ export interface components {
        * @enum {string}
        */
       remote: "remote" | "hybrid" | "onsite" | "unknown";
+      salary?: components["schemas"]["SalaryOut"] | null;
       /** Seniority */
       seniority: string | null;
       /**
@@ -6923,6 +7083,7 @@ export interface components {
        * @enum {string}
        */
       remote: "remote" | "hybrid" | "onsite" | "unknown";
+      salary?: components["schemas"]["SalaryOut"] | null;
       /** Seniority */
       seniority: string | null;
       /**
@@ -7224,6 +7385,13 @@ export interface components {
       gmail_reviews_open: number;
       /** Interviews Next 7 Days */
       interviews_next_7_days: number;
+      /** New Jobs Search Id */
+      new_jobs_search_id?: number | null;
+      /**
+       * New Jobs Today
+       * @default 0
+       */
+      new_jobs_today: number;
       /** Next Actions Due */
       next_actions_due: number;
       /** Saved Searches */
@@ -7313,7 +7481,7 @@ export interface components {
        * Portal
        * @enum {string}
        */
-      portal: "linkedin" | "stepstone" | "xing";
+      portal: "linkedin" | "stepstone" | "xing" | "indeed";
       /** Url */
       url: string;
     };
@@ -7655,6 +7823,23 @@ export interface components {
       subject: string;
     };
     /**
+     * RunSourceOut
+     * @description How one source did in the latest run.
+     */
+    RunSourceOut: {
+      /**
+       * Message
+       * @default
+       */
+      message: string;
+      /** Name */
+      name: string;
+      /** Source Id */
+      source_id: string;
+      /** Status */
+      status: string;
+    };
+    /**
      * SalaryBadge
      * @description The cached salary estimate in the size of a card badge.
      */
@@ -7864,6 +8049,22 @@ export interface components {
       negotiation_tips: string[];
     };
     /**
+     * SalaryOut
+     * @description A salary the source stated in the listing.
+     */
+    SalaryOut: {
+      /** Currency */
+      currency: string | null;
+      /** Max */
+      max: number | null;
+      /** Min */
+      min: number | null;
+      /** Period */
+      period: string | null;
+      /** Source */
+      source: string;
+    };
+    /**
      * SalaryState
      * @description The saved salary estimate (null if none yet), its sources split into the ones the
      *     range is built from and the ones that were dropped (with the reason), and whether an
@@ -7983,6 +8184,8 @@ export interface components {
       locations?: string[];
       /** Posted Within Days */
       posted_within_days?: number | null;
+      /** Radius Km */
+      radius_km?: number | null;
       /** Remote In */
       remote_in?: string[];
       /**
@@ -8009,6 +8212,18 @@ export interface components {
       /** Enabled Sources */
       enabled_sources: string[];
       interpreted: components["schemas"]["InterpretedOut"];
+      /** Last Viewed At */
+      last_viewed_at?: string | null;
+      /**
+       * New Count
+       * @default 0
+       */
+      new_count: number;
+      /**
+       * New Only
+       * @default false
+       */
+      new_only: boolean;
       /** Notes */
       notes: string[];
       /** Page */
@@ -8048,6 +8263,11 @@ export interface components {
     };
     /** SearchResultOut */
     SearchResultOut: {
+      /**
+       * Is New
+       * @default false
+       */
+      is_new: boolean;
       listing: components["schemas"]["ListingOut"];
       /** Matched */
       matched: string[];
@@ -8055,6 +8275,31 @@ export interface components {
       score: number;
       /** Unknown */
       unknown: string[];
+    };
+    /**
+     * SearchRunOut
+     * @description One run of a saved search (scheduled or "Run now").
+     */
+    SearchRunOut: {
+      /**
+       * At
+       * Format: date-time
+       */
+      at: string;
+      /** New */
+      new: number;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "ok" | "partial" | "failed";
+      /** Total */
+      total: number;
+      /**
+       * Trigger
+       * @enum {string}
+       */
+      trigger: "daily" | "run_now";
     };
     /** SearchSummaryOut */
     SearchSummaryOut: {
@@ -8065,6 +8310,21 @@ export interface components {
       created_at: string;
       criteria: components["schemas"]["SearchCriteria"];
       /**
+       * Daily Enabled
+       * @default false
+       */
+      daily_enabled: boolean;
+      /**
+       * Daily Limit
+       * @default 5
+       */
+      daily_limit: number;
+      /**
+       * Daily Time
+       * @default 07:00
+       */
+      daily_time: string;
+      /**
        * Data Origin
        * @enum {string}
        */
@@ -8072,12 +8332,21 @@ export interface components {
       /** Id */
       id: number;
       /**
+       * Last New Count
+       * @default 0
+       */
+      last_new_count: number;
+      /**
        * Last Run At
        * Format: date-time
        */
       last_run_at: string;
+      /** Last Viewed At */
+      last_viewed_at?: string | null;
       /** Name */
       name?: string | null;
+      /** Next Run At */
+      next_run_at?: string | null;
       /**
        * Pinned
        * @default false
@@ -8087,8 +8356,22 @@ export interface components {
       query: string;
       /** Run Count */
       run_count: number;
+      /** Run Sources */
+      run_sources?: components["schemas"]["RunSourceOut"][];
+      /** Runs */
+      runs?: components["schemas"]["SearchRunOut"][];
+      /**
+       * Timezone
+       * @default Europe/Berlin
+       */
+      timezone: string;
       /** Total */
       total: number;
+      /**
+       * Unseen Count
+       * @default 0
+       */
+      unseen_count: number;
     };
     /**
      * SearchUpdateRequest
@@ -8206,7 +8489,13 @@ export interface components {
        * Access
        * @enum {string}
        */
-      access: "open_api" | "public_company_feed" | "partner_credentials_required" | "no_public_api";
+      access:
+        | "open_api"
+        | "free_key_api"
+        | "unofficial_api"
+        | "public_company_feed"
+        | "partner_credentials_required"
+        | "no_public_api";
       /**
        * Access Verified
        * @default true
@@ -8216,6 +8505,12 @@ export interface components {
       alert_help_url?: string | null;
       /** Alert Listing Count */
       alert_listing_count?: number | null;
+      /** Alert Senders */
+      alert_senders?: string[];
+      /** Alert Settings Path */
+      alert_settings_path?: string | null;
+      /** Alert Settings Url */
+      alert_settings_url?: string | null;
       /** Alerts Opt In */
       alerts_opt_in?: boolean | null;
       /** Alerts Opt In At */
@@ -8225,8 +8520,16 @@ export interface components {
       backoff_until?: string | null;
       /** Board Token */
       board_token?: string | null;
+      /** Budget Resets On */
+      budget_resets_on?: string | null;
+      /** Calls Budget */
+      calls_budget?: number | null;
+      /** Calls Used */
+      calls_used?: number | null;
       /** Company */
       company?: string | null;
+      /** Configured */
+      configured?: boolean | null;
       /** Coverage */
       coverage: string;
       /**
@@ -8245,6 +8548,8 @@ export interface components {
        * @enum {string}
        */
       integration: "live_search" | "alert_import";
+      /** Last Alert At */
+      last_alert_at?: string | null;
       /** Last Error */
       last_error?: string | null;
       /** Last Error At */
@@ -8257,10 +8562,17 @@ export interface components {
       missing_credentials?: string | null;
       /** Name */
       name: string;
+      /**
+       * Off By Default
+       * @default false
+       */
+      off_by_default: boolean;
       /** Permitted Use */
       permitted_use: string;
       /** Source */
       source: string;
+      /** Terms Url */
+      terms_url?: string | null;
       /** Verified On */
       verified_on: string;
     };
@@ -8406,6 +8718,23 @@ export interface components {
       title: string;
       /** Updated At */
       updated_at?: string | null;
+    };
+    /** TimezoneOut */
+    TimezoneOut: {
+      /** Default */
+      default: string;
+      /** Timezone */
+      timezone: string;
+    };
+    /** TimezoneRequest */
+    TimezoneRequest: {
+      /**
+       * Only If Unset
+       * @default false
+       */
+      only_if_unset: boolean;
+      /** Timezone */
+      timezone: string;
     };
     /** ToneIn */
     ToneIn: {
@@ -8553,6 +8882,16 @@ export interface components {
       email: string;
       /** Id */
       id: number;
+    };
+    /** ViewedOut */
+    ViewedOut: {
+      /** Search Id */
+      search_id: number;
+      /**
+       * Viewed At
+       * Format: date-time
+       */
+      viewed_at: string;
     };
     /**
      * WebResultOut
@@ -11470,6 +11809,7 @@ export interface operations {
       query?: {
         page?: number;
         page_size?: number;
+        new?: boolean;
       };
       header?: never;
       path: {
@@ -11617,6 +11957,208 @@ export interface operations {
       };
     };
   };
+  set_daily_api_v1_discovery_searches__search_id__daily_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        search_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DailyRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SearchSummaryOut"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  run_now_api_v1_discovery_searches__search_id__run_now_post: {
+    parameters: {
+      query?: never;
+      header?: {
+        "Idempotency-Key"?: string | null;
+      };
+      path: {
+        search_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RunOut"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  get_search_summary_api_v1_discovery_searches__search_id__summary_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        search_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SearchSummaryOut"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  mark_viewed_api_v1_discovery_searches__search_id__viewed_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        search_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ViewedOut"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
   list_sources_api_v1_discovery_sources_get: {
     parameters: {
       query?: never;
@@ -11664,7 +12206,109 @@ export interface operations {
       };
     };
   };
+  set_adzuna_enabled_api_v1_discovery_sources_adzuna_patch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["EnabledRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SourceOut"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
   set_arbeitnow_enabled_api_v1_discovery_sources_arbeitnow_patch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["EnabledRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SourceOut"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  set_arbeitsagentur_enabled_api_v1_discovery_sources_arbeitsagentur_patch: {
     parameters: {
       query?: never;
       header?: never;
@@ -11871,7 +12515,7 @@ export interface operations {
       query?: never;
       header?: never;
       path: {
-        portal: "linkedin" | "stepstone" | "xing";
+        portal: "linkedin" | "stepstone" | "xing" | "indeed";
       };
       cookie?: never;
     };
@@ -11888,6 +12532,104 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["SourceOut"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  get_timezone_api_v1_discovery_timezone_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TimezoneOut"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  set_timezone_api_v1_discovery_timezone_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TimezoneRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TimezoneOut"];
         };
       };
       /** @description Unauthorized */

@@ -77,6 +77,28 @@
       "received_at": "2026-11-28T06:11:00+00:00",
       "html": null,
       "text": "xing_alert_en.txt"
+    },
+    {
+      "portal": "indeed",
+      "kind": "job_alert",
+      "language": "de",
+      "message_id": "fixture-indeed_alert_de",
+      "sender": "Indeed <alert@indeed.com>",
+      "subject": "2 neue Jobs für Android Engineer in Berlin",
+      "received_at": "2026-11-27T06:40:00+00:00",
+      "html": "indeed_alert_de.html",
+      "text": "indeed_alert_de.txt"
+    },
+    {
+      "portal": "indeed",
+      "kind": "job_alert",
+      "language": "en",
+      "message_id": "fixture-indeed_alert_en",
+      "sender": "Indeed <donotreply@indeedemail.com>",
+      "subject": "2 new jobs for Android Engineer in Germany",
+      "received_at": "2026-11-28T06:41:00+00:00",
+      "html": "indeed_alert_en.html",
+      "text": "indeed_alert_en.txt"
     }
   ]
 }

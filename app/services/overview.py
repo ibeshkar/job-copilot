@@ -113,6 +113,10 @@ class OverviewCounts:
     next_actions_due: int
     failed_runs: int
     saved_searches: list[SavedSearchCount] = field(default_factory=list)
+    # Jobs still marked New in the saved searches that ran today (P9), and the search with
+    # the most of them (the tile opens it filtered to New).
+    new_jobs_today: int = 0
+    new_jobs_search_id: int | None = None
 
 
 def job_ref(card: JobCard) -> JobRef:
@@ -392,6 +396,9 @@ def counts(*, now: datetime | None = None) -> OverviewCounts:
             ).all()
         )
         board_ids = set(session.exec(select(Job.id).where(Job.user_id == current_user_id())).all())
+        from app.discovery import daily
+
+        new_today, new_search = daily.new_jobs_today(session, current_user_id(), now)
     return OverviewCounts(
         stages=stages,
         total=len(cards),
@@ -401,4 +408,6 @@ def counts(*, now: datetime | None = None) -> OverviewCounts:
         next_actions_due=len(actions_due(cards, now)),
         failed_runs=len(failed_runs(now)),
         saved_searches=saved_search_counts({i for i in board_ids if i is not None}),
+        new_jobs_today=new_today,
+        new_jobs_search_id=new_search,
     )

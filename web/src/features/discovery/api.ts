@@ -22,6 +22,7 @@ import type {
   AppliedAnswer,
   ExampleSearch,
   LinkAnswer,
+  RunNowAnswer,
   Listing,
   ListingDetail,
   ListingPage,
@@ -36,6 +37,7 @@ import type {
   SkillsCheck,
   Source,
   Sources,
+  TimezoneAnswer,
 } from "./types";
 
 export { NO_FILTERS, type ListingFilters } from "./filters";
@@ -60,6 +62,7 @@ export const discoveryKeys = {
     ["discovery", "listings", "page", filters, { page, pageSize }] as const,
   listingDetail: (listingId: number) => ["discovery", "listings", "detail", listingId] as const,
   sources: ["discovery", "sources"] as const,
+  timezone: ["discovery", "timezone"] as const,
   portalLinks: (criteria: SearchCriteria) => ["discovery", "portal-links", criteria] as const,
 };
 
@@ -206,6 +209,117 @@ export function useSearchMutations() {
     onSuccess: refresh,
   });
   return { update, remove };
+}
+
+export interface DailyChange {
+  searchId: number;
+  enabled: boolean;
+  /** Local time of day "HH:MM" in the user's timezone; left out: unchanged. */
+  dailyTime?: string;
+}
+
+/**
+ * "Check daily" for saved searches, and marking a search as looked at. Marking refetches only
+ * the list of searches (its "New" counts): the results on screen keep their badges for this
+ * visit.
+ */
+export function useDailyMutations() {
+  const queryClient = useQueryClient();
+  const refresh = (): void =>
+    void queryClient.invalidateQueries({ queryKey: discoveryKeys.searches, exact: true });
+  const setDaily = useMutation<SearchSummary, ApiError, DailyChange>({
+    mutationFn: ({ searchId, enabled, dailyTime }) =>
+      call(async () =>
+        unwrap(
+          await api.PUT("/api/v1/discovery/searches/{search_id}/daily", {
+            params: { path: { search_id: searchId } },
+            body: { enabled, daily_time: dailyTime ?? null },
+          }),
+        ),
+      ),
+    onSettled: refresh,
+  });
+  const markViewed = useMutation<unknown, ApiError, number>({
+    mutationFn: (searchId) =>
+      call(async () =>
+        unwrap(
+          await api.POST("/api/v1/discovery/searches/{search_id}/viewed", {
+            params: { path: { search_id: searchId } },
+          }),
+        ),
+      ),
+    onSuccess: () => {
+      refresh();
+      // The Overview's "New jobs today" and the bell count the same "New" results.
+      void queryClient.invalidateQueries({ queryKey: ["overview"] });
+    },
+  });
+  return { setDaily, markViewed };
+}
+
+/** The run subject of "Run now" for one saved search (see useTrackedRun). */
+export function runNowSubject(searchId: number): string {
+  return `discovery:run-now:${searchId}`;
+}
+
+/** Runs a saved search now with its stored criteria (a background run; result: RunNowAnswer). */
+export function startRunNow(searchId: number, headers: Record<"Idempotency-Key", string>) {
+  return call(async () =>
+    unwrap(
+      await api.POST("/api/v1/discovery/searches/{search_id}/run-now", {
+        params: { path: { search_id: searchId }, header: headers },
+      }),
+    ),
+  );
+}
+
+export type { RunNowAnswer };
+
+/** The timezone daily searches run in. */
+export function useTimezone() {
+  return useQuery<TimezoneAnswer, ApiError>({
+    queryKey: discoveryKeys.timezone,
+    queryFn: ({ signal }) =>
+      call(async () => unwrap(await api.GET("/api/v1/discovery/timezone", { signal }))),
+  });
+}
+
+export function useSetTimezone() {
+  const queryClient = useQueryClient();
+  return useMutation<TimezoneAnswer, ApiError, string>({
+    mutationFn: (timezone) =>
+      call(async () =>
+        unwrap(
+          await api.PUT("/api/v1/discovery/timezone", {
+            body: { timezone, only_if_unset: false },
+          }),
+        ),
+      ),
+    onSuccess: (answer) => {
+      queryClient.setQueryData(discoveryKeys.timezone, answer);
+      void queryClient.invalidateQueries({ queryKey: discoveryKeys.searches });
+    },
+  });
+}
+
+/**
+ * Tells the server the browser's timezone after sign-in. It is stored only when the account
+ * has none yet, so a zone chosen in Settings is never replaced. Failures are ignored: daily
+ * searches then run in Europe/Berlin until the user picks a zone.
+ */
+export async function offerBrowserTimezone(): Promise<void> {
+  let timezone: string | undefined;
+  try {
+    timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  } catch {
+    return;
+  }
+  if (!timezone) return;
+  try {
+    await api.PUT("/api/v1/discovery/timezone", { body: { timezone, only_if_unset: true } });
+  } catch {
+    // Not worth bothering the user about: Settings shows the zone in use.
+  }
 }
 
 export function startSearch(
@@ -434,6 +548,21 @@ export function useSourceMutations() {
       ),
     onSettled: refresh,
   });
+  const setAdzuna = useMutation<Source, ApiError, boolean>({
+    mutationFn: (enabled) =>
+      call(async () =>
+        unwrap(await api.PATCH("/api/v1/discovery/sources/adzuna", { body: { enabled } })),
+      ),
+    onSettled: refresh,
+  });
+  /** The Bundesagentur's Jobsuche: off until the user switches it on. */
+  const setArbeitsagentur = useMutation<Source, ApiError, boolean>({
+    mutationFn: (enabled) =>
+      call(async () =>
+        unwrap(await api.PATCH("/api/v1/discovery/sources/arbeitsagentur", { body: { enabled } })),
+      ),
+    onSettled: refresh,
+  });
   const addBoard = useMutation<Source, ApiError, string>({
     mutationFn: (boardToken) =>
       call(async () =>
@@ -487,5 +616,14 @@ export function useSourceMutations() {
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: discoveryKeys.all }),
   });
 
-  return { setArbeitnow, addBoard, setBoard, removeBoard, setAlerts, importFixtures };
+  return {
+    setArbeitnow,
+    setAdzuna,
+    setArbeitsagentur,
+    addBoard,
+    setBoard,
+    removeBoard,
+    setAlerts,
+    importFixtures,
+  };
 }

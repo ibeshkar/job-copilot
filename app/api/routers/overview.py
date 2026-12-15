@@ -76,6 +76,8 @@ class OverviewOut(BaseModel):
     next_actions_due: int  # due today or overdue, closed cards left out
     failed_runs: int
     saved_searches: list[SavedSearchCountOut]
+    new_jobs_today: int = 0  # still "New" in saved searches that ran today (user's timezone)
+    new_jobs_search_id: int | None = None  # the search with the most of them
 
 
 @router.get("/activity")

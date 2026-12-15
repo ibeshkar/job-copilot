@@ -1,4 +1,5 @@
-# What: the door through which job-alert emails enter discovery: which portal an email is
+# What: the door through which job-alert emails enter discovery (LinkedIn, Stepstone, XING,
+#       Indeed): which portal an email is
 #       from, whether the user allowed importing that portal's alerts, and the import itself.
 # Why: the mailbox sync (app/gmail/) finds the emails; discovery owns what they mean. An
 #      alert is a list of suggested roles and never an application: importing one creates
@@ -29,8 +30,8 @@ from app.utils.logging import get_logger
 
 logger = get_logger(__name__)
 
-Portal = Literal["linkedin", "stepstone", "xing"]
-PORTALS: tuple[Portal, ...] = ("linkedin", "stepstone", "xing")
+Portal = Literal["linkedin", "stepstone", "xing", "indeed"]
+PORTALS: tuple[Portal, ...] = ("linkedin", "stepstone", "xing", "indeed")
 MESSAGE_ID_MAX_CHARS = 300
 
 # Subjects of mails about an application the user already sent. They come from the same
@@ -72,7 +73,8 @@ def detect_portal(sender: str, subject: str) -> Portal | None:
     """The portal an email is from, by the sender's domain only. Pure.
 
     "LinkedIn Job Alerts <jobalerts-noreply@linkedin.com>" → "linkedin";
-    "jobagent@stepstone.de" → "stepstone"; "news@mail.xing.com" → "xing".
+    "jobagent@stepstone.de" → "stepstone"; "news@mail.xing.com" → "xing";
+    "alert@indeed.com" or "donotreply@indeedemail.com" → "indeed".
     A look-alike such as "x@linkedin.com.evil.example" → None. The subject is not used to
     decide the portal (see `is_application_mail` for what the subject is good for).
     """
@@ -82,7 +84,7 @@ def detect_portal(sender: str, subject: str) -> Portal | None:
         return None
     domain = address.split("@", 1)[1].rstrip(".")
     for portal in PORTALS:
-        if links.host_in(domain, links.PORTAL_DOMAINS[portal]):
+        if links.host_in(domain, links.ALERT_SENDER_DOMAINS[portal]):
             return portal
     return None
 

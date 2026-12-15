@@ -2,7 +2,9 @@
 //       "Needs your attention" (Gmail reviews, applications at a review step, failed runs),
 //       "Upcoming interviews", "Next actions", "Recent changes" with Undo on the latest move
 //       of a card, the saved searches with their new results, and for a new account the three
-//       first steps with their progress.
+//       first steps with their progress. A sixth tile, "New jobs today", counts the jobs the
+//       daily saved searches found today that the user hasn't opened yet; it opens Find jobs
+//       on the search with the most of them, filtered to New.
 // Why: the landing page after sign-in answers "what should I do now?" from stored data only
 //      (GET /insights/overview and /insights/activity; no model call). The stage numbers are
 //      the board's own. Every company and role is text from outside: shown through
@@ -25,6 +27,7 @@ import {
   IconFileText,
   IconMail,
   IconSearch,
+  IconSparkles,
   type TablerIcon,
 } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -106,6 +109,29 @@ function Empty({ children }: { children: React.ReactNode }) {
   return <p className={classes.empty}>{children}</p>;
 }
 
+/** "New jobs today": opens Find jobs on the daily search with the most new jobs, filtered. */
+function NewJobsTile({ overview }: { overview: Overview }) {
+  return (
+    <Link
+      href={
+        overview.new_jobs_search_id !== null && overview.new_jobs_search_id !== undefined
+          ? `/jobs?search=${overview.new_jobs_search_id}&new=1`
+          : "/jobs"
+      }
+      className={classes.tile}
+      data-testid="overview-new-jobs"
+      aria-label={`New jobs today ${overview.new_jobs_today}: show them in Find jobs`}
+    >
+      <span className={classes.tileLabel}>
+        <Icon icon={IconSparkles} size={16} /> New jobs today
+      </span>{" "}
+      <span className={classes.tileNumber} data-numeric>
+        {overview.new_jobs_today}
+      </span>
+    </Link>
+  );
+}
+
 function StageTiles({ overview }: { overview: Overview }) {
   return (
     <nav aria-label="Applications by stage" className={classes.tiles}>
@@ -116,18 +142,19 @@ function StageTiles({ overview }: { overview: Overview }) {
           className={classes.tile}
           data-testid="overview-stage"
           data-stage={stage.status}
-          aria-label={`${stage.count} ${boardStageStyles[stage.status].label}: show them on the board`}
+          aria-label={`${stage.status === "rejected" ? "Closed" : boardStageStyles[stage.status].label} ${stage.count}: show them on the board`}
         >
           <StageDot
             stage={stage.status}
             size="sm"
             label={stage.status === "rejected" ? "Closed" : undefined}
-          />
+          />{" "}
           <span className={classes.tileNumber} data-numeric>
             {stage.count}
           </span>
         </Link>
       ))}
+      <NewJobsTile overview={overview} />
     </nav>
   );
 }
@@ -514,6 +541,12 @@ export function OverviewView() {
         <>
           <FirstSteps overview={data} compact={!newAccount} />
           {!newAccount ? <StageTiles overview={data} /> : null}
+          {newAccount && data.new_jobs_today > 0 ? (
+            // No board yet, but a daily search found jobs: that tile alone.
+            <div className={classes.tiles}>
+              <NewJobsTile overview={data} />
+            </div>
+          ) : null}
         </>
       ) : null}
 

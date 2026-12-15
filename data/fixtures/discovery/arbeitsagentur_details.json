@@ -1,0 +1,13 @@
+{
+  "note": "SYNTHETIC FIXTURE: invented companies and jobs, not provider data.",
+  "10001-9900000001-S": {
+    "stellenangebotsTitel": "Senior Android Engineer (m/w/d)",
+    "firma": "Nordlicht Mobility GmbH",
+    "stellenangebotsBeschreibung": "Du entwickelst unsere Android-App für geteilte E-Bikes mit Kotlin und Jetpack Compose weiter.\n\nDas bringst du mit: mehrere Jahre Erfahrung mit Android, Freude an Tests und an guter Zusammenarbeit.\n\n<script>alert(1)</script>Homeoffice ist an zwei Tagen in der Woche möglich."
+  },
+  "10001-9900000002-S": {
+    "stellenangebotsTitel": "Android-Entwickler (m/w/d) Kotlin",
+    "firma": "Brückenbau Systems GmbH",
+    "stellenangebotsBeschreibung": "Deine Aufgaben\nDu entwickelst mit uns die Android-App für Baustellen und bist für die Architektur der App verantwortlich. Wir arbeiten mit Kotlin und Coroutines, und du bringst deine Erfahrung in das Team ein.\nWir bieten dir eine unbefristete Stelle, flexible Arbeitszeiten und ein Team, das sich auf dich freut. Deine Ideen sind bei uns willkommen, und wir nehmen uns Zeit für eine gute Einarbeitung. Du arbeitest eng mit dem Design und dem Produktmanagement zusammen und sorgst mit uns dafür, dass die App für alle Nutzerinnen und Nutzer zuverlässig ist.\n"
+  }
+}

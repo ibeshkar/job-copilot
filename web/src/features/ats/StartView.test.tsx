@@ -115,7 +115,7 @@ describe("StartView", () => {
     expect(within(samples).getByText("Fixture data")).toBeInTheDocument();
     await userEvent.click(
       await within(samples).findByRole("button", {
-        name: "Review the sample: Two-column CV (PDF)",
+        name: "Review this sample: Two-column CV (PDF)",
       }),
     );
     await waitFor(() => expect(router.push).toHaveBeenCalledWith("/cv/8"));
@@ -154,7 +154,7 @@ describe("StartView", () => {
     expect(within(rows[1]!).getByText("Fixture data")).toBeInTheDocument();
     expect(
       within(rows[0]!).getByRole("link", {
-        name: "Open the review of two_column_header_table.pdf",
+        name: "Open review: two_column_header_table.pdf",
       }),
     ).toHaveAttribute("href", "/cv/1");
 

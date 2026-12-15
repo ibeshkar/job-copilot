@@ -308,7 +308,7 @@ export function DocumentPreview({ review, selected }: DocumentPreviewProps) {
     return (
       <section className={classes.preview} aria-label="Your CV">
         <PreviewToolbar fileName={document.filename} label="Reading order" />
-        <div className={classes.lane}>
+        <div className={classes.lane} role="region" aria-label="CV page" tabIndex={0}>
           <ReadingOrderPage
             review={review}
             selected={selected}
@@ -345,7 +345,7 @@ export function DocumentPreview({ review, selected }: DocumentPreviewProps) {
           {unmarked}
         </p>
       ) : null}
-      <div className={classes.lane}>
+      <div className={classes.lane} role="region" aria-label="CV page" tabIndex={0}>
         {opened.file ? (
           <PdfPage
             file={opened.file}

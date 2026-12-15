@@ -528,3 +528,23 @@
     padding: var(--mantine-spacing-sm);
   }
 }
+
+/* The "New" badge of the daily-jobs practice (as on Find jobs). */
+.practiceNew {
+  align-self: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--jc-color-active);
+  color: var(--jc-color-accent);
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 700;
+}
+
+.practiceList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
