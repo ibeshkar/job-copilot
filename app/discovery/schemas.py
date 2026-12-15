@@ -44,7 +44,6 @@ class SourceOut(BaseModel):
     access: Literal[
         "open_api",
         "free_key_api",
-        "unofficial_api",
         "public_company_feed",
         "partner_credentials_required",
         "no_public_api",
@@ -83,8 +82,6 @@ class SourceOut(BaseModel):
     calls_used: int | None = None
     calls_budget: int | None = None
     budget_resets_on: str | None = None  # "2027-01-01"
-    # Off by default until the user switches it on (Bundesagentur).
-    off_by_default: bool = False
 
 
 class GreenhouseSetupOut(BaseModel):

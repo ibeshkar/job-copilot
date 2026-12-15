@@ -118,13 +118,6 @@ def set_adzuna_enabled(body: EnabledRequest, _user: CurrentUser) -> SourceOut:
     return service.set_source_enabled("adzuna", body.enabled)
 
 
-@router.patch("/sources/arbeitsagentur")
-def set_arbeitsagentur_enabled(body: EnabledRequest, _user: CurrentUser) -> SourceOut:
-    """Use the Bundesagentur's Jobsuche in your searches. Off until you switch it on; read its
-    status on the sources page first (no official API)."""
-    return service.set_source_enabled("arbeitsagentur", body.enabled)
-
-
 @router.post("/sources/greenhouse/boards", status_code=status.HTTP_201_CREATED)
 def add_greenhouse_board(body: BoardRequest, _user: CurrentUser) -> SourceOut:
     """Add a company's Greenhouse board (checked against Greenhouse's fixed endpoint)."""

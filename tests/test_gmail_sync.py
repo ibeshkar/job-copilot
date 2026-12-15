@@ -653,6 +653,73 @@ def with_extra_mail(monkeypatch, *messages: dict) -> None:
     )
 
 
+def _linkedin_alert(message_id: str, step: int, days_ago: int, job: str, company: str) -> dict:
+    """One extra LinkedIn alert with one Data Engineer job in Berlin (days_ago < 0: after the
+    import started)."""
+    return {
+        "id": message_id,
+        "threadId": f"t{message_id}",
+        "step": step,
+        "days_ago": days_ago,
+        "time": "07:00",
+        "labelIds": ["INBOX"],
+        "from": "LinkedIn Job Alerts <jobalerts-noreply@linkedin.com>",
+        "to": "mira.sandhof@example.com",
+        "subject": "1 new job for “Data Engineer” in Berlin",
+        "body": f"Data Engineer\n{company} · Berlin",
+        "html": f'<table><tr><td><a href="https://www.linkedin.com/comm/jobs/view/{job}">'
+        f"Data Engineer</a><br>{company} · Berlin</td></tr></table>",
+    }
+
+
+def test_alerts_from_the_first_import_are_never_new_only_later_ones_are(
+    mailbox, monkeypatch
+) -> None:
+    """The first import reads 30 days of alert emails (the backlog). Their jobs must not flood
+    a saved search with "New": only alerts that arrive after the import count. An alert that
+    is delivered later but was sent before the import is backlog too."""
+    from app.discovery import clock as discovery_clock
+    from app.discovery import daily
+    from app.discovery import service as discovery
+    from app.discovery.matching import SearchCriteria
+    from app.discovery.models import JobListing
+
+    later = _linkedin_alert("m040", 1, -1, "900000041", "Kiefernweg Analytics")
+    late_but_old = _linkedin_alert("m041", 1, 5, "900000042", "Lerchenfeld Energie")
+    with_extra_mail(monkeypatch, later, late_but_old)
+    now = {"at": START - timedelta(days=60)}  # the search was saved and opened long before
+    monkeypatch.setattr(discovery_clock, "_now", lambda: now["at"])
+    discovery.set_alert_opt_in("linkedin", True)
+    discovery.set_source_enabled("arbeitnow", False)  # only the imported alerts are results
+    search_id = discovery.run_search(SearchCriteria(role="Data Engineer")).search_id
+    discovery.update_search(search_id, pinned=True, name="Data Engineer")
+    daily.mark_viewed(search_id)
+
+    service.import_mailbox()  # the first import: m011 (30 days old) with three jobs
+    now["at"] = START + timedelta(hours=1)
+    first = daily.run_saved_search(search_id, trigger="run_now")
+    after_import = discovery.search_page(search_id)
+
+    new_mail()  # m040 arrives after the import; m041 arrives late but is 5 days old
+    service.sync_now()
+    now["at"] = START + timedelta(days=2)
+    second = daily.run_saved_search(search_id, trigger="run_now")
+    after_sync = discovery.search_page(search_id)
+
+    assert after_import.total >= 2 and first.new_count == 0 and after_import.new_count == 0
+    assert not any(r.is_new for r in after_import.results)
+    assert second.new_count == 1 and after_sync.new_count == 1
+    assert [r.listing.company for r in after_sync.results if r.is_new] == ["Kiefernweg Analytics"]
+    with repo.session_scope() as session:
+        flags = {
+            row.company: row.alert_backfill
+            for row in session.exec(select(JobListing).where(JobListing.provider == "linkedin"))
+        }
+    assert flags["Kiefernweg Analytics"] is False
+    assert flags["Lerchenfeld Energie"] is True
+    assert flags["Morgenrot Logistics"] is True and flags["Brunnen Mobility"] is True
+
+
 PORTAL_APPLICATION_NOTICE = {
     "id": "m018",
     "threadId": "t018",

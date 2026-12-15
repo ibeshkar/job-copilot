@@ -555,14 +555,6 @@ export function useSourceMutations() {
       ),
     onSettled: refresh,
   });
-  /** The Bundesagentur's Jobsuche: off until the user switches it on. */
-  const setArbeitsagentur = useMutation<Source, ApiError, boolean>({
-    mutationFn: (enabled) =>
-      call(async () =>
-        unwrap(await api.PATCH("/api/v1/discovery/sources/arbeitsagentur", { body: { enabled } })),
-      ),
-    onSettled: refresh,
-  });
   const addBoard = useMutation<Source, ApiError, string>({
     mutationFn: (boardToken) =>
       call(async () =>
@@ -619,7 +611,6 @@ export function useSourceMutations() {
   return {
     setArbeitnow,
     setAdzuna,
-    setArbeitsagentur,
     addBoard,
     setBoard,
     removeBoard,

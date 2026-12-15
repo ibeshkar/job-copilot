@@ -544,7 +544,7 @@ def _adzuna(number: int, title: str, company: str, location: str, area: list[str
 
 
 ADZUNA_RESULTS = [
-    # The same role as Arbeitnow #1, the LinkedIn alert and the Jobsuche: one group.
+    # The same role as Arbeitnow #1 and the LinkedIn alert: one group.
     _adzuna(1, "Senior Android Engineer (m/w/d)", "Nordlicht Mobility GmbH", "Berlin",
             ["Deutschland", "Berlin", "Berlin"], day="2026-11-26T09:00:00",
             salary=(72000, 88000, "0"), text=ANDROID_EN.format(what="shared e-bikes")),
@@ -566,81 +566,6 @@ ADZUNA_RESULTS = [
     },
     {"id": "", "title": "No id: skipped", "created": "2026-11-22T10:00:00Z"},
 ]  # fmt: skip
-
-
-# ---------------------------------------------------------------- Bundesagentur (P9)
-# The shape of the Jobsuche v6 search answer and the v4 details answer (bundesAPI/jobsuche-api,
-# checked 2026-12-14). Reference numbers are invented ("10001-99000…-S").
-
-
-def _ba(refnr: str, title: str, company: str, city: str, *, day: str, plz: str = "10115",
-        region: str = "Berlin", occupation: str = "Softwareentwickler/in",
-        home_office: bool = False) -> dict:  # fmt: skip
-    return {
-        "beruf": occupation,
-        "hauptberuf": occupation,
-        "alleBerufe": [occupation],
-        "stellenangebotsTitel": title,
-        "referenznummer": refnr,
-        "firma": company,
-        "stellenlokationen": [
-            {"adresse": {"plz": plz, "ort": city, "region": region, "land": "Deutschland"}}
-        ],
-        "datumErsteVeroeffentlichung": day[:10],
-        "aenderungsdatum": f"{day}.000",
-        "homeofficemoeglich": home_office,
-        "arbeitszeitVollzeit": True,
-        "entfernung": "0",
-    }
-
-
-ARBEITSAGENTUR_RESULTS = [
-    _ba("10001-9900000001-S", "Senior Android Engineer (m/w/d)", "Nordlicht Mobility GmbH",
-        "Berlin", day="2026-11-26T08:00:00", home_office=True),
-    _ba("10001-9900000002-S", "Android-Entwickler (m/w/d) Kotlin", "Brückenbau Systems GmbH",
-        "Berlin", day="2026-11-25T08:00:00"),
-    _ba("10001-9900000003-S", "Senior Android Engineer (m/w/d)", "Nordlicht Mobility GmbH",
-        "Hamburg", day="2026-11-26T08:00:00", plz="20095", region="Hamburg"),
-    _ba("10001-9900000004-S", "Mobile Developer Android (m/w/d)", "Havelblick IT GmbH",
-        "Teltow", day="2026-11-21T08:00:00", plz="14513", region="Brandenburg"),
-    {"stellenangebotsTitel": "Without a reference number: skipped", "firma": "Nobody GmbH"},
-]  # fmt: skip
-ARBEITSAGENTUR_DETAILS = {
-    "10001-9900000001-S": {
-        "stellenangebotsTitel": "Senior Android Engineer (m/w/d)",
-        "firma": "Nordlicht Mobility GmbH",
-        "stellenangebotsBeschreibung": (
-            "Du entwickelst unsere Android-App für geteilte E-Bikes mit Kotlin und Jetpack "
-            "Compose weiter.\n\nDas bringst du mit: mehrere Jahre Erfahrung mit Android, "
-            "Freude an Tests und an guter Zusammenarbeit.\n\n<script>alert(1)</script>"
-            "Homeoffice ist an zwei Tagen in der Woche möglich."
-        ),
-    },
-    "10001-9900000002-S": {
-        "stellenangebotsTitel": "Android-Entwickler (m/w/d) Kotlin",
-        "firma": "Brückenbau Systems GmbH",
-        "stellenangebotsBeschreibung": ANDROID_DE.format(what="Baustellen")
-        .replace("<h2>", "")
-        .replace("</h2>", "\n")
-        .replace("<p>", "")
-        .replace("</p>", "\n")
-        .replace("<strong>", "")
-        .replace("</strong>", ""),
-    },
-}
-
-
-def _arbeitsagentur_search() -> dict:
-    items = ARBEITSAGENTUR_RESULTS
-    return {
-        "note": NOTE,
-        "ergebnisliste": items,
-        "maxErgebnisse": len(items),
-        "page": 1,
-        "size": 50,
-        "facetten": {},
-        "woOutput": {"suchmodus": "umkreis"},
-    }
 
 
 # ---------------------------------------------------------------- Indeed alerts (P9)
@@ -876,8 +801,6 @@ def main() -> None:
         HERE / "adzuna_de_search_1.json",
         {"note": NOTE, "count": len(ADZUNA_RESULTS), "mean": 76000, "results": ADZUNA_RESULTS},
     )
-    _write_json(HERE / "arbeitsagentur_search_1.json", _arbeitsagentur_search())
-    _write_json(HERE / "arbeitsagentur_details.json", {"note": NOTE, **ARBEITSAGENTUR_DETAILS})
     _write_json(ALERTS / "manifest.json", {"note": NOTE, "emails": build_alerts()})
     print(f"Wrote the discovery fixtures to {HERE}")
 

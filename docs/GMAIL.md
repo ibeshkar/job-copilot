@@ -100,6 +100,9 @@ confidence. Rules that are part of the design:
   otherwise. It never becomes a card or an evidence row. `detect_portal` decides which
   sender is a portal. The sync reports an alert as imported only when discovery really
   imported it (not for `already_imported`, `reason="not_an_alert"` or `"sender_mismatch"`).
+  An alert handed over during the first import, or one that arrived before the user started
+  it, is passed as `backfill=True`: its jobs are the backlog and never show as "New" in a
+  saved search (`docs/DISCOVERY.md` §13.5).
 - **A portal's mail about an application is not an alert.** Portals send both kinds from
   the same address. A receipt ("Your application was sent to …") or a message whose
   subject is about an application the user sent (discovery's `is_application_mail`, plus

@@ -124,12 +124,15 @@ def test_acceptance_search_import_merge_save_open_then_confirm(client) -> None:
     assert access == {
         "arbeitnow": "open_api",
         "adzuna": "free_key_api",  # P9: official API, the server's own free key
-        "arbeitsagentur": "unofficial_api",  # P9: no official API, off by default
         "linkedin": "partner_credentials_required",
         "stepstone": "no_public_api",
         "xing": "no_public_api",
         "indeed": "no_public_api",  # P9: alert import only
-    }
+    }  # the Bundesagentur's Jobsuche was removed after P9: its terms forbid automated access
+    assert client.patch(f"{API}/sources/arbeitsagentur", json={"enabled": True}).status_code in (
+        404,
+        405,
+    )
     company = _ok(
         client.post(f"{API}/sources/greenhouse/boards", json={"board_token": "nordlicht"}), 201
     )
@@ -529,9 +532,10 @@ def test_the_openapi_schema_is_typed_for_the_generated_web_client(client) -> Non
     }
 
     # P4: PATCH /searches/{id}, GET /listings/{id}/skills-check. P9: PATCH /sources/adzuna,
-    # PATCH /sources/arbeitsagentur, GET /searches/{id}/summary, PUT /searches/{id}/daily,
-    # POST /searches/{id}/run-now, POST /searches/{id}/viewed, GET and PUT /timezone.
-    assert len(operations) == 33
+    # GET /searches/{id}/summary, PUT /searches/{id}/daily, POST /searches/{id}/run-now,
+    # POST /searches/{id}/viewed, GET and PUT /timezone. (PATCH /sources/arbeitsagentur was
+    # removed with the Jobsuche source.)
+    assert len(operations) == 32
     for (method, path), operation in operations.items():
         assert operation["tags"] == ["discovery"]
         success = next(code for code in operation["responses"] if code.startswith("2"))
@@ -560,7 +564,6 @@ def test_the_openapi_schema_is_typed_for_the_generated_web_client(client) -> Non
     assert set(models["SourceOut"]["properties"]["access"]["enum"]) == {
         "open_api",
         "free_key_api",
-        "unofficial_api",
         "public_company_feed",
         "partner_credentials_required",
         "no_public_api",

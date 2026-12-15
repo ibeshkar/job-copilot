@@ -9,7 +9,7 @@ from datetime import UTC, datetime, timedelta
 
 import httpx
 
-from app.discovery.adapters import adzuna, arbeitnow, arbeitsagentur, greenhouse
+from app.discovery.adapters import adzuna, arbeitnow, greenhouse
 from app.utils.deadline import Deadline
 
 START = datetime(2026, 12, 1, 12, 0, tzinfo=UTC)
@@ -160,20 +160,6 @@ def adzuna_adapter(provider: FakeProvider, clock: FakeClock, **options):
     )
 
 
-def arbeitsagentur_adapter(provider: FakeProvider, clock: FakeClock, **options):
-    options.setdefault("min_interval", 1.0)
-    return arbeitsagentur.ArbeitsagenturAdapter(
-        client_factory=provider.client,
-        cache={},
-        backoff={},
-        last_request=[float("-inf")],
-        clock=clock.monotonic,
-        now=clock.now,
-        sleep=clock.sleep,
-        **options,
-    )
-
-
 def adzuna_job(number: int, title: str, company: str = "Acme GmbH", location: str = "Berlin",
                **fields) -> dict:  # fmt: skip
     """One result in the shape of Adzuna's search answer."""
@@ -191,23 +177,3 @@ def adzuna_job(number: int, title: str, company: str = "Acme GmbH", location: st
 
 def adzuna_page(jobs: list[dict]) -> httpx.Response:
     return httpx.Response(200, json={"count": len(jobs), "results": jobs})
-
-
-def jobsuche_job(refnr: str, title: str, company: str = "Acme GmbH", city: str = "Berlin",
-                 **fields) -> dict:  # fmt: skip
-    """One result in the shape of the Jobsuche v6 search answer."""
-    return {
-        "referenznummer": refnr,
-        "stellenangebotsTitel": title,
-        "firma": company,
-        "stellenlokationen": [{"adresse": {"ort": city, "plz": "10115", "land": "Deutschland"}}],
-        "datumErsteVeroeffentlichung": "2026-11-26",
-        **fields,
-    }
-
-
-def jobsuche_page(jobs: list[dict], total: int | None = None) -> httpx.Response:
-    return httpx.Response(
-        200,
-        json={"ergebnisliste": jobs, "maxErgebnisse": total if total is not None else len(jobs)},
-    )

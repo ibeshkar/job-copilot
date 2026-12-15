@@ -12901,7 +12901,6 @@
             "enum": [
               "open_api",
               "free_key_api",
-              "unofficial_api",
               "public_company_feed",
               "partner_credentials_required",
               "no_public_api"
@@ -13180,11 +13179,6 @@
           "name": {
             "title": "Name",
             "type": "string"
-          },
-          "off_by_default": {
-            "default": false,
-            "title": "Off By Default",
-            "type": "boolean"
           },
           "permitted_use": {
             "title": "Permitted Use",
@@ -18605,68 +18599,6 @@
           }
         },
         "summary": "Set Arbeitnow Enabled",
-        "tags": [
-          "discovery"
-        ]
-      }
-    },
-    "/api/v1/discovery/sources/arbeitsagentur": {
-      "patch": {
-        "description": "Use the Bundesagentur's Jobsuche in your searches. Off until you switch it on; read its\nstatus on the sources page first (no official API).",
-        "operationId": "set_arbeitsagentur_enabled_api_v1_discovery_sources_arbeitsagentur_patch",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/EnabledRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SourceOut"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Unprocessable Content"
-          }
-        },
-        "summary": "Set Arbeitsagentur Enabled",
         "tags": [
           "discovery"
         ]

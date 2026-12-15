@@ -1,7 +1,6 @@
 // What: the source setup screen (/jobs/sources) — the live sources (Arbeitnow, Adzuna with the
-//       server's key, the Bundesagentur's Jobsuche off by default, company boards on
-//       Greenhouse) and "Daily alerts from job portals": LinkedIn, Stepstone, XING and Indeed,
-//       which have no search API available to this app.
+//       server's key, company boards on Greenhouse) and "Daily alerts from job portals":
+//       LinkedIn, Stepstone, XING and Indeed, which have no search API available to this app.
 // Why: the screen says for each source what the API reports: how it may be accessed, what it
 //      covers, how to credit it. For the portals it is plain about what is NOT there (no
 //      integrated live search; for XING not even verified terms) and offers the two honest
@@ -9,8 +8,7 @@
 //      and a link the user opens to continue searching on the portal — navigation, never a
 //      search result. In offline mode the sample alert emails can be imported as fixtures.
 //      Adzuna shows whether the server has a key and how much of its monthly call budget is
-//      used; the Bundesagentur card says why it is off until the user switches it on (its terms
-//      of use, quoted by the server).
+//      used.
 // Used by: src/app/(app)/jobs/sources/page.tsx.
 
 "use client";
@@ -257,60 +255,6 @@ function AdzunaCard({ source }: { source: Source }) {
           <ExternalLink href={source.terms_url}>Adzuna API terms of service</ExternalLink>
         </p>
       ) : null}
-    </SourceCard>
-  );
-}
-
-/** The Bundesagentur's Jobsuche: no official API, off until the user switches it on. */
-function ArbeitsagenturCard({ source }: { source: Source }) {
-  const { setArbeitsagentur } = useSourceMutations();
-  const enabled = setArbeitsagentur.isPending
-    ? setArbeitsagentur.variables
-    : Boolean(source.enabled);
-  return (
-    <SourceCard
-      title={source.name}
-      testId="source-arbeitsagentur"
-      badges={
-        <>
-          <AccessBadge source={source} />
-          <Badge className={badgeClasses.badge} data-tone="amber" data-testid="off-by-default">
-            Off by default
-          </Badge>
-          <StatusBadge kind="origin" value={source.data_origin} />
-        </>
-      }
-    >
-      <p className={classes.notice} data-tone="amber" data-testid="arbeitsagentur-terms">
-        <strong>Read this before switching it on.</strong> {source.permitted_use}
-      </p>
-      <Switch
-        label="Search the Bundesagentur's Jobsuche"
-        description="Your choice: switch it on only if you accept using an interface the Bundesagentur has not authorised. It can stop working or be blocked at any time."
-        checked={enabled}
-        onChange={(event) => setArbeitsagentur.mutate(event.currentTarget.checked)}
-        disabled={setArbeitsagentur.isPending}
-      />
-      <ErrorAlert error={setArbeitsagentur.error} title="Couldn't change the Bundesagentur" />
-      <FetchState source={source} />
-      <dl className={classes.facts}>
-        <div>
-          <dt>Covers</dt>
-          <dd>{source.coverage}</dd>
-        </div>
-      </dl>
-      <p className={classes.muted}>
-        Terms checked on {formatDate(source.verified_on, { timeZone: "UTC" }) ?? source.verified_on}
-        .{" "}
-        {source.terms_url ? (
-          <ExternalLink href={source.terms_url}>Terms of use (German)</ExternalLink>
-        ) : null}{" "}
-        <ExternalLink href={source.docs_url}>bundesAPI documentation</ExternalLink>
-      </p>
-      <p className={classes.muted} data-testid="attribution">
-        Credit: {source.attribution.text}{" "}
-        <ExternalLink href={source.attribution.url}>{source.attribution.name}</ExternalLink>
-      </p>
     </SourceCard>
   );
 }
@@ -748,7 +692,6 @@ export function SourcesView() {
   const data = sources.data;
   const arbeitnow = data.sources.find((source) => source.source === "arbeitnow");
   const adzuna = data.sources.find((source) => source.source === "adzuna");
-  const arbeitsagentur = data.sources.find((source) => source.source === "arbeitsagentur");
   const portals = data.sources.filter((source) => source.integration === "alert_import");
   // Offline mode as the server reports it for sign-in; the import endpoint refuses otherwise.
   const offline = authStatus.data?.offline_mode === true;
@@ -775,7 +718,6 @@ export function SourcesView() {
         <div className={classes.sourceCards}>
           {arbeitnow ? <ArbeitnowCard source={arbeitnow} /> : null}
           {adzuna ? <AdzunaCard source={adzuna} /> : null}
-          {arbeitsagentur ? <ArbeitsagenturCard source={arbeitsagentur} /> : null}
           <GreenhouseCard sources={data} />
         </div>
       </section>

@@ -1,6 +1,6 @@
 // Tests of P9 "daily new jobs" in the web app: "Check daily" in the Saved searches panel, the
 // New chip, badge and banner on Find jobs (and marking a saved search as looked at), the new
-// source cards (Adzuna, the Bundesagentur, daily alerts incl. Indeed) and the run-time label.
+// source cards (Adzuna, daily alerts incl. Indeed; no Bundesagentur) and the run-time label.
 
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -236,16 +236,6 @@ describe("Job sources (P9)", () => {
           terms_url: "https://developer.adzuna.com/docs/terms_of_service",
           ...options.adzuna,
         }),
-        makeSource({
-          id: "arbeitsagentur",
-          source: "arbeitsagentur",
-          name: "Bundesagentur für Arbeit",
-          access: "unofficial_api",
-          enabled: false,
-          off_by_default: true,
-          permitted_use: "The terms of use (§2a(3)) forbid robots and unauthorised interfaces.",
-          terms_url: "https://www.arbeitsagentur.de/nutzungsbedingungen",
-        }),
         makePortal("linkedin"),
         makePortal("stepstone"),
         makePortal("xing"),
@@ -277,8 +267,6 @@ describe("Job sources (P9)", () => {
       "POST /api/v1/discovery/portal-links": () => makeSearchPage().portal_links,
       "PATCH /api/v1/discovery/sources/adzuna": (call: FakeCall) =>
         patch("adzuna", (call.body as { enabled: boolean }).enabled),
-      "PATCH /api/v1/discovery/sources/arbeitsagentur": (call: FakeCall) =>
-        patch("arbeitsagentur", (call.body as { enabled: boolean }).enabled),
     });
   }
 
@@ -305,20 +293,15 @@ describe("Job sources (P9)", () => {
     expect(budget).toHaveTextContent("Monthly limit reached");
   });
 
-  it("the Bundesagentur is off by default, says why, and switches on by choice", async () => {
-    const calls = server();
+  it("the live sources are Arbeitnow, Adzuna and company boards, with no Bundesagentur", async () => {
+    server();
     renderWithProviders(<SourcesView />);
-    const card = await screen.findByTestId("source-arbeitsagentur");
-    expect(within(card).getByTestId("off-by-default")).toHaveTextContent("Off by default");
-    expect(within(card).getByTestId("arbeitsagentur-terms")).toHaveTextContent("§2a(3)");
-    const toggle = within(card).getByRole("switch", {
-      name: /Search the Bundesagentur's Jobsuche/,
-    });
-    expect(toggle).not.toBeChecked();
-    await userEvent.click(toggle);
-    await waitFor(() => expect(callsTo(calls, "PATCH", "/arbeitsagentur")).toHaveLength(1));
-    expect(callsTo(calls, "PATCH", "/arbeitsagentur")[0]?.body).toEqual({ enabled: true });
-    await waitFor(() => expect(toggle).toBeChecked());
+    const live = (await screen.findByRole("heading", { name: "Live search sources" })).closest(
+      "section",
+    ) as HTMLElement;
+    expect(within(live).getByTestId("source-adzuna")).toBeVisible();
+    expect(within(live).queryByTestId("source-arbeitsagentur")).toBeNull();
+    expect(within(live).queryByText(/Bundesagentur|Jobsuche/)).toBeNull();
   });
 
   it("daily portal alerts: four portals incl. Indeed, a guide, settings and the last alert", async () => {

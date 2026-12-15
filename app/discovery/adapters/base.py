@@ -79,8 +79,8 @@ class RawListing:
     salary_max: float | None = None
     salary_currency: str | None = None
     salary_period: str | None = None
-    # The criteria place a radius search was made around (Adzuna, Bundesagentur), so a result
-    # in a nearby town still matches that place.
+    # The criteria place a radius search was made around (Adzuna), so a result in a nearby
+    # town still matches that place.
     near: str | None = None
 
 

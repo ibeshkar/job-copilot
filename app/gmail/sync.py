@@ -208,7 +208,20 @@ def _alert_was_imported(result: object) -> bool:
     return not getattr(result, "reason", "")
 
 
-def _hand_over_alert(client: GmailClient, message: MailMessage, stats: SyncResult) -> None:
+def is_alert_backlog(account: GmailAccount, received: datetime) -> bool:
+    """True when a job alert belongs to the mailbox's backlog: it is handed over by the first
+    import (no history cursor yet), or it arrived before the user started that import. Its
+    jobs were known before tracking began, so discovery never shows them as "New"; only
+    alerts that arrive later do."""
+    if account.history_id is None:
+        return True
+    started = aware(account.imported_at)
+    return started is not None and aware(received) < started
+
+
+def _hand_over_alert(
+    client: GmailClient, account: GmailAccount, message: MailMessage, stats: SyncResult
+) -> None:
     """Give a job alert to discovery, if the user opted in for that portal. A job alert never
     becomes a card or evidence here, and its body is read only after the opt-in check."""
     alerts = _alerts_module()
@@ -225,9 +238,14 @@ def _hand_over_alert(client: GmailClient, message: MailMessage, stats: SyncResul
     is_application_mail = getattr(alerts, "is_application_mail", None)
     if is_application_mail is not None and is_application_mail(subject):
         return
-    # Discovery labels the listings "fixture" or "live" when its importer takes the origin.
-    accepts_origin = "data_origin" in signature(alerts.import_alert).parameters
-    extra = {"data_origin": client.data_origin} if accepts_origin else {}
+    # Discovery labels the listings "fixture" or "live", and the backlog, when its importer
+    # takes them.
+    accepts = signature(alerts.import_alert).parameters
+    extra: dict[str, object] = {}
+    if "data_origin" in accepts:
+        extra["data_origin"] = client.data_origin
+    if "backfill" in accepts:
+        extra["backfill"] = is_alert_backlog(account, message.internal_date)
     try:
         full = client.get_message(message.id, full=True)
         result = alerts.import_alert(
@@ -371,7 +389,7 @@ def _inspect_new(
             continue
         if item.result.kind == JOB_ALERT:
             if hand_over_alerts:
-                _hand_over_alert(client, item.message, stats)
+                _hand_over_alert(client, account, item.message, stats)
             else:
                 found.append(item)  # the preview lists alerts; it never imports them
             continue

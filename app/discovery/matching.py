@@ -54,8 +54,8 @@ class SearchCriteria(BaseModel):
     seniority: Seniority | None = None
     language: str | None = Field(default=None, pattern=r"^[a-z]{2}$")
     posted_within_days: int | None = Field(default=None, ge=1, le=365)
-    # Sources that search around a place (Adzuna, Bundesagentur) use this radius around the
-    # first location; None: their default (Adzuna 10 km, Bundesagentur 25 km).
+    # Sources that search around a place (Adzuna) use this radius around the first location;
+    # None: their default (Adzuna 10 km).
     radius_km: int | None = Field(default=None, ge=0, le=200)
     include_unknown: bool = True
     # Also match the user's imported alerts and manual entries, not only the live sources.

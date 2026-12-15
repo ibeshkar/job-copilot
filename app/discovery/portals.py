@@ -11,15 +11,15 @@
 #      separate opt-in per portal) and a search link the user can open themselves. Such a
 #      link is navigation, not a search result.
 #      Since P9 (checked on 2026-12-14): Adzuna, an official API with the server's own free
-#      key; the Bundesagentur's Jobsuche, which has no official API (off until each user
-#      switches it on, with its terms quoted on the sources page); and Indeed, whose job
-#      alerts are imported like the three portals above.
+#      key, and Indeed, whose job alerts are imported like the three portals above. The
+#      Bundesagentur's Jobsuche was removed again on 2026-12-15: its terms of use (§2a(3))
+#      forbid automated access (docs/DISCOVERY.md §13.2).
 # Used by: app/discovery/service.py, app/api/routers/discovery.py.
 
 from dataclasses import dataclass
 from urllib.parse import quote, quote_plus
 
-from app.discovery.adapters import adzuna, arbeitnow, arbeitsagentur, greenhouse
+from app.discovery.adapters import adzuna, arbeitnow, greenhouse
 from app.discovery.matching import SearchCriteria
 
 VERIFIED_ON = "2026-12-01"
@@ -35,7 +35,7 @@ class SourceInfo:
     # live_search: an adapter fetches listings. alert_import: only the user's own alert
     # emails are imported, plus a link to search on the portal.
     integration: str
-    # open_api | free_key_api | unofficial_api | public_company_feed |
+    # open_api | free_key_api | public_company_feed |
     # partner_credentials_required | no_public_api
     access: str
     coverage: str
@@ -205,31 +205,16 @@ CATALOGUE: dict[str, SourceInfo] = {
         verified_on=adzuna.CHECKED_ON,
         terms_url=adzuna.TERMS_URL,
     ),
-    "arbeitsagentur": SourceInfo(
-        source="arbeitsagentur",
-        name=arbeitsagentur.NAME,
-        integration="live_search",
-        access="unofficial_api",
-        coverage=arbeitsagentur.COVERAGE,
-        attribution=arbeitsagentur.ATTRIBUTION,
-        site_url=arbeitsagentur.SITE_URL,
-        docs_url=arbeitsagentur.DOCS_URL,
-        permitted_use=(
-            "No official API. The app uses the search service of the Jobsuche website as the "
-            "bundesAPI project documents it. The Bundesagentur's terms of use (§2a(3), as of "
-            "10 Nov 2026) forbid robots and reading content through interfaces without "
-            "authorisation for data collection, and allow blocking. That is why this source is "
-            "off until you switch it on, asks slowly, sends only your search's words and place, "
-            "and fetches a posting's text only when you open or save it."
-        ),
-        missing_credentials=(
-            "An authorised route: the Bundesagentur offers HR-BA-XML to partners for "
-            "publishing jobs, not for searching them."
-        ),
-        verified_on=arbeitsagentur.CHECKED_ON,
-        terms_url=arbeitsagentur.TERMS_URL,
-    ),
 }  # fmt: skip
+
+
+# Sources the app no longer asks. Listings found through them before the removal stay stored
+# (and may be on the board), so they keep their name and credit instead of "Manual entry".
+# The Bundesagentur's Jobsuche: removed on 2026-12-15, its terms of use (§2a(3)) forbid
+# automated access; nothing is requested from it any more (docs/DISCOVERY.md §13.2).
+RETIRED_SOURCES: dict[str, tuple[str, str]] = {
+    "arbeitsagentur": ("Bundesagentur für Arbeit", "https://www.arbeitsagentur.de/jobsuche/"),
+}
 
 
 @dataclass(frozen=True)

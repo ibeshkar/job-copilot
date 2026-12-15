@@ -35,7 +35,7 @@ international applicants in the EU (visa, language and location requirements are
 | Claim check | job workspace | Every claim about you with its evidence; unsupported claims start unticked; you keep, edit or drop each one |
 | Drafts | job workspace | Tailored CV bullets and cover letter from approved claims only. A fact check marks each sentence supported or not; edits are saved as new revisions; approval is bound to the revision you reviewed. Export PDF or Word |
 | Applications | **Applications** (board or list) | Saved → Applied → Interview → Offer, with a collapsible Closed column for rejections; move cards by drag or the keyboard menu, history and undo of the last move |
-| Job discovery | **Find jobs** | Search Arbeitnow (live) and public Greenhouse boards (company-scoped); filters for role, location, remote/hybrid, seniority, language, date; duplicates merged; save to the board. Adzuna with the server's free key, and the Bundesagentur's Jobsuche if you switch it on. LinkedIn, Stepstone, XING and Indeed via their job-alert emails (**Find jobs → Job sources**). Saved searches can be checked daily and mark new jobs. The selected listing shows a quick skills check against your CV, with a button for the full fit analysis |
+| Job discovery | **Find jobs** | Search Arbeitnow (live) and public Greenhouse boards (company-scoped); filters for role, location, remote/hybrid, seniority, language, date; duplicates merged; save to the board. Adzuna with the server's free key. LinkedIn, Stepstone, XING and Indeed via their job-alert emails (**Find jobs → Job sources**). Saved searches can be checked daily and mark new jobs. The selected listing shows a quick skills check against your CV, with a button for the full fit analysis |
 | ATS CV review | **CV Studio** | Text in reading order, detected sections, concrete problems with the excerpt and a fix, side-by-side edits grounded in your facts, export a single-column DOCX and text-based PDF that are re-extracted and checked |
 | Gmail tracking | **Inbox** | Read-only Google sign-in; preview historical matches before importing; incremental sync; each change is an event card (sender, subject, what was detected, the stage change) with Undo and Open in Gmail, never the email's text; a review queue for uncertain matches |
 | Copilot chat | **Copilot Chat** | Questions about your applications and experience; tools for postings, your documents, company research, job search, salary and the tracker. Changes to the tracker and downloads of links ask first |
@@ -124,9 +124,9 @@ the server registers; users never enter it.
    of results is one call, for all users together; at the limit Adzuna is skipped until the
    1st of next month.
 
-What is sent to Adzuna: the search's role, keywords and place, and the key. Details and the
-Bundesagentur's status (off by default; its terms of use are quoted on the sources page) are
-in [`docs/DISCOVERY.md`](docs/DISCOVERY.md) §13.
+What is sent to Adzuna: the search's role, keywords and place, and the key. Details are in
+[`docs/DISCOVERY.md`](docs/DISCOVERY.md) §13. (The Bundesagentur's Jobsuche is not a source:
+its terms of use forbid automated access; §13.2.)
 
 ### Company logos (optional)
 

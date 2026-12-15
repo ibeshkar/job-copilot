@@ -355,6 +355,35 @@ def _m71_user_timezone(conn: Connection) -> None:
     add_column(conn, "user", "timezone", "VARCHAR")
 
 
+def _m53_remove_jobsuche_source(conn: Connection) -> None:
+    """The Bundesagentur's Jobsuche is no longer a source (its terms of use, §2a(3), forbid
+    automated access): each user's switch and last result for it go. Listings found through
+    it before stay, with their name and credit; nothing else is touched. The listing column
+    `detail_fetched_at` (migration 52) was only for this source and stays, unused."""
+    if has_table(conn, "discovery_source"):
+        conn.execute(text("DELETE FROM discovery_source WHERE source = 'arbeitsagentur'"))
+
+
+def _m54_alert_backfill(conn: Connection) -> None:
+    """`alert_backfill` on listings: jobs from job-alert emails of the mailbox's first import
+    (or older than it) are never "New". Listings imported before this migration are marked
+    when their first alert email arrived before the user started the mailbox import; the rest
+    stay False. Nothing is deleted or fetched."""
+    if not has_table(conn, "discovery_listing"):
+        return
+    add_column(conn, "discovery_listing", "alert_backfill", "BOOLEAN NOT NULL DEFAULT 0")
+    if not has_table(conn, "gmail_account"):
+        return
+    conn.execute(
+        text(
+            "UPDATE discovery_listing SET alert_backfill = 1 "
+            "WHERE source_kind = 'imported_alert' AND EXISTS ("
+            "SELECT 1 FROM gmail_account a WHERE a.user_id = discovery_listing.user_id "
+            "AND a.imported_at IS NOT NULL AND discovery_listing.first_seen_at < a.imported_at)"
+        )
+    )
+
+
 @dataclass(frozen=True)
 class Migration:
     version: int
@@ -378,6 +407,8 @@ MIGRATIONS: list[Migration] = [
     Migration(70, "notifications_seen_at", _m70_notifications_seen_at),
     Migration(52, "daily_searches", _m52_daily_searches),
     Migration(71, "user_timezone", _m71_user_timezone),
+    Migration(53, "remove_jobsuche_source", _m53_remove_jobsuche_source),
+    Migration(54, "alert_backfill", _m54_alert_backfill),
 ]
 
 

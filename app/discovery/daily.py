@@ -5,7 +5,7 @@
 #      in the database (`SearchRecord.next_run_at`), so a restart keeps it; a run holds a short
 #      lease (`lease_owner`, `lease_until`), so two API workers never run the same search at
 #      once; a scheduled run happens at most once per local day. "New" is counted per
-#      cross-posting group: the same job from Adzuna, the Bundesagentur and a LinkedIn alert is
+#      cross-posting group: the same job from Adzuna, Arbeitnow and a LinkedIn alert is
 #      one card and counts once. No model is called.
 # Used by: app/discovery/scheduler.py (due runs), app/api/routers/discovery.py (switch, time,
 #          Run now, viewed), app/services/notifications.py (one item per run with news),
@@ -222,9 +222,15 @@ def mark_viewed(search_id: int) -> datetime:
 # ---------------------------------------------------------------- new results
 
 
+# A job from the mailbox's alert backlog was known before tracking began: earlier than any
+# "since", so it is never New, and neither is the same job from another source.
+KNOWN_BEFORE_TRACKING = datetime.min.replace(tzinfo=UTC)
+
+
 def group_first_seen(session: Session, record: SearchRecord) -> dict[int, tuple[datetime, bool]]:
     """For every result card of the search: (when its cross-posting group was first seen by
-    this user, whether any listing of the group is on the board)."""
+    this user, whether any listing of the group is on the board). A group with a listing from
+    the alert backlog (`alert_backfill`) counts as seen before tracking began."""
     items = json.loads(record.result_json or "{}").get("items", [])
     ids = [item["id"] for item in items]
     if not ids:
@@ -243,7 +249,10 @@ def group_first_seen(session: Session, record: SearchRecord) -> dict[int, tuple[
     out: dict[int, tuple[datetime, bool]] = {}
     for row in rows:
         group = members.get(row.group_id or row.id) or [row]
-        first = min(aware(member.first_seen_at) for member in group)
+        first = min(
+            KNOWN_BEFORE_TRACKING if member.alert_backfill else aware(member.first_seen_at)
+            for member in group
+        )
         on_board = any(member.saved_job_id is not None for member in group)
         out[row.id] = (first, on_board)
     return out
