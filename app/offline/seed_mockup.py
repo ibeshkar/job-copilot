@@ -3,6 +3,9 @@
 #       (board, job search, CV Studio, inbox, chat), with invented companies.
 # Run: RUNTIME_DIR=<folder> JOBCOPILOT_OFFLINE=true \
 #        uv run python -m app.offline.seed_mockup --email demo@example.com --password-stdin
+#      Add `--now 2026-12-15T09:00:00Z` to count every time in the data from that moment
+#      instead of the real time (the visual tests do, so their screenshots don't depend on
+#      the hour; see "frozen clock" below).
 # Why: every redesign phase compares its pages with the reference images. That only works
 #      when the app shows data shaped like the mockups: 2 saved, 3 applied, 2 interview,
 #      1 offer and 1 rejected card; about 24 results for the reference search; a two-page CV
@@ -17,15 +20,19 @@
 
 import argparse
 import getpass
+import importlib
 import json
+import pkgutil
 import sys
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from datetime import datetime, time, timedelta
+from datetime import UTC, date, datetime, time, timedelta
+from zoneinfo import ZoneInfo
 
 from sqlmodel import select
 
+import app
 from app.agent.state import JobPosting
 from app.config import PROJECT_ROOT, get_settings
 from app.db import repo
@@ -62,6 +69,95 @@ class MockupReport:
 
 def _read_json(name: str) -> dict:
     return json.loads((MOCKUP_DIR / name).read_text(encoding="utf-8"))
+
+
+# ---------------------------------------------------------------- frozen clock
+#
+# The visual tests compare screenshots of this data, so its times must not depend on the hour
+# the seed runs. The fixture gives most times relative to "now" (saved 3 days ago, an alert 4
+# hours ago) and the mailbox gives times of day ("today 07:24"); with the real clock as "now",
+# a morning run and an evening run order the Inbox differently. So the whole seed runs on one
+# frozen clock, `now`: the fixture's own times and every time the app's services stamp while
+# they import the data (the mailbox sync, the alert imports, the search, the CV review, the
+# chats). The visual run passes a fixed time of day (scripts/visual_baselines.sh) and pins the
+# browser's clock to it (web/e2e/visual.spec.ts).
+#
+# How: every `datetime` and `date` name in the app's modules is swapped, for the seed only,
+# for a subclass whose now() / today() run from `now` on and return real datetimes; and
+# `isinstance` answers as for the real classes. Library code keeps the real clock (its stamps
+# are not shown: e.g. LangGraph's checkpoint times).
+
+
+class _Clock:
+    offset = timedelta(0)  # frozen "now" minus the real one, while the seed runs
+
+
+class _RealType(type):
+    """`isinstance(x, datetime)` in app code also holds for the real class's instances."""
+
+    _real: type
+
+    def __instancecheck__(cls, obj: object) -> bool:
+        return isinstance(obj, cls._real)
+
+    def __subclasscheck__(cls, sub: type) -> bool:
+        return issubclass(sub, cls._real)
+
+
+class _FrozenDatetime(datetime, metaclass=_RealType):
+    _real = datetime
+
+    @classmethod
+    def now(cls, tz=None):  # type: ignore[override]
+        return datetime.now(tz) + _Clock.offset
+
+    @classmethod
+    def utcnow(cls):  # type: ignore[override]
+        return datetime.now(UTC).replace(tzinfo=None) + _Clock.offset
+
+    @classmethod
+    def today(cls):  # type: ignore[override]
+        return datetime.now() + _Clock.offset
+
+
+class _FrozenDate(date, metaclass=_RealType):
+    _real = date
+
+    @classmethod
+    def today(cls):  # type: ignore[override]
+        return (datetime.now() + _Clock.offset).date()
+
+
+# Serialisers that store a class by name find the standard one.
+for _cls, _name in ((_FrozenDatetime, "datetime"), (_FrozenDate, "date")):
+    _cls.__module__, _cls.__name__, _cls.__qualname__ = "datetime", _name, _name
+
+
+def _app_modules() -> list:
+    """Every module of the app, imported now: one imported later would keep the real clock."""
+    for info in pkgutil.walk_packages(app.__path__, "app."):
+        importlib.import_module(info.name)
+    return [module for name, module in sys.modules.items() if name.split(".")[0] == "app"]
+
+
+def _swap(modules: list, swaps: dict[type, type]) -> None:
+    for module in modules:
+        for name, value in list(vars(module).items()):
+            if isinstance(value, type) and value in swaps:
+                setattr(module, name, swaps[value])
+
+
+@contextmanager
+def _frozen_clock(now: datetime) -> Iterator[None]:
+    """While inside, the app's clock reads `now` at entry and runs on from there."""
+    modules = [module for module in _app_modules() if module.__name__ != __name__]
+    _Clock.offset = now - datetime.now(UTC)
+    _swap(modules, {datetime: _FrozenDatetime, date: _FrozenDate})
+    try:
+        yield
+    finally:
+        _swap(modules, {_FrozenDatetime: datetime, _FrozenDate: date})
+        _Clock.offset = timedelta(0)
 
 
 # ---------------------------------------------------------------- persona
@@ -334,6 +430,13 @@ def _daily(search_id: int, now: datetime) -> None:
         entry = {"at": ran_at.isoformat(), "trigger": "daily", "new": new,
                  "total": record.total, "status": "ok"}  # fmt: skip
         record.run_log_json = json.dumps([entry])
+        # As after a real daily run (daily._finish): today's run is done, so the next one
+        # is tomorrow, whatever the hour the API recomputes it at (it does when the browser
+        # sends its timezone). Without this, a server clock before 07:00 planned another run
+        # today: "Next check today" in the screenshots, and the scheduler would run it.
+        zone = daily.user_timezone(session, record.user_id)
+        record.last_scheduled_on = ran_at.astimezone(ZoneInfo(zone)).date().isoformat()
+        record.next_run_at = daily.next_run(record, zone, now)
         session.add(record)
 
 
@@ -383,8 +486,13 @@ def _chats(report: MockupReport) -> None:
 # ---------------------------------------------------------------- entry points
 
 
-def seed_mockup(email: str, password: str | None = None) -> MockupReport:
+def seed_mockup(
+    email: str, password: str | None = None, *, now: datetime | None = None
+) -> MockupReport:
     """Load the mockup fixture for the account `email` (created with `password` if missing).
+
+    Every time in the data is counted from `now` (default: the real time), on a clock frozen
+    at `now` while the seed runs (see "frozen clock" above).
 
     Raises:
         OfflineSeedRefusedError: offline mode is off, a storage path lies outside
@@ -394,19 +502,28 @@ def seed_mockup(email: str, password: str | None = None) -> MockupReport:
     """
     seed.check_allowed(get_settings())
     repo.init_db()
-    user, created = seed._account(email, password)
-    report = MockupReport(email=user.email, user_created=created)
-    now = utc_now()
-    with use_user(UserContext(id=user.id, namespace=user.namespace)):
-        seed._check_index()
-        _persona(report)
-        _board(report, now)
-        _mailbox(report, now)
-        _alerts(report, now)
-        _search(report, now)
-        _cv(report)
-        _chats(report)
+    now = (now or utc_now()).astimezone(UTC)
+    with _frozen_clock(now):
+        user, created = seed._account(email, password)
+        report = MockupReport(email=user.email, user_created=created)
+        with use_user(UserContext(id=user.id, namespace=user.namespace)):
+            seed._check_index()
+            _persona(report)
+            _board(report, now)
+            _mailbox(report, now)
+            _alerts(report, now)
+            _search(report, now)
+            _cv(report)
+            _chats(report)
     return report
+
+
+def _instant(text: str) -> datetime:
+    """An ISO 8601 moment with its offset ("Z" or "+01:00")."""
+    value = datetime.fromisoformat(text)
+    if value.tzinfo is None:
+        raise argparse.ArgumentTypeError("give the moment with its offset, e.g. ...T09:00:00Z")
+    return value
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -414,6 +531,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--email", required=True, help="the account to fill (created if missing)")
     parser.add_argument(
         "--password-stdin", action="store_true", help="read a new account's password from stdin"
+    )
+    parser.add_argument(
+        "--now",
+        type=_instant,
+        help="count every time in the data from this moment, e.g. 2026-12-15T09:00:00Z "
+        "(default: the real time); the visual tests pass a fixed time of day",
     )
     args = parser.parse_args(argv)
     try:
@@ -429,7 +552,7 @@ def main(argv: list[str] | None = None) -> int:
                 if args.password_stdin
                 else getpass.getpass("Password for the new demo account: ")
             )
-        report = seed_mockup(args.email, password)
+        report = seed_mockup(args.email, password, now=args.now)
     except AppError as exc:
         print(exc.user_message, file=sys.stderr)
         return 1

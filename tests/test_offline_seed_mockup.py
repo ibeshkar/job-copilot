@@ -9,6 +9,8 @@
 # Used by: pytest.
 
 from collections import Counter
+from datetime import UTC, date, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 import pytest
 from sqlmodel import SQLModel, func, select
@@ -18,7 +20,7 @@ from app.ats.service import get_review
 from app.db import repo
 from app.db.models import ApplicationEvent, ChatThread, Document, Job, User
 from app.discovery.models import AlertImport, JobListing, SearchRecord
-from app.gmail.models import GmailAccount, GmailEvidence, GmailReviewItem
+from app.gmail.models import GmailAccount, GmailEvidence, GmailReviewItem, aware
 from app.identity import UserContext, use_user
 from app.offline.seed_mockup import main, seed_mockup
 from app.services import copilot
@@ -164,3 +166,64 @@ def test_the_saved_chats_include_a_salary_estimate_and_company_research(seeded) 
     assert "Salary estimate" in salary and "Range" in salary
     company = answers["Tell me about Kranich Health GmbH"]
     assert "synthetic sample" in company and "kranich-health.example" in company
+
+
+# A frozen clock like the visual tests' (09:00 UTC), on a day far from any real run.
+FROZEN = datetime(2025, 3, 10, 9, 0, tzinfo=UTC)
+
+
+def test_every_time_in_the_data_counts_from_the_frozen_clock(offline_app) -> None:
+    """The Inbox order and every stamp follow `now`, not the hour the seed runs at: the
+    fixture's own times, and the ones the app's services stamp while importing the data."""
+    import app.db.models as models
+    from app.gmail.updates import list_updates
+
+    seed_mockup(EMAIL, "correct horse battery staple", now=FROZEN)
+
+    with use_user(_user()):
+        inbox = list_updates(limit=20).items
+    day, yesterday = FROZEN.replace(hour=0), FROZEN.replace(hour=0) - timedelta(days=1)
+    assert [(row.kind, row.date) for row in inbox] == [
+        ("message", day.replace(hour=7, minute=24)),  # the interview invitation, "today 07:24"
+        ("message", day.replace(hour=6, minute=47)),
+        ("alert", FROZEN - timedelta(hours=4)),  # Stepstone, "4 hours ago"
+        ("message", yesterday.replace(hour=15, minute=5)),
+        ("alert", yesterday.replace(hour=7, minute=2)),  # LinkedIn, through the mailbox
+        ("alert", FROZEN - timedelta(hours=26)),  # XING
+    ]
+
+    stamped = []  # what the services wrote while the seed ran
+    with use_user(_user()), repo.session_scope() as session:
+        account = session.exec(select(GmailAccount)).one()
+        stamped += [account.connected_at, account.imported_at, account.fixture_anchor]
+        stamped += [row.processed_at for row in session.exec(select(GmailEvidence)).all()]
+        stamped += [row.created_at for row in session.exec(select(GmailReviewItem)).all()]
+        stamped += [row.imported_at for row in session.exec(select(AlertImport)).all()]
+        stamped += [
+            row.created_at
+            for row in session.exec(
+                select(ApplicationEvent).where(ApplicationEvent.source == "gmail")
+            ).all()
+        ]
+        stamped += [row.created_at for row in session.exec(select(CvDocument)).all()]
+        stamped += [row.updated_at for row in session.exec(select(ChatThread)).all()]
+        stamped += [session.exec(select(SearchRecord)).one().created_at]
+    off_clock = [at for at in stamped if not FROZEN <= aware(at) < FROZEN + timedelta(minutes=10)]
+    assert stamped and not off_clock, off_clock
+
+    # The seeded daily run counts as today's: the next one is tomorrow at 07:00 Berlin, also
+    # when the API recomputes it early in the morning of that day (it did at 07:00).
+    from app.discovery import daily
+
+    with use_user(_user()), repo.session_scope() as session:
+        record = session.exec(select(SearchRecord)).one()
+        zone = daily.user_timezone(session, record.user_id)
+        assert record.last_scheduled_on == "2025-03-10"
+        for hour in (0, 5, 6, 9, 22):  # UTC: 01:00, 06:00, 07:00, 10:00, 23:00 in Berlin
+            planned = daily.next_run(record, zone, FROZEN.replace(hour=hour, minute=30))
+            assert planned.astimezone(ZoneInfo(zone)).date() == date(2025, 3, 11), hour
+        assert aware(record.next_run_at).astimezone(ZoneInfo(zone)).hour == 7
+
+    # Afterwards the app has its real clock again.
+    assert models.datetime is datetime
+    assert abs(models.utc_now() - datetime.now(UTC)) < timedelta(seconds=5)

@@ -11,6 +11,8 @@
 #      DESIGN_SKIP_BUILD=1 reuses the existing production build of web/.
 #      DESIGN_LOGOS=1 shows company logos with local stand-in pictures (see the spec's header).
 #      Ports: DESIGN_API_PORT (8020), DESIGN_WEB_PORT (3020), DESIGN_DEV_PORT (3021).
+#      DESIGN_NOW=2026-12-15T09:00:00Z sets the frozen clock the fixture is seeded on and the
+#      browser runs on (default: 09:00 UTC today), so the pages don't depend on the hour.
 # Used by: docs/design/PROGRESS.md, docs/OFFLINE.md ("Mockup fixture").
 set -eu
 
@@ -20,6 +22,7 @@ WEB_PORT=${DESIGN_WEB_PORT:-3020}
 DEV_PORT=${DESIGN_DEV_PORT:-3021}
 EMAIL=${DESIGN_EMAIL:-mockup@example.com}
 PASSWORD=${DESIGN_PASSWORD:-correct horse battery staple}
+NOW=${DESIGN_NOW:-$(date -u +%Y-%m-%dT09:00:00Z)}
 
 RUNTIME_DIR=$(mktemp -d)
 # A placeholder key: with DESIGN_LOGOS=1 the spec answers every logo request itself.
@@ -47,9 +50,9 @@ wait_for() { # wait_for <url> <name>
 }
 
 cd "$ROOT"
-echo "1. Mockup fixture in $RUNTIME_DIR"
+echo "1. Mockup fixture in $RUNTIME_DIR, on the frozen clock ($NOW)"
 printf '%s\n' "$PASSWORD" | uv run python -m app.offline.seed_mockup --email "$EMAIL" \
-    --password-stdin 2>/dev/null
+    --password-stdin --now "$NOW" 2>/dev/null
 
 echo "2. API on :$API_PORT, web on :$WEB_PORT, dev server (gallery only) on :$DEV_PORT"
 uv run uvicorn app.api.main:app --host 127.0.0.1 --port "$API_PORT" --log-level warning \
@@ -68,7 +71,7 @@ wait_for "http://127.0.0.1:$WEB_PORT/login" "web server"
 wait_for "http://127.0.0.1:$DEV_PORT/login" "dev server"
 
 echo "3. Screenshots"
-DESIGN_BASELINE=1 DESIGN_EMAIL="$EMAIL" DESIGN_PASSWORD="$PASSWORD" \
+DESIGN_BASELINE=1 DESIGN_EMAIL="$EMAIL" DESIGN_PASSWORD="$PASSWORD" DESIGN_NOW="$NOW" \
     DESIGN_DEV_URL="http://127.0.0.1:$DEV_PORT" E2E_BASE_URL="http://127.0.0.1:$WEB_PORT" \
     npx playwright test e2e/design-baseline.spec.ts --reporter=list
 echo "Saved to ${DESIGN_SHOTS_DIR:-docs/design/baseline} (problems seen: _problems.txt)"

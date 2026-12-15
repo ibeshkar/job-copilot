@@ -93,6 +93,11 @@ as the knowledge base. Then, through the app's own services:
 
 Every company is made up (`data/fixtures/mockup/README.md`). Running the command again changes
 nothing (each part is skipped when it is already there; `tests/test_offline_seed_mockup.py`).
+Every time in the data counts from "now": the real time, or the moment given with
+`--now 2026-12-15T09:00:00Z`. The seed runs on a clock frozen at that moment, so the times the
+app's services stamp while importing (the mailbox sync, the CV review, the chats) follow it too.
+The visual tests and `scripts/design_baseline.sh` pass 09:00 UTC on the day of the run and pin
+the browser's clock to it, so the Inbox order and the screenshots don't depend on the hour.
 `sh scripts/design_baseline.sh` does all of this on a throwaway folder and takes the redesign's
 screenshots.
 `sh scripts/visual_baselines.sh` seeds the same fixture into a throwaway Docker stack and runs
