@@ -276,10 +276,9 @@ practice for other applications.
 - **Saved and imported** lists stored listings, and has **Add a role by hand**.
 - **Job sources** (top right) opens the source setup: **Search Arbeitnow**, **Search Adzuna**
   (works once the person running the server has added an Adzuna key; the card says "Not
-  configured" until then, and shows the calls used this month), **Search the Bundesagentur's
-  Jobsuche** (off until you switch it on: it has no official API, and the card quotes the
-  agency's terms of use so you can decide), and company boards on Greenhouse (**Greenhouse board
-  token**, **Add board**).
+  configured" until then, and shows the calls used this month), and company boards on
+  Greenhouse (**Greenhouse board token**, **Add board**). The Bundesagentur's Jobsuche is not
+  offered: its terms of use forbid automated access.
 - **Daily alerts from job portals**: LinkedIn, Stepstone, XING and Indeed are not searched
   live. Set up a daily job alert on the portal (each card has the steps and a link to the
   portal's help or alert settings), then switch on **Import … job-alert emails**: the alert

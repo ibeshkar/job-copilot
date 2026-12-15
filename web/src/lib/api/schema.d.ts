@@ -1113,27 +1113,6 @@ export interface paths {
     patch: operations["set_arbeitnow_enabled_api_v1_discovery_sources_arbeitnow_patch"];
     trace?: never;
   };
-  "/api/v1/discovery/sources/arbeitsagentur": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    /**
-     * Set Arbeitsagentur Enabled
-     * @description Use the Bundesagentur's Jobsuche in your searches. Off until you switch it on; read its
-     *     status on the sources page first (no official API).
-     */
-    patch: operations["set_arbeitsagentur_enabled_api_v1_discovery_sources_arbeitsagentur_patch"];
-    trace?: never;
-  };
   "/api/v1/discovery/sources/greenhouse/boards": {
     parameters: {
       query?: never;
@@ -8492,7 +8471,6 @@ export interface components {
       access:
         | "open_api"
         | "free_key_api"
-        | "unofficial_api"
         | "public_company_feed"
         | "partner_credentials_required"
         | "no_public_api";
@@ -8562,11 +8540,6 @@ export interface components {
       missing_credentials?: string | null;
       /** Name */
       name: string;
-      /**
-       * Off By Default
-       * @default false
-       */
-      off_by_default: boolean;
       /** Permitted Use */
       permitted_use: string;
       /** Source */
@@ -12258,57 +12231,6 @@ export interface operations {
     };
   };
   set_arbeitnow_enabled_api_v1_discovery_sources_arbeitnow_patch: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["EnabledRequest"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["SourceOut"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorResponse"];
-        };
-      };
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorResponse"];
-        };
-      };
-      /** @description Unprocessable Content */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ErrorResponse"];
-        };
-      };
-    };
-  };
-  set_arbeitsagentur_enabled_api_v1_discovery_sources_arbeitsagentur_patch: {
     parameters: {
       query?: never;
       header?: never;

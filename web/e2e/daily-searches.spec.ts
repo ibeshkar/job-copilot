@@ -1,7 +1,7 @@
 // P9 in a real browser, on the offline stack's fixture data: a saved search checked daily,
 // "Run now" bringing jobs that are new to the user (from a company board added in between),
 // the New chip, badges and banner on Find jobs, the Overview tile, and the Job sources page
-// with Adzuna, the Bundesagentur (off by default) and Indeed's alert import. The sample alert
+// with Adzuna (no Bundesagentur: removed) and Indeed's alert import. The sample alert
 // emails are dated November 2026, so their jobs are not "new" today: a job counts as new from
 // when it was first seen (for an alert, when the email arrived).
 // Saves test-results/screenshots/daily-*.png.
@@ -57,16 +57,13 @@ test("a daily saved search, Run now, and the new jobs it found", async ({ page, 
   await page.screenshot({ path: `${SCREENSHOT_DIR}/daily-saved-search-menu.png` });
   await page.keyboard.press("Escape");
 
-  // 2. Job sources: Adzuna's key state, the Bundesagentur off by default, four alert portals.
+  // 2. Job sources: Adzuna's key state, no Bundesagentur (removed), four alert portals.
   await page.goto("/jobs/sources");
   await expect(page.getByRole("heading", { level: 1, name: "Job sources" })).toBeVisible();
   await expect(page.getByTestId("source-adzuna").getByTestId("adzuna-configured")).toHaveText(
     /Not configured|Key configured/,
   );
-  const ba = page.getByTestId("source-arbeitsagentur");
-  await expect(ba.getByTestId("off-by-default")).toBeVisible();
-  await expect(ba.getByRole("switch", { name: /Search the Bundesagentur/ })).not.toBeChecked();
-  await expect(ba.getByTestId("arbeitsagentur-terms")).toContainText("§2a(3)");
+  await expect(page.getByTestId("source-arbeitsagentur")).toHaveCount(0);
   await expect(
     page.getByRole("heading", { level: 2, name: "Daily alerts from job portals" }),
   ).toBeVisible();

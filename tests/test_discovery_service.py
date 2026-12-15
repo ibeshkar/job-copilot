@@ -86,7 +86,6 @@ def test_the_source_setup_says_what_each_source_is_and_what_is_missing(offline) 
     assert list(by_id) == [
         "arbeitnow",
         "adzuna",
-        "arbeitsagentur",
         "linkedin",
         "stepstone",
         "xing",

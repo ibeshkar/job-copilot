@@ -54,8 +54,6 @@ ADZUNA_DOMAINS = (
     "adzuna.ca", "adzuna.in", "adzuna.co.nz", "adzuna.sg", "adzuna.co.za", "adzuna.com.br",
     "adzuna.com.mx",
 )  # fmt: skip
-ARBEITSAGENTUR_JOB = "https://www.arbeitsagentur.de/jobsuche/jobdetail/{refnr}"
-_ARBEITSAGENTUR_REFNR = re.compile(r"^[A-Za-z0-9][A-Za-z0-9\-]{3,40}$")
 # Arbeitnow's country boards. The feed (verified live on 2026-12-01) links ads on all five;
 # a link on any other host is not stored.
 ARBEITNOW_DOMAINS = (
@@ -258,12 +256,3 @@ def adzuna_link(url: object) -> str | None:
     if parts is None or not host_in(parts.netloc, ADZUNA_DOMAINS):
         return None
     return urlunsplit(parts._replace(fragment=""))
-
-
-def arbeitsagentur_link(refnr: object) -> str | None:
-    """The Jobsuche page of one Bundesagentur listing, built from its reference number
-    ("10001-1002716922-S"), else None."""
-    value = str(refnr or "").strip()
-    if not _ARBEITSAGENTUR_REFNR.match(value):
-        return None
-    return ARBEITSAGENTUR_JOB.format(refnr=value)

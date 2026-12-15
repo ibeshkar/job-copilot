@@ -355,6 +355,15 @@ def _m71_user_timezone(conn: Connection) -> None:
     add_column(conn, "user", "timezone", "VARCHAR")
 
 
+def _m53_remove_jobsuche_source(conn: Connection) -> None:
+    """The Bundesagentur's Jobsuche is no longer a source (its terms of use, §2a(3), forbid
+    automated access): each user's switch and last result for it go. Listings found through
+    it before stay, with their name and credit; nothing else is touched. The listing column
+    `detail_fetched_at` (migration 52) was only for this source and stays, unused."""
+    if has_table(conn, "discovery_source"):
+        conn.execute(text("DELETE FROM discovery_source WHERE source = 'arbeitsagentur'"))
+
+
 @dataclass(frozen=True)
 class Migration:
     version: int
@@ -378,6 +387,7 @@ MIGRATIONS: list[Migration] = [
     Migration(70, "notifications_seen_at", _m70_notifications_seen_at),
     Migration(52, "daily_searches", _m52_daily_searches),
     Migration(71, "user_timezone", _m71_user_timezone),
+    Migration(53, "remove_jobsuche_source", _m53_remove_jobsuche_source),
 ]
 
 

@@ -183,7 +183,6 @@ export function makeSource(overrides: Partial<Source> = {}): Source {
     calls_used: null,
     calls_budget: null,
     budget_resets_on: null,
-    off_by_default: false,
     ...overrides,
   };
 }

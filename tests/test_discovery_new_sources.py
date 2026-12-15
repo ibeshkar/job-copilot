@@ -1,6 +1,6 @@
-# What: tests for the sources P9 added: Adzuna (official API, the server's key, a monthly call
-#       budget) and the Bundesagentur's Jobsuche (no official API, off by default, details only
-#       for listings the user opens or saves). All offline: mock transport, fake clock.
+# What: tests for the source P9 added: Adzuna (official API, the server's key, a monthly call
+#       budget), and that the Bundesagentur's Jobsuche, removed again because its terms forbid
+#       automated access, is never asked. All offline: mock transport, fake clock.
 # Why: each must call only its fixed endpoint with the search's own criteria, map only what
 #      the provider states (no predicted salary), stop at its limits, and fail on its own
 #      without hiding the other sources.
@@ -19,6 +19,7 @@ from app.discovery.matching import SearchCriteria
 from app.discovery.models import JobListing, SourceState
 from app.identity import UserContext, use_user
 from app.utils.deadline import Deadline
+from app.utils.errors import NotFoundError
 from tests.conftest import clear_app_caches
 from tests.discovery_fakes import (
     FakeClock,
@@ -28,9 +29,6 @@ from tests.discovery_fakes import (
     adzuna_job,
     adzuna_page,
     arbeitnow_adapter,
-    arbeitsagentur_adapter,
-    jobsuche_job,
-    jobsuche_page,
     page,
     rate_limited,
 )
@@ -226,185 +224,96 @@ def test_adzuna_offline_reads_its_fixture_and_counts_no_call(clock) -> None:
     assert hostile.canonical_url is None and "<" not in hostile.title
 
 
-# ---------------------------------------------------------------- Bundesagentur
-
-
-def test_jobsuche_maps_a_result_without_text_and_links_to_its_own_page(clock) -> None:
-    provider = FakeProvider(
-        jobsuche_page(
-            [
-                jobsuche_job(
-                    "10001-1000000001-S",
-                    "Senior Android Engineer (m/w/d)",
-                    "Nordlicht Mobility GmbH",
-                    homeofficemoeglich=True,
-                    hauptberuf="Softwareentwickler/in",
-                ),
-                {"stellenangebotsTitel": "No reference number"},
-            ]
-        )
-    )
-
-    result = arbeitsagentur_adapter(provider, clock).fetch(ANDROID_BERLIN, clock.deadline())
-
-    (listing,) = result.listings
-    assert (listing.provider, listing.provider_job_id, listing.location) == (
-        "arbeitsagentur",
-        "10001-1000000001-S",
-        "Berlin",
-    )
-    assert listing.canonical_url == (
-        "https://www.arbeitsagentur.de/jobsuche/jobdetail/10001-1000000001-S"
-    )
-    assert listing.description == "" and listing.remote == "hybrid"
-    assert listing.posted_at.date().isoformat() == "2026-11-26"
-    assert listing.language == "de" and listing.near == "Berlin"
-
-
-def test_jobsuche_sends_only_the_search_criteria_and_its_public_site_key(clock) -> None:
-    provider = FakeProvider(jobsuche_page([]))
-    criteria = SearchCriteria(
-        role="Android Engineer",
-        keywords_all=["Kotlin"],
-        keywords_any=["Compose"],
-        locations=["Berlin", "Hamburg"],
-        posted_within_days=200,
-        language="en",
-    )
-
-    arbeitsagentur_adapter(provider, clock).fetch(criteria, clock.deadline())
-
-    (request,) = provider.requests
-    assert str(request.url).startswith(
-        "https://rest.arbeitsagentur.de/jobboerse/jobsuche-service/pc/v6/jobs?"
-    )
-    assert request.headers["X-API-Key"] == "jobboerse-jobsuche"
-    assert _params(request) == {
-        "angebotsart": "1",
-        "page": "1",
-        "size": "50",
-        "was": "Android Engineer Kotlin",
-        "wo": "Berlin",
-        "umkreis": "25",
-        "veroeffentlichtseit": "100",  # the service's maximum
-    }
-
-
-def test_jobsuche_pages_slowly_and_stops_at_the_total(clock) -> None:
-    provider = FakeProvider()
-    first = [jobsuche_job(f"10001-10000000{n:02d}-S", f"Engineer {n}") for n in range(50)]
-    provider.queue = [jobsuche_page(first, total=60), jobsuche_page(first[:10], total=60)]
-
-    result = arbeitsagentur_adapter(provider, clock, pages=3).fetch(
-        ANDROID_BERLIN, clock.deadline()
-    )
-
-    assert [_params(r)["page"] for r in provider.requests] == ["1", "2"]
-    assert result.pages == 2
-    assert clock.sleeps == [1.0]  # the second request waited: at most one a second
-
-
-def test_jobsuche_failure_and_rate_limit_are_typed_and_back_off(clock) -> None:
-    provider = FakeProvider(rate_limited(retry_after="120"))
-    adapter = arbeitsagentur_adapter(provider, clock)
-
-    limited = adapter.fetch(ANDROID_BERLIN, clock.deadline())
-    sent = len(provider.requests)
-    again = adapter.fetch(ANDROID_BERLIN, clock.deadline())
-
-    assert limited.status == "rate_limited" and limited.error.code == "provider_rate_limited"
-    assert again.status == "rate_limited" and len(provider.requests) == sent
-
-    down = arbeitsagentur_adapter(FakeProvider(httpx.Response(403)), clock)
-    failed = down.fetch(ANDROID_BERLIN, clock.deadline())
-    assert failed.status == "failed" and failed.listings == []
-    assert failed.error.code == "provider_unavailable"
-
-
-def test_jobsuche_details_are_one_request_for_one_listing(clock) -> None:
-    provider = FakeProvider(
-        httpx.Response(
-            200, json={"stellenangebotsBeschreibung": "Du entwickelst <b>Android</b>-Apps."}
-        )
-    )
-    text = arbeitsagentur_adapter(provider, clock).details("10001-1000000001-S", clock.deadline())
-
-    (request,) = provider.requests
-    assert request.url.path.endswith("/pc/v4/jobdetails/MTAwMDEtMTAwMDAwMDAwMS1T")
-    assert text == "Du entwickelst Android-Apps."
-
-
 # ---------------------------------------------------------------- in a search
 
 
 @pytest.fixture
 def live(app_db, monkeypatch):
-    """Live mode on scripted providers: (arbeitnow, adzuna, jobsuche, clock)."""
+    """Live mode on scripted providers: (arbeitnow, adzuna, clock)."""
     monkeypatch.setenv("JOBCOPILOT_OFFLINE", "false")
     monkeypatch.setenv("ADZUNA_APP_ID", "fixture-id")
     monkeypatch.setenv("ADZUNA_APP_KEY", "fixture-key-not-real")
     monkeypatch.setenv("ADZUNA_MONTHLY_CALLS", "3")
     clear_app_caches()
     clock = FakeClock()
-    feed, search, jobsuche = FakeProvider(), FakeProvider(), FakeProvider()
-    adapters = (
-        arbeitnow_adapter(feed, clock),
-        adzuna_adapter(search, clock),
-        arbeitsagentur_adapter(jobsuche, clock),
-    )
+    feed, search = FakeProvider(), FakeProvider()
+    adapters = (arbeitnow_adapter(feed, clock), adzuna_adapter(search, clock))
     monkeypatch.setattr(service, "_arbeitnow", lambda: adapters[0])
     monkeypatch.setattr(service, "_adzuna", lambda: adapters[1])
-    monkeypatch.setattr(service, "_arbeitsagentur", lambda: adapters[2])
     monkeypatch.setattr(service, "Deadline", lambda seconds: Deadline(seconds, clock.monotonic))
     monkeypatch.setattr(service.clock, "_now", clock.now)
     with use_user(ALICE):
-        yield feed, search, jobsuche, clock
+        yield feed, search, clock
 
 
 def _by_source(out) -> dict[str, object]:
     return {s.source_id: s for s in out.sources}
 
 
-def test_the_bundesagentur_is_off_until_the_user_switches_it_on(live) -> None:
-    feed, search, jobsuche, _clock = live
-    feed.default = page([])
+def test_the_jobsuche_is_gone_and_never_asked(live, monkeypatch) -> None:
+    """The Bundesagentur's Jobsuche was removed (its terms, §2a(3), forbid automated access):
+    no source card, no switch, and a switch stored before the removal asks nothing. A listing
+    found through it before keeps its name and credit instead of "Manual entry"."""
+    feed, search, _clock = live
+    feed.default = page([ad("Senior Android Engineer")])
     search.default = adzuna_page([])
-    jobsuche.default = jobsuche_page([jobsuche_job("10001-1000000001-S", "Android Engineer")])
+    sent: list[str] = []
+    real_send = httpx.Client.send
 
-    before = service.list_sources()
-    off = service.run_search(ANDROID_BERLIN)
-    asked_while_off = len(jobsuche.requests)
-    switched = service.set_source_enabled("arbeitsagentur", True)
-    on = service.run_search(ANDROID_BERLIN)
+    def record(client, request, *args, **kwargs):
+        sent.append(str(request.url))
+        return real_send(client, request, *args, **kwargs)
 
-    source = {s.id: s for s in before.sources}["arbeitsagentur"]
-    assert source.enabled is False and source.off_by_default
-    assert "§2a(3)" in source.permitted_use and source.terms_url.endswith("nutzungsbedingungen")
-    assert "arbeitsagentur" not in _by_source(off) and asked_while_off == 0
-    assert switched.enabled is True and "arbeitsagentur" in _by_source(on)
-    assert len(jobsuche.requests) == 1
-    with use_user(BOB):  # another user's switch is their own
-        assert {s.id: s for s in service.list_sources().sources}["arbeitsagentur"].enabled is False
+    monkeypatch.setattr(httpx.Client, "send", record)
+    with repo.session_scope() as session:
+        session.add(SourceState(user_id=ALICE.id, source="arbeitsagentur", enabled=True))
+        session.add(
+            JobListing(
+                user_id=ALICE.id,
+                provider="arbeitsagentur",
+                provider_job_id="10001-1000000001-S",
+                source_kind="live_search",
+                title="Android-Entwickler",
+                company="Kranich GmbH",
+            )
+        )
+
+    out = service.run_search(ANDROID_BERLIN)
+    sources = service.list_sources().sources
+    with repo.session_scope() as session:
+        old_id = session.exec(
+            select(JobListing.id).where(JobListing.provider == "arbeitsagentur")
+        ).one()
+    old = service.get_listing(old_id)
+
+    assert "arbeitsagentur" not in {s.source for s in sources}
+    asked = set(_by_source(out)) - {"saved"}  # "saved": listings already stored
+    assert asked == {"arbeitnow", "adzuna"}
+    assert not any("arbeitsagentur" in url for url in sent)
+    with pytest.raises(NotFoundError):
+        service.set_source_enabled("arbeitsagentur", True)
+    assert (old.provider_name, old.attribution.name) == (
+        "Bundesagentur für Arbeit",
+        "Bundesagentur für Arbeit",
+    )
 
 
 def test_one_failing_source_never_hides_the_others(live) -> None:
-    feed, search, jobsuche, _clock = live
-    service.set_source_enabled("arbeitsagentur", True)
+    feed, search, _clock = live
     feed.default = httpx.Response(500)
     search.default = adzuna_page([adzuna_job(1, "Senior Android Engineer", location="Berlin")])
-    jobsuche.default = rate_limited(retry_after="60")
 
     out = service.run_search(ANDROID_BERLIN)
 
     statuses = {k: s.status for k, s in _by_source(out).items()}
-    assert statuses["arbeitnow"] == "failed" and statuses["arbeitsagentur"] == "rate_limited"
+    assert statuses["arbeitnow"] == "failed"
     assert statuses["adzuna"] == "ok" and out.partial
     assert [r.listing.provider for r in out.results] == ["adzuna"]
     assert out.results[0].listing.attribution.name == "Adzuna"
 
 
 def test_the_adzuna_budget_is_counted_for_the_whole_server_and_stops_the_source(live) -> None:
-    feed, search, _jobsuche, clock = live
+    feed, search, clock = live
     feed.default = page([])
     search.default = adzuna_page([adzuna_job(1, "Senior Android Engineer")])
 
@@ -433,7 +342,7 @@ def test_the_adzuna_budget_is_counted_for_the_whole_server_and_stops_the_source(
 
 
 def test_without_a_key_adzuna_is_not_configured_and_not_asked(live, monkeypatch) -> None:
-    feed, search, _jobsuche, _clock = live
+    feed, search, _clock = live
     monkeypatch.delenv("ADZUNA_APP_ID")
     monkeypatch.delenv("ADZUNA_APP_KEY")
     clear_app_caches()
@@ -448,7 +357,7 @@ def test_without_a_key_adzuna_is_not_configured_and_not_asked(live, monkeypatch)
 
 
 def test_a_stored_back_off_is_honoured_after_a_restart(live, monkeypatch) -> None:
-    feed, search, _jobsuche, clock = live
+    feed, search, clock = live
     feed.default = page([])
     search.default = rate_limited(retry_after="600")
     service.run_search(ANDROID_BERLIN)
@@ -464,36 +373,6 @@ def test_a_stored_back_off_is_honoured_after_a_restart(live, monkeypatch) -> Non
     assert _by_source(out)["adzuna"].status == "rate_limited"
 
 
-def test_jobsuche_details_are_fetched_only_when_a_listing_is_opened_or_saved(live) -> None:
-    feed, search, jobsuche, _clock = live
-    service.set_source_enabled("arbeitsagentur", True)
-    feed.default = page([])
-    search.default = adzuna_page([])
-    jobsuche.queue = [
-        jobsuche_page(
-            [
-                jobsuche_job("10001-1000000001-S", "Senior Android Engineer", "Nordlicht GmbH"),
-                jobsuche_job("10001-1000000002-S", "Android Engineer", "Kranich GmbH"),
-            ]
-        )
-    ]
-    out = service.run_search(ANDROID_BERLIN)
-    assert len(jobsuche.requests) == 1  # the search only, no details
-    first, second = (r.listing.id for r in out.results)
-
-    jobsuche.queue = [httpx.Response(200, json={"stellenangebotsBeschreibung": "Kotlin."})]
-    opened = service.get_listing(first)
-    service.get_listing(first)  # fetched once
-    jobsuche.queue = [httpx.Response(503)] * 2
-    saved = service.save_to_board(second)  # a failure never blocks saving
-
-    assert opened.description == "Kotlin." and len(jobsuche.requests) == 4
-    assert saved.created and not saved.has_posting_text
-    with repo.session_scope() as session:
-        rows = session.exec(select(JobListing).order_by(JobListing.id)).all()
-        assert [r.detail_fetched_at is not None for r in rows] == [True, False]
-
-
 # ---------------------------------------------------------------- de-duplication on fixtures
 
 
@@ -507,15 +386,14 @@ def offline_with_keys(app_db, monkeypatch):
         yield
 
 
-def test_adzuna_bundesagentur_and_a_linkedin_alert_are_one_card_per_city(offline_with_keys):
-    service.set_source_enabled("arbeitsagentur", True)
+def test_adzuna_arbeitnow_and_a_linkedin_alert_are_one_card_per_city(offline_with_keys):
     service.set_alert_opt_in("linkedin", True)
     service.import_alert_fixtures(["linkedin"])
 
     out = service.run_search(SearchCriteria(role="Senior Android Engineer"))
 
     by_source = {s.source_id: s for s in out.sources}
-    assert {"adzuna", "arbeitsagentur"} <= set(by_source)
+    assert "adzuna" in by_source and "arbeitsagentur" not in by_source
     assert by_source["adzuna"].data_origin == "fixture"
     with repo.session_scope() as session:
         rows = session.exec(
@@ -526,9 +404,7 @@ def test_adzuna_bundesagentur_and_a_linkedin_alert_are_one_card_per_city(offline
             if row.norm_title == "senior android engineer":
                 groups.setdefault(row.group_id, set()).add((row.provider, row.location or ""))
     berlin = next(g for g in groups.values() if ("adzuna", "Berlin") in g)
-    assert {p for p, _ in berlin} >= {"adzuna", "arbeitsagentur", "linkedin", "arbeitnow"}
-    hamburg = [g for g in groups.values() if all(loc == "Hamburg" for _, loc in g)]
-    assert hamburg == [{("adzuna", "Hamburg"), ("arbeitsagentur", "Hamburg")}]
+    assert {p for p, _ in berlin} >= {"adzuna", "linkedin", "arbeitnow"}
     cards = [r.listing for r in out.results if r.listing.company == "Nordlicht Mobility GmbH"]
     assert len({c.group_id for c in cards}) == len(cards)  # one card per group
     berlin_card = next(c for c in cards if c.location == "Berlin" and c.group_size > 1)

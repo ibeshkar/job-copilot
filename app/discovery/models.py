@@ -88,9 +88,6 @@ class JobListing(SQLModel, table=True):
     salary_max: float | None = None
     salary_currency: str | None = None  # "EUR"
     salary_period: str | None = None  # "year"
-    # Bundesagentur: the search returns no description; it is fetched only when the user opens
-    # or saves the listing, and this records when.
-    detail_fetched_at: datetime | None = None
 
     # Freshness.
     first_seen_at: datetime = Field(default_factory=utc_now)

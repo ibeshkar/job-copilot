@@ -279,9 +279,6 @@ class Settings(BaseSettings):
     adzuna_country: str = Field(default="de", pattern=r"^[a-z]{2}$")
     adzuna_monthly_calls: int = Field(default=900, ge=0, le=100_000)
     adzuna_pages: int = Field(default=1, ge=1, le=5)  # 50 results per page
-    # Bundesagentur für Arbeit (app/discovery/adapters/arbeitsagentur.py): opt-in per user.
-    arbeitsagentur_pages: int = Field(default=1, ge=1, le=3)  # 50 results per page
-    arbeitsagentur_min_interval_seconds: float = Field(default=1.0, ge=0.0, le=30.0)
 
     @property
     def has_adzuna_key(self) -> bool:

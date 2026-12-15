@@ -5,7 +5,7 @@
 #      in the database (`SearchRecord.next_run_at`), so a restart keeps it; a run holds a short
 #      lease (`lease_owner`, `lease_until`), so two API workers never run the same search at
 #      once; a scheduled run happens at most once per local day. "New" is counted per
-#      cross-posting group: the same job from Adzuna, the Bundesagentur and a LinkedIn alert is
+#      cross-posting group: the same job from Adzuna, Arbeitnow and a LinkedIn alert is
 #      one card and counts once. No model is called.
 # Used by: app/discovery/scheduler.py (due runs), app/api/routers/discovery.py (switch, time,
 #          Run now, viewed), app/services/notifications.py (one item per run with news),

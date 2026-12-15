@@ -37,9 +37,6 @@ from tests.discovery_fakes import (
     adzuna_job,
     adzuna_page,
     arbeitnow_adapter,
-    arbeitsagentur_adapter,
-    jobsuche_job,
-    jobsuche_page,
     page,
 )
 
@@ -51,8 +48,8 @@ DAY = 24 * 3600
 
 
 class Env:
-    def __init__(self, clock, feed, search, jobsuche) -> None:
-        self.clock, self.feed, self.search, self.jobsuche = clock, feed, search, jobsuche
+    def __init__(self, clock, feed, search) -> None:
+        self.clock, self.feed, self.search = clock, feed, search
 
     def at(self, when: datetime) -> None:
         """Move the fake clock forward to `when` (UTC)."""
@@ -60,7 +57,7 @@ class Env:
 
     @property
     def requests(self) -> list[httpx.Request]:
-        return [*self.feed.requests, *self.search.requests, *self.jobsuche.requests]
+        return [*self.feed.requests, *self.search.requests]
 
 
 @pytest.fixture
@@ -74,17 +71,11 @@ def env(app_db, monkeypatch):
     monkeypatch.setenv("DISCOVERY_SCHEDULER_ENABLED", "false")
     clear_app_caches()
     clock = FakeClock()
-    feed, search, jobsuche = FakeProvider(page([])), FakeProvider(adzuna_page([])), FakeProvider()
-    jobsuche.default = jobsuche_page([])
-    adapters = (
-        arbeitnow_adapter(feed, clock),
-        adzuna_adapter(search, clock, cache_seconds=0),
-        arbeitsagentur_adapter(jobsuche, clock, cache_seconds=0),
-    )
+    feed, search = FakeProvider(page([])), FakeProvider(adzuna_page([]))
+    adapters = (arbeitnow_adapter(feed, clock), adzuna_adapter(search, clock, cache_seconds=0))
     adapters[0].cache_seconds = 0
     monkeypatch.setattr(service, "_arbeitnow", lambda: adapters[0])
     monkeypatch.setattr(service, "_adzuna", lambda: adapters[1])
-    monkeypatch.setattr(service, "_arbeitsagentur", lambda: adapters[2])
     monkeypatch.setattr(service, "Deadline", lambda seconds: Deadline(seconds, clock.monotonic))
     monkeypatch.setattr(service.clock, "_now", clock.now)
     with repo.session_scope() as session:
@@ -92,7 +83,7 @@ def env(app_db, monkeypatch):
                          display_name="Alice Private"))  # fmt: skip
         session.add(User(id=BOB.id, email="bob@example.com", namespace=BOB.namespace))
     with use_user(ALICE):
-        yield Env(clock, feed, search, jobsuche)
+        yield Env(clock, feed, search)
 
 
 def daily_search(criteria: SearchCriteria = SENIOR, at: str = "07:00") -> int:
@@ -247,26 +238,25 @@ def _linkedin_alert(message_id: str, received: datetime) -> AlertEmail:
 
 
 def test_the_same_job_from_three_sources_is_new_once(env) -> None:
-    service.set_source_enabled("arbeitsagentur", True)
     service.set_alert_opt_in("linkedin", True)
-    env.feed.default = page([ad("Senior Android Engineer", "Brückenbau Systems GmbH")])
+    seen = ad("Senior Android Engineer", "Brückenbau Systems GmbH")
+    env.feed.default = page([seen])
     search_id = daily_search()  # the first run: one job, already seen by the user
 
-    # Overnight the same role appears on Adzuna, at the Bundesagentur and in a LinkedIn alert,
+    # Overnight the same role appears on Adzuna, on Arbeitnow and in a LinkedIn alert,
     # plus the same title at the same company in another city (a different role).
     env.at(utc("2026-12-02T05:00:00"))
     alerts.import_alert("linkedin", _linkedin_alert("m-1", env.clock.now()))
     env.search.default = adzuna_page(
         [adzuna_job(1, "Senior Android Engineer (m/w/d)", "Nordlicht Mobility GmbH")]
     )
-    env.jobsuche.default = jobsuche_page(
+    env.feed.default = page(
         [
-            jobsuche_job("10001-1000000001-S", "Senior Android Engineer (m/w/d)",
-                         "Nordlicht Mobility GmbH", "Berlin"),
-            jobsuche_job("10001-1000000002-S", "Senior Android Engineer (m/w/d)",
-                         "Nordlicht Mobility GmbH", "Hamburg"),
+            seen,
+            ad("Senior Android Engineer (m/w/d)", "Nordlicht Mobility GmbH", "Berlin"),
+            ad("Senior Android Engineer (m/w/d)", "Nordlicht Mobility GmbH", "Hamburg"),
         ]
-    )  # fmt: skip
+    )
     env.at(utc("2026-12-02T06:00:00"))
     assert scheduler.run_due_once() == 1
 
@@ -278,9 +268,9 @@ def test_the_same_job_from_three_sources_is_new_once(env) -> None:
         for listing in listings:
             groups.setdefault(listing.group_id, set()).add((listing.provider, listing.location))
     berlin = next(g for g in groups.values() if ("linkedin", "Berlin, Germany") in g)
-    assert {provider for provider, _ in berlin} == {"linkedin", "adzuna", "arbeitsagentur"}
-    hamburg = next(g for g in groups.values() if ("arbeitsagentur", "Hamburg") in g)
-    assert hamburg == {("arbeitsagentur", "Hamburg")}
+    assert {provider for provider, _ in berlin} == {"linkedin", "adzuna", "arbeitnow"}
+    hamburg = next(g for g in groups.values() if ("arbeitnow", "Hamburg") in g)
+    assert hamburg == {("arbeitnow", "Hamburg")}
 
     # The "New" filter and badges: new since the user last opened the search.
     page_out = service.search_page(search_id, new_only=True)
@@ -361,7 +351,6 @@ def test_new_jobs_today_on_the_overview(env) -> None:
 
 
 def test_providers_receive_only_the_saved_search_criteria(env) -> None:
-    service.set_source_enabled("arbeitsagentur", True)
     criteria = SearchCriteria(
         role="Senior Android Engineer",
         keywords_all=["Kotlin"],
@@ -384,14 +373,12 @@ def test_providers_receive_only_the_saved_search_criteria(env) -> None:
         # Adzuna: its key and the criteria.
         "app_id", "app_key", "results_per_page", "sort_by", "content-type", "what", "what_or",
         "where", "distance", "max_days_old",
-        # Jobsuche: the criteria.
-        "angebotsart", "size", "was", "wo", "umkreis", "veroeffentlichtseit",
     }  # fmt: skip
     words = {"Senior", "Android", "Engineer", "Kotlin", "Compose", "Berlin"}
     for request in sent:
         params = dict(parse_qsl(urlsplit(str(request.url)).query))
         assert set(params) <= allowed, request.url
-        for name in ("what", "what_or", "where", "was", "wo"):
+        for name in ("what", "what_or", "where"):
             if name in params:
                 assert set(params[name].split()) <= words, (name, params[name])
         text = str(request.url) + json.dumps(dict(request.headers))

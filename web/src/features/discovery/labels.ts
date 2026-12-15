@@ -137,7 +137,6 @@ export function sourceStatusLabel(status: SourceStatus["status"]): SourceStatusL
 const ACCESS_LABELS: Record<Source["access"], string> = {
   open_api: "Open API, no key needed",
   free_key_api: "Official API with a free key",
-  unofficial_api: "No official API",
   public_company_feed: "Public company feed",
   partner_credentials_required: "Partner credentials required",
   no_public_api: "No public search API",
@@ -242,6 +241,7 @@ const PROVIDER_NAMES: Record<string, string> = {
   xing: "XING",
   indeed: "Indeed",
   adzuna: "Adzuna",
+  // No longer a source (its terms forbid automated access); listings found before stay.
   arbeitsagentur: "Bundesagentur",
   manual: "Manual",
 };

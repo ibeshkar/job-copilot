@@ -26,7 +26,7 @@ from app.config import get_settings
 from app.db import repo
 from app.db.models import Document, Job, JobStatus, utc_now
 from app.discovery import clock, dedupe, derive, links, matching, portals, skills
-from app.discovery.adapters import adzuna, arbeitnow, arbeitsagentur, greenhouse
+from app.discovery.adapters import adzuna, arbeitnow, greenhouse
 from app.discovery.adapters.base import FIXTURE_DIR, FetchResult, RawListing
 from app.discovery.errors import (
     BoardNotFoundError,
@@ -75,7 +75,7 @@ from app.discovery.schemas import (
 from app.identity import current_namespace, current_user_id
 from app.services import board
 from app.utils.deadline import Deadline
-from app.utils.errors import AppError, DeadlineExceededError, InvalidInputError, NotFoundError
+from app.utils.errors import DeadlineExceededError, InvalidInputError, NotFoundError
 from app.utils.logging import get_logger
 from app.validation.validators import clean_line, clean_multiline
 
@@ -126,16 +126,6 @@ def _adzuna() -> adzuna.AdzunaAdapter:
         app_key=key.get_secret_value() if key else None,
         country=settings.adzuna_country,
         pages=settings.adzuna_pages,
-        offline=settings.offline_mode,
-        cache_seconds=settings.discovery_cache_seconds,
-    )
-
-
-def _arbeitsagentur() -> arbeitsagentur.ArbeitsagenturAdapter:
-    settings = get_settings()
-    return arbeitsagentur.ArbeitsagenturAdapter(
-        pages=settings.arbeitsagentur_pages,
-        min_interval=settings.arbeitsagentur_min_interval_seconds,
         offline=settings.offline_mode,
         cache_seconds=settings.discovery_cache_seconds,
     )
@@ -270,6 +260,9 @@ def _boards(session: Session) -> list[SourceState]:
 
 
 def _attribution(source: str) -> AttributionOut:
+    if source in portals.RETIRED_SOURCES:
+        name, url = portals.RETIRED_SOURCES[source]
+        return AttributionOut(name=name, url=url, text=f"Found on {name} before it was removed.")
     if source not in portals.CATALOGUE:
         return MANUAL_ATTRIBUTION
     info = portals.CATALOGUE[source]
@@ -293,11 +286,9 @@ def _source_out(session: Session, source: str, row: SourceState | None) -> Sourc
         missing_credentials=info.missing_credentials,
         data_origin=_origin(),
         terms_url=info.terms_url,
-        off_by_default=source == arbeitsagentur.SOURCE,
     )
     if info.integration == "live_search":
-        default = source != arbeitsagentur.SOURCE  # the Bundesagentur is off until switched on
-        out.enabled = default if row is None else row.enabled
+        out.enabled = True if row is None else row.enabled
         if source == adzuna.SOURCE:
             settings, now = get_settings(), clock.now()
             out.configured = settings.has_adzuna_key
@@ -347,7 +338,7 @@ def list_sources() -> SourcesOut:
     with repo.session_scope() as session:
         sources = [
             _source_out(session, source, _state(session, source, create=False))
-            for source in ("arbeitnow", adzuna.SOURCE, arbeitsagentur.SOURCE)
+            for source in ("arbeitnow", adzuna.SOURCE)
         ]
         sources += [_source_out(session, "greenhouse", row) for row in _boards(session)]
         sources += [
@@ -374,8 +365,8 @@ def list_sources() -> SourcesOut:
 
 
 def set_source_enabled(source: str, enabled: bool) -> SourceOut:
-    """Switch a live source without a scope (Arbeitnow, Adzuna, Bundesagentur) on or off for
-    the current user's searches. The Bundesagentur starts off.
+    """Switch a live source without a scope (Arbeitnow, Adzuna) on or off for the current
+    user's searches.
 
     Raises:
         NotFoundError: not a source that can be switched this way.
@@ -389,7 +380,7 @@ def set_source_enabled(source: str, enabled: bool) -> SourceOut:
         return _source_out(session, source, row)
 
 
-SWITCHABLE_SOURCES = ("arbeitnow", adzuna.SOURCE, arbeitsagentur.SOURCE)
+SWITCHABLE_SOURCES = ("arbeitnow", adzuna.SOURCE)
 
 
 def add_greenhouse_board(board_token: str) -> SourceOut:
@@ -647,6 +638,8 @@ def _members(session: Session, group_ids: set[int]) -> dict[int, list[JobListing
 def _provider_name(row: JobListing) -> str:
     if row.provider == "greenhouse":
         return f"{row.company or row.scope} (Greenhouse board)"
+    if row.provider in portals.RETIRED_SOURCES:
+        return portals.RETIRED_SOURCES[row.provider][0]
     info = portals.CATALOGUE.get(row.provider)
     return info.name if info else "Manual entry"
 
@@ -845,45 +838,8 @@ def list_listings(
     return ListingPageOut(items=items, total=total, page=page, page_size=size, pages=pages)
 
 
-DETAILS_SECONDS = 8.0
-
-
-def _fetch_details(listing_id: int) -> None:
-    """A Bundesagentur listing's posting text, fetched once, when the user opens or saves it.
-
-    The search only lists titles; the text of one posting is asked for only for a listing the
-    user chose, so the app never collects postings in bulk. A failure leaves the listing as it
-    was (the next open tries again); it never blocks opening or saving.
-    """
-    with repo.session_scope() as session:
-        row = _own_listing(session, listing_id)
-        if row.provider != arbeitsagentur.SOURCE or row.detail_fetched_at is not None:
-            return
-        refnr = row.provider_job_id
-    adapter = _arbeitsagentur()
-    with repo.session_scope() as session:
-        _honour_backoff(session, arbeitsagentur.SOURCE, adapter.backoff)
-    try:
-        text = adapter.details(refnr, Deadline(DETAILS_SECONDS))
-    except AppError as exc:
-        logger.info("Jobsuche details not loaded: %s", type(exc).__name__)
-        return
-    with repo.session_scope() as session:
-        row = _own_listing(session, listing_id)
-        if text:
-            row.description = text
-            if not row.language:
-                row.language = "de"
-        row.detail_fetched_at = utc_now()
-        session.add(row)
-
-
 def get_listing(listing_id: int) -> ListingDetailOut:
-    """One listing with its full description and the other sources of the same role.
-
-    Opening a Bundesagentur listing loads its posting text the first time (`_fetch_details`).
-    """
-    _fetch_details(listing_id)
+    """One listing with its full description and the other sources of the same role."""
     with repo.session_scope() as session:
         row = _own_listing(session, listing_id)
         members = _members(session, {row.group_id or row.id}).get(row.group_id or row.id, [])
@@ -1068,20 +1024,17 @@ def _run_search(
     read = matching.interpret(criteria)
     deadline = Deadline(settings.discovery_search_deadline_seconds)
 
-    feed, search_api, jobsuche = _arbeitnow(), _adzuna(), _arbeitsagentur()
+    feed, search_api = _arbeitnow(), _adzuna()
     with repo.session_scope() as session:
         use_arbeitnow = _state(session, "arbeitnow").enabled
         adzuna_row = _state(session, adzuna.SOURCE, create=False)
         # Without the server's key Adzuna is "Not configured" and not asked, also offline
         # (offline, a configured Adzuna answers from its fixture and counts no call).
         use_adzuna = (adzuna_row is None or adzuna_row.enabled) and search_api.configured
-        jobsuche_row = _state(session, arbeitsagentur.SOURCE, create=False)
-        use_jobsuche = jobsuche_row is not None and jobsuche_row.enabled
         boards = [(b.scope, b.label) for b in _boards(session) if b.enabled]
         # A provider's "wait until" survives a restart: the adapters start from it.
         _honour_backoff(session, arbeitnow.SOURCE, feed.backoff)
         _honour_backoff(session, adzuna.SOURCE, search_api.backoff)
-        _honour_backoff(session, arbeitsagentur.SOURCE, jobsuche.backoff)
 
     def share() -> Deadline:
         return Deadline(min(deadline.remaining, PER_SOURCE_SECONDS))
@@ -1095,10 +1048,6 @@ def _run_search(
         progress("Searching Adzuna…")
         result = search_api.fetch(criteria, share(), take_call=take_adzuna_call)
         fetched.append((adzuna.SOURCE, "", result))
-    if use_jobsuche:
-        progress("Searching the Jobsuche of the Bundesagentur für Arbeit…")
-        result = jobsuche.fetch(criteria, share())
-        fetched.append((arbeitsagentur.SOURCE, "", result))
     for token, label in boards:
         progress(f"Reading the Greenhouse board of {label or token}…")
         if deadline.expired:
@@ -1777,7 +1726,6 @@ def save_to_board(listing_id: int) -> SaveOut:
     Raises:
         NotFoundError: no such listing for this user.
     """
-    _fetch_details(listing_id)
     with repo.session_scope() as session:
         row = _own_listing(session, listing_id)
         job, created = _save(session, row)

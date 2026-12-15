@@ -320,7 +320,7 @@ Runs after the redesign, because it needs saved searches (P4) and notifications 
 | --- | --- | --- |
 | Arbeitnow, Greenhouse | Existing API adapters | Run them on a daily schedule |
 | Adzuna | Official API, free key, about 1,000 calls a month | New adapter with a monthly call budget |
-| Bundesagentur für Arbeit (Jobsuche) | Public search service with no official API status | New adapter, off by default, user opts in |
+| Bundesagentur für Arbeit (Jobsuche) | Public search service with no official API status | New adapter, off by default, user opts in. **Removed on 15 Dec 2026**: its terms (§2a(3)) forbid automated access (DISCOVERY.md §13.2) |
 | LinkedIn, StepStone, XING | Daily job-alert emails via Gmail | Already imported; add a setup guide per portal |
 | Indeed | Daily job-alert emails via Gmail | New alert parser and opt-in |
 
@@ -328,7 +328,7 @@ Scraping portal pages and paid "scraper APIs" stay out: they break the portals' 
 
 - [ ] A daily search runs at its local time after a restart, and exactly once with two API workers
 - [ ] The same job from several sources counts once as new
-- [ ] Adzuna stops at its monthly budget; Bundesagentur is off until switched on
+- [ ] Adzuna stops at its monthly budget; Bundesagentur is off until switched on (source removed after P9)
 - [ ] Indeed alerts import like the other portals, with no email body stored
 - [ ] Provider requests contain only search criteria; no model calls
 - [ ] One notification per run with new jobs, none for a run without
@@ -386,6 +386,6 @@ All eleven recommendations were accepted on 13 Dec 2026, so the right-hand colum
 | 10 | Demo fixture: real brand names as in the mockups (Zalando, N26), or fictional companies? | Fictional names in the repo; real names only for local comparison screenshots |
 | 11 | Dark mode: required in this redesign, or a follow-up? | Required, since it exists today and removing it would be a regression |
 
-Added with P9 on 13 Dec 2026: the Bundesagentur source is opt-in and off by default, and Adzuna runs only when you add your own free key.
+Added with P9 on 13 Dec 2026: the Bundesagentur source is opt-in and off by default, and Adzuna runs only when you add your own free key. The Bundesagentur source was removed on 15 Dec 2026 (its terms forbid automated access).
 
 The Claude Code prompts for each phase are in `docs/design/prompts/` in the repository, next to a Markdown copy of this plan.

@@ -61,10 +61,6 @@ signature (the approval card).
   - **Adzuna** (only with `ADZUNA_APP_ID`/`ADZUNA_APP_KEY` set): the role and keywords, one
     place and radius per request, the maximum age, and the server's key pair. The key is read
     by the API only, never sent to the browser or logged.
-  - **Bundesagentur für Arbeit** (only for users who switch it on; off by default): the role
-    and keywords, the first place and radius, the maximum age, and the public client header of
-    the agency's own website. A posting's full text is requested, by its reference number,
-    only when the user opens or saves that listing.
   - Daily saved searches send the same criteria on a schedule, at most once a day per search.
     Imported Indeed alerts, like the other portals, keep only title, company, place and link;
     the email body is neither stored, logged, embedded nor sent to a model.
