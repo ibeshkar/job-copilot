@@ -217,10 +217,13 @@ sh scripts/visual_baselines.sh --update-snapshots    # accept a deliberate chang
 VISUAL_ROUTES=board,overview sh scripts/visual_baselines.sh   # only some pages
 ```
 
-A failed run leaves expected, actual and diff images in `web/test-results/visual/`. Dates,
-weekdays, clock times and "… ago" are replaced by `[date]`, `[day]`, `[time]` and `[ago]`
-before each capture, because the fixture's dates are relative to the moment it is seeded. The
-tolerance is zero differing pixels. After `--update-snapshots`, look at every changed PNG
+A failed run leaves expected, actual and diff images in `web/test-results/visual/`. The
+fixture is seeded on a frozen clock, 09:00 UTC on the day of the run (`VISUAL_NOW` changes it),
+and every page's clock is pinned 15 minutes later, so the data's order and every "today" or
+"3 hours ago" are the same whatever the hour of the run. Dates, weekdays, clock times and
+"… ago" are still replaced by `[date]`, `[day]`, `[time]` and `[ago]` before each capture,
+because the day of the run changes them. Don't run `npm run e2e` at the same time: it empties
+`web/test-results/`, where this run writes its files. The tolerance is zero differing pixels. After `--update-snapshots`, look at every changed PNG
 before committing it: a baseline is a decision about how the page should look.
 
 ## What was deliberately left out

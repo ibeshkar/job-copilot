@@ -12,6 +12,9 @@ Read this first in every redesign session, together with `prompts/RULES.md` and
 - **P9 (daily new jobs)** was accepted on 15 Dec 2026. The **P9 follow-up** (four commits: the
   stale live test, the Bundesagentur removed, the alert backlog never New, visual baselines)
   is committed on `redesign/ui` and **waiting for review**.
+- **Fixes before v1.0.0** (15 Dec 2026): the mockup fixture on a frozen clock (visual runs no
+  longer depend on the hour) and a live test that only the LLM judge can pass. Two commits on
+  `redesign/ui`, **waiting for review**.
 - What still needs the owner: see "Needs the owner" at the end of the P8 entry.
 
 | Phase | What it delivered | Commit(s) | Status |
@@ -28,6 +31,7 @@ Read this first in every redesign session, together with `prompts/RULES.md` and
 | P8 follow-up | One opener for the memory store; axe on every main route, light and dark | `fix(memory): open each store file once`, `test(a11y): axe checks on main routes` | waiting for review |
 | P9 | Saved searches checked daily at a local time (scheduler, lease, migrations 52 and 71), "New" since last look, Adzuna and Bundesagentur sources, Indeed alert emails, Overview tile, sixth tutorial | `feat(p9): daily new jobs from saved searches, Adzuna, Bundesagentur and Indeed alerts` | accepted |
 | P9 follow-up | Live guard test fixed; Bundesagentur Jobsuche removed (migration 53); alert backlog of the first mailbox import never New (migration 54); visual baselines updated, two new screens | `test(live): …`, `fix(discovery): remove the Bundesagentur Jobsuche source`, `fix(discovery): alert emails from the first mailbox import are never New`, `test(visual): …` | waiting for review |
+| Fixes before v1.0.0 | Mockup seed on a frozen clock (`--now`, page clock pinned), seeded daily run counts as today's; live test for a fake claim only the LLM judge can catch | `test(visual): seed the mockup fixture on a frozen clock`, `test(live): the LLM judge must catch a fake claim with no numbers or names` | waiting for review |
 
 ### Left as it is after P8
 
@@ -44,17 +48,17 @@ Run on 13 Dec 2026 on `main` at `f95abfd` (before any redesign change), macOS, P
 Node 24.22.3, Next.js 16.4.6. All green. "Final" is the same suite on the P0 commit (new
 fixture test included).
 
-| Check | Baseline (main) | Final (P0) | P1 | P2 | P3 | P4a | P4b | P5a | P5b | P6 | P7 | P8 | P9 | P9 follow-up | Duration (P4b) |
-|---|---|---|---|---|---|---|---|---|---|---|---|---| --- | --- |---|
-| `uv run ruff format --check .` | 342 files formatted | 344 files formatted | 344 files formatted | 344 files formatted | 348 files formatted | 350 files formatted | 352 files formatted | 358 files formatted | 361 files formatted | 363 files formatted | 369 files formatted | 370 files formatted | 376 files formatted | 375 files formatted | < 1 s |
-| `uv run ruff check .` | all passed | all passed | all passed | all passed | all passed | all passed | all passed | all passed | all passed | all passed | all passed | all passed | all passed | all passed | < 1 s |
-| `uv run pytest` | 2,180 passed, 14 `live` deselected, 0 failed | 2,187 passed (+7 new), 14 `live` deselected, 0 failed | 2,187 passed, 14 deselected, 0 failed | 2,194 passed (+7: card fields, starting stage), 14 deselected, 0 failed | 2,258 passed (+64: domain resolver, platforms, Greenhouse, Gmail senders, user override, backfill migration, PATCH and display API, two-user isolation), 14 deselected, 0 failed | 2,270 passed (+12: saved searches save/rename/unpin/delete, restore, pinned first and never pruned, limits, two-user isolation; skills check found/not found/no documents/other user's documents/cache/zero model calls; job-type tags; migration 50 upgrade), 14 deselected, 0 failed | 2,283 passed (+13: boxes on the page for header/footer, two-column reading order, every box on its page, no match → no box, cut excerpt, repeated line once, clean samples; API: Word file has none, review stores them, original PDF inline to its owner only, Word file 404, hostile file name), 14 deselected, 0 failed in 2 of 3 runs; 1 run had 1 failure in `test_checkpointing.py` thread race (see P4b open issues) | 2,327 passed (+30: interview time EN/DE/ambiguous 22, Inbox API 7, migration 51/60 upgrade 1), 14 deselected, 0 failed | 2,336 passed (+9: chat feedback API 8 — stable ids, provenance, replace, 404s, delete, validation, two-user isolation and thread delete, salary and company cards; `chat_feedback` table on an old database 1), 14 deselected, 0 failed | 2,354 passed (+6 over the P5 follow-up: Overview numbers match the board, interviews and due actions, Undo only on the latest move, open reviews and failed runs, two-user isolation, bad limits), 14 deselected, 0 failed | 2,367 passed (+13: search 7 — every type grouped with its link, case and accents, ranking, no posting or note text, query length and limit, two users; notifications 5 — one move is one notification after two more syncs, unread follows the seen marker and it never moves back, interviews within 48 h and saved-search news, two users, bad limits; migration 70 on a populated database 1), 14 deselected, 0 failed | 2,367 passed, 14 deselected, 0 failed (the thread-race test now also counts the files opened: it failed about 1 in 20 runs before the fix in `app/agent/checkpoint.py`; a 300-run stress loop: 17 failures before, 0 after); also clean after `uv sync --locked` | 2,422 passed (+55 over P8, follow-up included: `test_discovery_daily.py` 15 — schedule, two workers, restart, missed runs, timezone, jitter, limit, one group across three sources, notifications, criteria-only requests, no model calls; `test_discovery_new_sources.py` 20 — Adzuna and Jobsuche adapters, budget, back-off, details, Bundesagentur off by default; the rest: Indeed links, senders and parser, migrations 52 and 71, the seeded daily search, the memory-store stress test, API and service additions), 14 deselected, 0 failed | 2,419 passed (−3 net over P9: 6 Bundesagentur adapter and detail tests removed with the source; the off-by-default test replaced by "the Jobsuche is never asked and old listings keep their credit"; +1 migration 53, +1 migration 54, +1 the first import's alerts are never New), 14 deselected, 0 failed | 65 s |
-| `JOBCOPILOT_OFFLINE=true uv run python -m evals.offline.run` | 19 / 19 cases; claim precision 1.0, recall 1.0; schema-valid 163 / 169, invalid accepted 0; approvals 12 / 12; cost $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0. Retrieval eval (`--embeddings offline`, hybrid): exact_token 1.00 / 1.00, paraphrase 0.44 / 0.32, keyword_bag 0.55 / 0.78, cross_language 0.15 / 0.04, distractor 0.89 / 0.84 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | 3 s |
-| `npm run lint` | passed (0 warnings) | passed (0 warnings) | passed (0 warnings); Prettier clean | passed (0 warnings); Prettier clean | passed (0 warnings); Prettier clean | passed (0 warnings); Prettier clean | passed (0 warnings); Prettier clean | passed (0 warnings); Prettier clean | passed (0 warnings); Prettier clean | passed (0 warnings); Prettier clean | passed (0 warnings); Prettier clean (`src/proxy.test.ts` re-wrapped: P6 left one line too long) | passed (0 warnings); Prettier clean (after `npm ci`) | passed (0 warnings); Prettier clean | passed (0 warnings); Prettier clean | 6 s |
-| `npm run typecheck` | passed | passed | passed | passed | passed | passed | passed | passed | passed | passed | passed | passed | passed | passed | 2 s |
-| `npm test` (Vitest) | 71 files, 889 passed | 71 files, 889 passed | 73 files, 1,011 passed (+122: tokens, theme defaults, initials, nav, board stage filter) | 73 files, 1,045 passed (+34: card anatomy, sorting, list view, Closed column, per-column Add, Gmail chip, CompanyLogo, FilterMenu, SortMenu, 3 contrast pairs) | 77 files, 1,086 passed (+36: logo address and rules, CompanyLogo image/404/alt/sizes, Settings switch, domain editor, logo tile contrast, CSP) | 78 files, 1,105 passed (+19 net: search bar menus and re-search on close, all pages read, sort and source filter, URL selection and Back, filter problems, detail pane chips/full text, Apply → "Did you apply?", Tailor and fit analysis, skills panel, result card, saved searches menu, labels, SplitView, 2 contrast pairs; old SearchForm/pagination/"Review my CV" cases replaced) | 79 files, 1,134 passed (+29 net: readability panel, issue card actions and outcomes, page preview toolbar/highlights/no-box note/fallbacks, header Export CV and Upload CV, three tabs and legacy addresses, `tab=tailor` from Find jobs, indicator and page-mark contrast pairs) | 81 files, 1,162 passed (+28: Inbox helpers 11, Inbox list and update 11, Gmail page tabs and settings, `?alert=` filter, 2 contrast pairs) | 83 files, 1,177 passed (+15: safe Markdown 6, salary and company cards, follow-up templates, Copy and 👍/👎 9) | 91 files, 1,219 passed (+29: Overview model and page 11, Interview prep 4, tutorials 5, Help page 6, Memory 2, stage timeline 1; Settings sections replace the old links test) | 95 files, 1,242 passed (+21 over the P6 follow-up: search model 5, palette 5, notifications model and bell 7, board `?q=` / `?add=1` 2, Inbox `?sync=1` 2) | 97 files, 1,251 passed (+9 over P7: platform shortcut 3, media query 2, Overview order 2, tool switches that didn't load 1, bell list that arrives after opening 1) | 98 files, 1,269 passed (+18 net over P8: daily controls, limit, New chip/badges/banner, Adzuna and Bundesagentur cards, portal guides with Indeed, timezone setting, Overview tile 4, sixth tutorial, `sameCriteria`; the rate-limit test now pins its clock) | 98 files, 1,269 passed (the Bundesagentur card test replaced by one that checks the live sources have no such card) | 14 s |
-| `npm run build` | passed (17 static pages generated) | passed (17 static pages) | passed | passed | passed | passed | passed; pdf.js only in the `/cv/[documentId]` chunks, worker served from `_next/static/media` | passed | passed | passed | passed (19 static pages) | passed | passed (19 static pages) | passed (19 static pages) | 30 s |
-| `npm run e2e` (Playwright) | 38 passed, 1 skipped | 38 passed, 1 skipped (same test); 39 tests listed, the `@design-baseline` spec excluded | 38 passed, 1 skipped (same test) | 38 passed, 1 skipped (same test) | 45 passed (+7: `logos.spec.ts` 6, `shell.spec.ts` CSP images 1), 1 skipped (same test) | 45 passed, 1 skipped (same test); `discovery.spec.ts` rewritten for the new page (4 tests) | 46 passed (+1: Word file in CV Studio from `tab=tailor`), 1 skipped (same test); `ats.spec.ts` rewritten for CV Studio | 47 passed, 1 skipped (same test); `gmail.spec.ts` rewritten for the Inbox (4 tests) | 47 passed, 1 skipped (same test); `chat.spec.ts` gains rating, follow-up and fill-window steps | 48 passed (+1: `help.spec.ts`, every tutorial, zero non-GET requests), 1 skipped (same test); sign-in now lands on `/overview` | 51 passed (+3: `search-notifications.spec.ts`), 1 skipped (same test); `shell.spec.ts` Tab order now includes search and the bell | 59 passed (+8: `accessibility.spec.ts` 4, `robustness.spec.ts` 4), 1 skipped (same test), 4.0 min; `shell.spec.ts` also checks that header controls don't overlap at 390 px. Against Docker (offline stack, HTTPS): 55 passed, 5 skipped (the same test and the 4 logo tests that need a key) | 64 passed (+5 over P8: `daily-searches.spec.ts` 1, axe 4 in the follow-up), 1 skipped (same test); `help.spec.ts` covers six tutorials; 4.9 min | 64 passed, 1 skipped (same test), 5.0 min; `daily-searches.spec.ts` checks that there is no Bundesagentur card | 89 s |
+| Check | Baseline (main) | Final (P0) | P1 | P2 | P3 | P4a | P4b | P5a | P5b | P6 | P7 | P8 | P9 | P9 follow-up | v1.0 fixes | Duration (P4b) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---| --- | --- | --- |---|
+| `uv run ruff format --check .` | 342 files formatted | 344 files formatted | 344 files formatted | 344 files formatted | 348 files formatted | 350 files formatted | 352 files formatted | 358 files formatted | 361 files formatted | 363 files formatted | 369 files formatted | 370 files formatted | 376 files formatted | 375 files formatted | 375 files formatted | < 1 s |
+| `uv run ruff check .` | all passed | all passed | all passed | all passed | all passed | all passed | all passed | all passed | all passed | all passed | all passed | all passed | all passed | all passed | all passed | < 1 s |
+| `uv run pytest` | 2,180 passed, 14 `live` deselected, 0 failed | 2,187 passed (+7 new), 14 `live` deselected, 0 failed | 2,187 passed, 14 deselected, 0 failed | 2,194 passed (+7: card fields, starting stage), 14 deselected, 0 failed | 2,258 passed (+64: domain resolver, platforms, Greenhouse, Gmail senders, user override, backfill migration, PATCH and display API, two-user isolation), 14 deselected, 0 failed | 2,270 passed (+12: saved searches save/rename/unpin/delete, restore, pinned first and never pruned, limits, two-user isolation; skills check found/not found/no documents/other user's documents/cache/zero model calls; job-type tags; migration 50 upgrade), 14 deselected, 0 failed | 2,283 passed (+13: boxes on the page for header/footer, two-column reading order, every box on its page, no match → no box, cut excerpt, repeated line once, clean samples; API: Word file has none, review stores them, original PDF inline to its owner only, Word file 404, hostile file name), 14 deselected, 0 failed in 2 of 3 runs; 1 run had 1 failure in `test_checkpointing.py` thread race (see P4b open issues) | 2,327 passed (+30: interview time EN/DE/ambiguous 22, Inbox API 7, migration 51/60 upgrade 1), 14 deselected, 0 failed | 2,336 passed (+9: chat feedback API 8 — stable ids, provenance, replace, 404s, delete, validation, two-user isolation and thread delete, salary and company cards; `chat_feedback` table on an old database 1), 14 deselected, 0 failed | 2,354 passed (+6 over the P5 follow-up: Overview numbers match the board, interviews and due actions, Undo only on the latest move, open reviews and failed runs, two-user isolation, bad limits), 14 deselected, 0 failed | 2,367 passed (+13: search 7 — every type grouped with its link, case and accents, ranking, no posting or note text, query length and limit, two users; notifications 5 — one move is one notification after two more syncs, unread follows the seen marker and it never moves back, interviews within 48 h and saved-search news, two users, bad limits; migration 70 on a populated database 1), 14 deselected, 0 failed | 2,367 passed, 14 deselected, 0 failed (the thread-race test now also counts the files opened: it failed about 1 in 20 runs before the fix in `app/agent/checkpoint.py`; a 300-run stress loop: 17 failures before, 0 after); also clean after `uv sync --locked` | 2,422 passed (+55 over P8, follow-up included: `test_discovery_daily.py` 15 — schedule, two workers, restart, missed runs, timezone, jitter, limit, one group across three sources, notifications, criteria-only requests, no model calls; `test_discovery_new_sources.py` 20 — Adzuna and Jobsuche adapters, budget, back-off, details, Bundesagentur off by default; the rest: Indeed links, senders and parser, migrations 52 and 71, the seeded daily search, the memory-store stress test, API and service additions), 14 deselected, 0 failed | 2,419 passed (−3 net over P9: 6 Bundesagentur adapter and detail tests removed with the source; the off-by-default test replaced by "the Jobsuche is never asked and old listings keep their credit"; +1 migration 53, +1 migration 54, +1 the first import's alerts are never New), 14 deselected, 0 failed | 2,420 passed (+1: the seed's frozen clock — Inbox order and times, service stamps, next daily run at any hour, real clock back), 15 deselected (+1 `live`: the judge-only fake claim), 0 failed | 65 s |
+| `JOBCOPILOT_OFFLINE=true uv run python -m evals.offline.run` | 19 / 19 cases; claim precision 1.0, recall 1.0; schema-valid 163 / 169, invalid accepted 0; approvals 12 / 12; cost $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0. Retrieval eval (`--embeddings offline`, hybrid): exact_token 1.00 / 1.00, paraphrase 0.44 / 0.32, keyword_bag 0.55 / 0.78, cross_language 0.15 / 0.04, distractor 0.89 / 0.84 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | identical: 19 / 19; 1.0 / 1.0; 163 / 169, 0 accepted; 12 / 12; $0 | 3 s |
+| `npm run lint` | passed (0 warnings) | passed (0 warnings) | passed (0 warnings); Prettier clean | passed (0 warnings); Prettier clean | passed (0 warnings); Prettier clean | passed (0 warnings); Prettier clean | passed (0 warnings); Prettier clean | passed (0 warnings); Prettier clean | passed (0 warnings); Prettier clean | passed (0 warnings); Prettier clean | passed (0 warnings); Prettier clean (`src/proxy.test.ts` re-wrapped: P6 left one line too long) | passed (0 warnings); Prettier clean (after `npm ci`) | passed (0 warnings); Prettier clean | passed (0 warnings); Prettier clean | passed (0 warnings); Prettier clean | 6 s |
+| `npm run typecheck` | passed | passed | passed | passed | passed | passed | passed | passed | passed | passed | passed | passed | passed | passed | passed | 2 s |
+| `npm test` (Vitest) | 71 files, 889 passed | 71 files, 889 passed | 73 files, 1,011 passed (+122: tokens, theme defaults, initials, nav, board stage filter) | 73 files, 1,045 passed (+34: card anatomy, sorting, list view, Closed column, per-column Add, Gmail chip, CompanyLogo, FilterMenu, SortMenu, 3 contrast pairs) | 77 files, 1,086 passed (+36: logo address and rules, CompanyLogo image/404/alt/sizes, Settings switch, domain editor, logo tile contrast, CSP) | 78 files, 1,105 passed (+19 net: search bar menus and re-search on close, all pages read, sort and source filter, URL selection and Back, filter problems, detail pane chips/full text, Apply → "Did you apply?", Tailor and fit analysis, skills panel, result card, saved searches menu, labels, SplitView, 2 contrast pairs; old SearchForm/pagination/"Review my CV" cases replaced) | 79 files, 1,134 passed (+29 net: readability panel, issue card actions and outcomes, page preview toolbar/highlights/no-box note/fallbacks, header Export CV and Upload CV, three tabs and legacy addresses, `tab=tailor` from Find jobs, indicator and page-mark contrast pairs) | 81 files, 1,162 passed (+28: Inbox helpers 11, Inbox list and update 11, Gmail page tabs and settings, `?alert=` filter, 2 contrast pairs) | 83 files, 1,177 passed (+15: safe Markdown 6, salary and company cards, follow-up templates, Copy and 👍/👎 9) | 91 files, 1,219 passed (+29: Overview model and page 11, Interview prep 4, tutorials 5, Help page 6, Memory 2, stage timeline 1; Settings sections replace the old links test) | 95 files, 1,242 passed (+21 over the P6 follow-up: search model 5, palette 5, notifications model and bell 7, board `?q=` / `?add=1` 2, Inbox `?sync=1` 2) | 97 files, 1,251 passed (+9 over P7: platform shortcut 3, media query 2, Overview order 2, tool switches that didn't load 1, bell list that arrives after opening 1) | 98 files, 1,269 passed (+18 net over P8: daily controls, limit, New chip/badges/banner, Adzuna and Bundesagentur cards, portal guides with Indeed, timezone setting, Overview tile 4, sixth tutorial, `sameCriteria`; the rate-limit test now pins its clock) | 98 files, 1,269 passed (the Bundesagentur card test replaced by one that checks the live sources have no such card) | 98 files, 1,269 passed | 14 s |
+| `npm run build` | passed (17 static pages generated) | passed (17 static pages) | passed | passed | passed | passed | passed; pdf.js only in the `/cv/[documentId]` chunks, worker served from `_next/static/media` | passed | passed | passed | passed (19 static pages) | passed | passed (19 static pages) | passed (19 static pages) | passed (19 static pages) | 30 s |
+| `npm run e2e` (Playwright) | 38 passed, 1 skipped | 38 passed, 1 skipped (same test); 39 tests listed, the `@design-baseline` spec excluded | 38 passed, 1 skipped (same test) | 38 passed, 1 skipped (same test) | 45 passed (+7: `logos.spec.ts` 6, `shell.spec.ts` CSP images 1), 1 skipped (same test) | 45 passed, 1 skipped (same test); `discovery.spec.ts` rewritten for the new page (4 tests) | 46 passed (+1: Word file in CV Studio from `tab=tailor`), 1 skipped (same test); `ats.spec.ts` rewritten for CV Studio | 47 passed, 1 skipped (same test); `gmail.spec.ts` rewritten for the Inbox (4 tests) | 47 passed, 1 skipped (same test); `chat.spec.ts` gains rating, follow-up and fill-window steps | 48 passed (+1: `help.spec.ts`, every tutorial, zero non-GET requests), 1 skipped (same test); sign-in now lands on `/overview` | 51 passed (+3: `search-notifications.spec.ts`), 1 skipped (same test); `shell.spec.ts` Tab order now includes search and the bell | 59 passed (+8: `accessibility.spec.ts` 4, `robustness.spec.ts` 4), 1 skipped (same test), 4.0 min; `shell.spec.ts` also checks that header controls don't overlap at 390 px. Against Docker (offline stack, HTTPS): 55 passed, 5 skipped (the same test and the 4 logo tests that need a key) | 64 passed (+5 over P8: `daily-searches.spec.ts` 1, axe 4 in the follow-up), 1 skipped (same test); `help.spec.ts` covers six tutorials; 4.9 min | 64 passed, 1 skipped (same test), 5.0 min; `daily-searches.spec.ts` checks that there is no Bundesagentur card | 64 passed, 1 skipped (same test), 4.9 min. Visual (Docker): 120 passed at a faked 07:00 and 23:30 and on the real clock | 89 s |
 
 Failures that already exist: none. The one skipped e2e test is skipped by design
 (`chat.spec.ts` "an answer stopped by the chat budget…" needs the API started with
@@ -1370,15 +1374,113 @@ Four commits on `redesign/ui` (not pushed, not merged), one per item of the owne
 file was deleted again.
 
 **Open issues.**
-- **Visual baselines depend on the hour.** The mockup seed dates the Stepstone alert "now − 4 h"
+- ~~**Visual baselines depend on the hour.**~~ Fixed in "Fixes before v1.0.0". The mockup seed dates the Stepstone alert "now − 4 h"
   but the interview mail "today 07:24", so the Inbox list order differs between a morning and an
   evening run. These baselines were made at about 09:35 (Europe/Berlin); a comparison run late in
   the day will fail on `gmail*` until the seed uses fixed times of day.
-- The live guard test doesn't reach the LLM judge (item 1).
+- ~~The live guard test doesn't reach the LLM judge (item 1).~~ A second live test does:
+  "Fixes before v1.0.0", item 2.
 - Alerts that arrived while the first import was still running are New if they were imported
   before migration 54 (they can't be told apart afterwards).
 - From P9: the Adzuna key, a real Indeed alert, the Stepstone and XING menu paths, and the
   scheduler polling in each worker are unchanged.
+
+### Fixes before v1.0.0 (15 Dec 2026)
+
+Two commits on `redesign/ui` (not pushed, not merged), one per item of the owner's list
+(`b655b2e`, `1f737dd`), and this update.
+
+1. **`test(visual): seed the mockup fixture on a frozen clock`.** Cause of the hour dependence:
+   the mockup mailbox gives times of day ("today 07:24"), the alerts and the feed give offsets
+   from "now" ("4 hours ago"), and "now" was the real time of the seed. Fix, in the seed and the
+   two screenshot runs only (no product code):
+   - `app/offline/seed_mockup.py` takes `--now` (an ISO moment with its offset; default: the
+     real time) and runs the **whole seed on a clock frozen at that moment**: the fixture's own
+     times and every time the app's services stamp while importing (mailbox sync and its move,
+     review items, alert imports, the search, the CV review, the chats; not the account's own
+     date: the first account takes over the local user the API created at start-up). For the seed
+     only, every `datetime`/`date` name in the app's modules is swapped for a subclass whose
+     `now()`/`today()` start at `--now` and tick on; `isinstance` still answers as for the
+     real classes, and the real classes are put back afterwards. Library code keeps the real
+     clock (LangGraph's checkpoint times are not shown).
+   - **Found by the 07:00 proof run:** the seeded daily search logged a "daily" run but did
+     not set `last_scheduled_on`, as a real daily run does (`daily._finish`). The API
+     recomputes `next_run_at` with its own clock when the browser first sends its timezone,
+     so with a server clock at or before 07:00 Berlin it planned another run **today**:
+     `jobs-saved-searches--1280--light` showed "Next check today" (817 pixels), and the
+     scheduler would have run the search during the capture. The seed now sets
+     `last_scheduled_on` and `next_run_at` like the scheduler.
+   - `scripts/visual_baselines.sh` and `scripts/design_baseline.sh` pass **09:00 UTC on the
+     day of the run** (`VISUAL_NOW` / `DESIGN_NOW` override it); `visual.spec.ts` and
+     `design-baseline.spec.ts` pin every page's clock 15 minutes later
+     (`context.clock.setFixedTime`, timers still run). 09:00 UTC keeps the Inbox order of the
+     baselines made at 09:35 Berlin, so **no baseline changed**.
+   - The regular `npm run e2e` is unchanged: its journeys create their data through the API
+     at the real time, so a pinned browser clock would disagree with it; its fixture data has
+     no time of day mixed with offsets (the demo mailbox has no message dated "today", the demo
+     alerts have fixed dates), so its order doesn't depend on the hour.
+   - Test (`tests/test_offline_seed_mockup.py`): seeded at 09:00 UTC on 10 Mar 2025, the
+     Inbox lists the six updates in the fixed order with their exact times, every stamp the
+     services wrote lies within 10 minutes after the frozen moment, and afterwards the app's
+     clock is real again; the next daily run is tomorrow 07:00 Berlin whatever the hour it is
+     recomputed at (01:00 to 23:00). It fails with the swap switched off (the mailbox then
+     dates its mail on the real day) and without `last_scheduled_on`.
+   - Docs: `docs/OFFLINE.md` (mockup fixture), `web/DESIGN.md` (visual regression tests).
+
+   **Proof** (`sh scripts/visual_baselines.sh`, all 120 tests, against the committed
+   baselines), with the API and web containers' wall clock faked by libfaketime
+   (`LD_PRELOAD`, `FAKETIME="@2026-12-15 06:00:00"` / `"@… 22:30:00"`; throwaway images and
+   a compose override in the session's scratchpad, **not committed**; the seed printed the
+   API's clock first):
+
+   | Wall clock (Berlin) | Frozen clock | Result |
+   | --- | --- | --- |
+   | 07:00, before the `last_scheduled_on` fix | 09:00 UTC | 12 passed, **1 failed** ("Next check today"), stopped |
+   | 07:00 | 09:00 UTC | **120 passed** |
+   | 23:30 | 09:00 UTC | **120 passed** |
+   | real, 11:25 (committed script, no fake) | 09:00 UTC | **120 passed** |
+
+   **No baseline was updated**: 09:00 UTC gives the same Inbox order as the baselines made at
+   09:35 Berlin. (A first real-clock run broke at test 113 because `npm run e2e` was started
+   alongside it; see the open issues.)
+
+2. **`test(live): the LLM judge must catch a fake claim with no numbers or names`.**
+   `test_real_llm_judge_flags_a_fake_claim_without_numbers_or_names` injects
+   **"I also ran the company's migration to a new design system."** into the letter next to
+   the approved DocuMind claim. The owner's example ("Led the company's migration …") could not
+   be used as written: "led" is in the guard's level-word list (`_ESCALATION_GROUPS`, "leading
+   people"), so the Python rule `level_not_in_sources` settles it without the judge. "ran"
+   keeps the meaning without a level word; the sentence has no number and no name. Before the
+   paid call the test asserts, for free, that the Python checks leave exactly this sentence
+   open (`needs_llm_judge`); then it runs the real `output_guard` and asserts the judge was
+   used (`judge == "used"`), decided this sentence (`method == "llm"`, `rule == "llm_judge"`),
+   found it `unsupported` or `partial`, and that it is among the guard's issues while the
+   DocuMind sentence is not. The hand-built state is shared with the older guard test
+   (`_guard_state`), whose assertions are unchanged.
+   - Free dry run first (offline model, every HTTP request fails the test): passed; the
+     offline judge said `unsupported`.
+   - **One paid run** (`uv run pytest -m live "tests/test_live_drafting.py::test_real_llm_judge_flags_a_fake_claim_without_numbers_or_names" -s`):
+     **passed on the first run** (4.1 s), so there was no second run. The real judge was
+     used and answered `unsupported`: "No source shows involvement in a company's migration
+     to a new design system." Why it passes: nothing in the approved claim, the profile basics
+     or the removed claims mentions a migration or a design system, and the judge is asked
+     exactly that. The paid part was the demo documents' embeddings and one judge request.
+   - No product code changed.
+
+**Checks.** All green; numbers in the "v1.0 fixes" column above. The offline eval's result
+file was deleted again.
+
+**Open issues.**
+- The screenshots still depend on the **day** of the run (dates and weekdays are masked as
+  before). A fixed calendar date would also need the API's clock frozen (session cookies, the
+  scheduler and the 30-day windows run on the server's real time); not done.
+- The API server itself runs on the real clock during the visual run; the proof shows that
+  its day-long windows (interviews within 48 h / 7 days, moves within 30 days, the daily search
+  due at 07:00 Berlin) don't change a screenshot at 07:00 or 23:30.
+- `npm run e2e` and `scripts/visual_baselines.sh` must not run at the same time: e2e empties
+  `web/test-results/`, where the visual run writes (it broke the first comparison run of this
+  session at test 113; noted in `web/DESIGN.md`).
+- From P9 and its follow-up: unchanged.
 
 ### Baseline notes (what already looks broken or inconsistent)
 

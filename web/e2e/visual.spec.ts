@@ -12,10 +12,14 @@
 //        VISUAL_EMAIL / VISUAL_PASSWORD  the seeded account
 //        VISUAL_DEV_URL    a `next dev` server, for /dev/components (404 in production builds)
 //        VISUAL_ROUTES     only these routes, by name, e.g. "board,overview"
-// Volatile text: dates, weekdays, clock times and "… ago" depend on the day of the run (the
-// fixture's dates are relative to the moment it is seeded). They are replaced by fixed
-// placeholders ("[date]", "[time]", "[ago]") before each capture, so a page's layout stays
-// comparable from day to day. Nothing the test changes is sent back to the app.
+// Clock: the fixture is seeded on a frozen clock, VISUAL_NOW (09:00 UTC on the day of the run,
+// set by the script), and every page's clock is pinned 15 minutes later, when the seed is
+// done. So the data's order and every "today", "yesterday" or "3 hours ago" are the same at
+// any hour of the run.
+// Volatile text: dates and weekdays still depend on the day of the run. They, clock times and
+// "… ago" are replaced by fixed placeholders ("[date]", "[time]", "[ago]") before each
+// capture, so a page's layout stays comparable from day to day. Nothing the test changes is
+// sent back to the app.
 
 import {
   expect,
@@ -32,6 +36,8 @@ const env = process.env;
 const EMAIL = env.VISUAL_EMAIL ?? "mockup@example.com";
 const PASSWORD = env.VISUAL_PASSWORD ?? "correct horse battery staple";
 const DEV_URL = env.VISUAL_DEV_URL?.replace(/\/+$/, "");
+/** The browser's frozen clock: 15 minutes after the seed's (see "Clock" above). */
+const PAGE_NOW = env.VISUAL_NOW ? Date.parse(env.VISUAL_NOW) + 15 * 60_000 : undefined;
 const SIZES = [
   { width: 1280, height: 800, label: "1280" },
   { width: 390, height: 844, label: "390" },
@@ -152,6 +158,7 @@ async function newPage(
     locale: "en-GB",
     timezoneId: "Europe/Berlin",
   });
+  if (PAGE_NOW !== undefined) await context.clock.setFixedTime(PAGE_NOW);
   await keepNewJobsNew(context);
   return context.newPage();
 }
@@ -163,6 +170,10 @@ test.describe("visual regression @visual", () => {
     "Baselines are made in the Playwright Docker image: run sh scripts/visual_baselines.sh.",
   );
   test.describe.configure({ mode: "serial" });
+  test.skip(
+    PAGE_NOW === undefined || Number.isNaN(PAGE_NOW),
+    "Needs VISUAL_NOW, the seed's frozen clock (scripts/visual_baselines.sh sets it).",
+  );
 
   let ids: Ids;
   let signedIn: BrowserContextOptions["storageState"];

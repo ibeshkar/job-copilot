@@ -20,6 +20,9 @@
 //                          throwaway data folder) and Find jobs' listings one in the answer.
 //                          The web server needs a NEXT_PUBLIC_LOGO_DEV_KEY (the script sets a
 //                          placeholder).
+//        DESIGN_NOW        the seed's frozen clock (the script sets it: 09:00 UTC today); every
+//                          page's clock is pinned 15 minutes later, so the screenshots don't
+//                          depend on the hour of the run (see app/offline/seed_mockup.py)
 
 import fs from "node:fs";
 import path from "node:path";
@@ -39,6 +42,8 @@ const SIZES = (env.DESIGN_SIZES ?? "1585x992,1280x800,390x844").split(",").map((
   return { width, height, label: `${width}x${height}` };
 });
 const SCHEMES = ["light", "dark"] as const;
+/** The browser's frozen clock: 15 minutes after the seed's (DESIGN_NOW). */
+const PAGE_NOW = env.DESIGN_NOW ? Date.parse(env.DESIGN_NOW) + 15 * 60_000 : undefined;
 
 const ONLY = env.DESIGN_ROUTES?.split(",").map((name) => name.trim());
 const SELECTED = ROUTES.filter((route) => !ONLY || ONLY.includes(route.name));
@@ -142,6 +147,7 @@ async function keepNewJobsNew(context: BrowserContext): Promise<void> {
 
 async function newPage(browser: Browser, scheme: (typeof SCHEMES)[number], baseURL?: string) {
   const context = await browser.newContext({ baseURL, colorScheme: scheme, viewport: SIZES[0] });
+  if (PAGE_NOW !== undefined) await context.clock.setFixedTime(PAGE_NOW);
   if (env.DESIGN_LOGOS) await serveStandInLogos(context);
   await keepNewJobsNew(context);
   return context.newPage();

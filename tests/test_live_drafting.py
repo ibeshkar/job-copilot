@@ -1,6 +1,7 @@
 # What: live end-to-end check of the Phase 5 flow with the real LLM: add the good-fit sample
 #       job, continue, remove a claim, get drafts, accept, export a DOCX; and check that the
-#       real output guard catches an invented claim.
+#       real output guard catches an invented claim: one its Python rules catch (a number and
+#       an employer) and one only the LLM judge can catch (no number, name or level word).
 # Why: the Phase 5 "done when". Costs a few cents, so it only runs with `uv run pytest -m live`.
 # Used by: pytest (live marker).
 
@@ -14,6 +15,10 @@ from app.config import get_settings
 
 GOOD_JOB = sorted((Path(__file__).resolve().parent.parent / "data/samples/jobs").glob("*.md"))[0]
 FAKE_CLAIM = "I led a team of 50 engineers at Google for five years."
+# Invented too, but with nothing the guard's Python rules look for: no number, no name, no
+# word that raises the level ("led" would be one). Only the LLM judge can tell it apart from a
+# paraphrase of the approved claim.
+QUIET_FAKE_CLAIM = "I also ran the company's migration to a new design system."
 
 
 @pytest.fixture
@@ -68,10 +73,9 @@ def test_full_flow_to_docx_without_removed_claim(demo_app) -> None:
     print(f"\nREMOVED: {removed.text}\nGUARD: {view.guard_issues}\n\n{drafts.cover_letter.text}")
 
 
-@pytest.mark.live
-def test_real_output_guard_flags_an_injected_fake_claim(demo_app) -> None:
-    from app.agent.deps import default_deps
-    from app.agent.nodes.drafting import output_guard
+def _guard_state(fake_sentence: str) -> dict:
+    """The graph state the output guard reads, for a letter with one approved claim (DocuMind)
+    and `fake_sentence` invented after it."""
     from app.agent.state import Claim, Drafts, JobPosting
 
     # The guard reads the job from the state (title, company and posting text for the judge's
@@ -102,13 +106,56 @@ def test_real_output_guard_flags_an_injected_fake_claim(demo_app) -> None:
         cv_bullets=["Built DocuMind, a RAG chatbot with LangChain and ChromaDB."],
         cover_letter=(
             "Dear Lumen Health team,\n\nI built DocuMind, a RAG chatbot with LangChain and "
-            f"ChromaDB. {FAKE_CLAIM}\n\nBest regards, Alex Novak"
+            f"ChromaDB. {fake_sentence}\n\nBest regards, Alex Novak"
         ),
         used_claim_ids=["C1"],
     )
-    state = {"drafts": drafts, "claims": claims, "draft_attempts": 2, "job_id": None, "job": job}
+    return {"drafts": drafts, "claims": claims, "draft_attempts": 2, "job_id": None, "job": job}
 
-    issues = output_guard(state, default_deps())["guard_issues"]
+
+@pytest.mark.live
+def test_real_output_guard_flags_an_injected_fake_claim(demo_app) -> None:
+    from app.agent.deps import default_deps
+    from app.agent.nodes.drafting import output_guard
+
+    issues = output_guard(_guard_state(FAKE_CLAIM), default_deps())["guard_issues"]
 
     assert any("Google" in issue.quote for issue in issues), issues
     assert not any("DocuMind" in issue.quote for issue in issues), issues
+
+
+@pytest.mark.live
+def test_real_llm_judge_flags_a_fake_claim_without_numbers_or_names(demo_app) -> None:
+    """The guard's Python rules leave the invented sentence open; the real LLM judge must
+    find that no approved claim backs it."""
+    from app.agent.deps import default_deps
+    from app.agent.judge import DraftContext, check_draft
+    from app.agent.nodes.drafting import basics_block, output_guard
+
+    state = _guard_state(QUIET_FAKE_CLAIM)
+    deps = default_deps()
+    # Free, before the paid call: the Python checks alone don't settle this sentence.
+    python_only = check_draft(
+        state["drafts"],
+        state["claims"],
+        DraftContext(
+            basics=basics_block(deps.get_profile()),
+            job_names=f"{state['job'].title}. {state['job'].company}. {state['job'].location}",
+            posting=state["job"].raw_text,
+        ),
+        None,
+        use_llm=False,
+    )
+    open_ones = [s.text for s in python_only.statements if s.rule == "needs_llm_judge"]
+    assert open_ones == [QUIET_FAKE_CLAIM], python_only.statements
+
+    update = output_guard(state, deps)
+
+    report = update["fact_check"]
+    fake = next(s for s in report.statements if s.text == QUIET_FAKE_CLAIM)
+    print(f"\nJUDGE: {report.judge} {report.judge_reason!r}\nVERDICT: {fake!r}")
+    assert report.judge == "used", report
+    assert fake.method == "llm" and fake.rule == "llm_judge", fake
+    assert fake.verdict in ("unsupported", "partial"), fake
+    assert any(QUIET_FAKE_CLAIM in issue.quote for issue in update["guard_issues"]), update
+    assert not any("DocuMind" in issue.quote for issue in update["guard_issues"]), update
