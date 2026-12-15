@@ -541,3 +541,66 @@ def test_jobsuche_removal_drops_only_its_switch(tmp_path) -> None:
         41,
     )
     assert migrations.migrate(engine) == []
+
+
+def test_alert_backfill_marks_alert_jobs_older_than_the_mailbox_import(tmp_path) -> None:
+    """Migration 54: a listing from a job-alert email that arrived before the user started the
+    mailbox import is backlog (never "New"); a later alert's listing, a live result, and a
+    user without a mailbox import are not marked. Every row keeps its data."""
+    from datetime import UTC, date, datetime
+
+    from app.discovery.models import JobListing
+    from app.gmail.models import GmailAccount
+
+    db = tmp_path / "app.db"
+    engine = create_engine(f"sqlite:///{db}")
+    migrations.migrate(engine)
+    imported = datetime(2026, 12, 10, 9, 0, tzinfo=UTC)
+    window = date(2026, 9, 1)
+    before, after = (
+        datetime(2026, 11, 20, 7, 0, tzinfo=UTC),
+        datetime(2026, 12, 12, 7, 0, tzinfo=UTC),
+    )
+    with Session(engine) as session:
+        for user_id in (2, 3):
+            session.add(User(id=user_id, email=f"u{user_id}@example.com", namespace=f"u{user_id}"))
+        session.add(
+            GmailAccount(
+                user_id=2, email="u2@example.com", window_after=window, imported_at=imported
+            )
+        )
+        session.add(
+            GmailAccount(user_id=3, email="u3@example.com", window_after=window)
+        )  # connected, never imported
+        for user_id, provider, kind, seen in (
+            (2, "linkedin", "imported_alert", before),  # backlog
+            (2, "stepstone", "imported_alert", after),  # a later alert
+            (2, "arbeitnow", "live_search", before),  # not an alert
+            (3, "linkedin", "imported_alert", before),  # no import started
+        ):
+            session.add(
+                JobListing(
+                    user_id=user_id,
+                    provider=provider,
+                    provider_job_id=f"{provider}-{user_id}",
+                    source_kind=kind,
+                    title="Data Engineer",
+                    first_seen_at=seen,
+                )
+            )
+        session.commit()
+    with sqlite3.connect(db) as conn:
+        conn.execute("ALTER TABLE discovery_listing DROP COLUMN alert_backfill")
+        conn.execute("DELETE FROM schema_migrations WHERE version = 54")
+
+    assert migrations.migrate(engine) == [54]
+
+    with Session(engine) as session:
+        rows = session.exec(select(JobListing).order_by(JobListing.id)).all()
+    assert [(r.user_id, r.provider, r.title, r.alert_backfill) for r in rows] == [
+        (2, "linkedin", "Data Engineer", True),
+        (2, "stepstone", "Data Engineer", False),
+        (2, "arbeitnow", "Data Engineer", False),
+        (3, "linkedin", "Data Engineer", False),
+    ]
+    assert migrations.migrate(engine) == []

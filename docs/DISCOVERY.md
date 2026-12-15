@@ -258,7 +258,7 @@ columns and migration 51 the alert imports' listing ids to databases made before
 
 | Table | Content |
 |---|---|
-| `discovery_listing` | One role from one source for one user: provider, provider job id, labels (`source_kind`: `live_search`, `imported_alert`, `manual_entry`; `data_origin`: `live`, `fixture`), title, company, location, work mode, seniority, language, posting date, plain-text description (max 20,000 characters), tags, validated links and `link_status`, group id, first seen / last seen / fetched, and the user's actions (opened, application link opened, saved → `Job.id`, applied confirmed) |
+| `discovery_listing` | One role from one source for one user: provider, provider job id, labels (`source_kind`: `live_search`, `imported_alert`, `manual_entry`; `data_origin`: `live`, `fixture`), title, company, location, work mode, seniority, language, posting date, plain-text description (max 20,000 characters), tags, validated links and `link_status`, group id, first seen / last seen / fetched, `alert_backfill` (from the mailbox's alert backlog, 13.5), and the user's actions (opened, application link opened, saved → `Job.id`, applied confirmed) |
 | `discovery_source` | Per user and source (per board for Greenhouse): enabled, alert opt-in and when, last successful fetch, last count, last error, back-off until |
 | `discovery_search` | Per user and set of criteria: the criteria, when it ran, how often, the ordered result ids with scores and each source's status; `name` (the user's name for it, else its query is shown) and `pinned` (a saved search). The newest 50 unpinned searches are kept; pinned ones (at most 20) are never pruned |
 | `discovery_alert_import` | Per user, portal and message id: when it was received, the counts and the ids of the listings it created or updated (`listing_ids_json`, since migration 51; earlier imports have `[]`). Never the body. The Inbox lists these rows and opens exactly their listings with `GET /discovery/listings?alert_import=<id>` (UI: `/jobs?view=saved&alert=<id>`; another user's import answers 404) |
@@ -521,6 +521,22 @@ opened that saved search, and isn't on the board. Opening a saved search
 (`POST /discovery/searches/{id}/viewed`) resets it; the cards on screen keep their badges for
 that visit. For an imported alert "first seen" is when the email arrived, so an old alert
 email imported later doesn't count as new.
+
+**The mailbox backlog is never New** (added 2026-12-15). The first mailbox import reads weeks
+of alert emails at once; their arrival dates can be later than the user's last look at a
+saved search, so before this rule a first import filled the search with "New" jobs. Now the
+sync marks an alert as backlog (`app/gmail/sync.py`, `is_alert_backlog`) when it is handed
+over **during the first import** (no history cursor yet) or **arrived before the user started
+that import** (`GmailAccount.imported_at`; this also covers old mail that is delivered late,
+or found again after an expired cursor). Its listings get `alert_backfill = True`
+(`import_alert(..., backfill=True)`), and a cross-posting group with such a listing counts as
+known before tracking began (`daily.KNOWN_BEFORE_TRACKING`): never New, and neither is the
+same job when Adzuna or Arbeitnow lists it later. Alerts that arrive after the import count as
+usual. Alerts imported by hand (offline "Import fixtures") are not backlog. **Migration 54**
+adds the column and marks listings already stored whose first alert email arrived before the
+account's import began; alerts that arrived while that first import was still running cannot
+be told apart afterwards and stay as they were. Test:
+`tests/test_gmail_sync.py::test_alerts_from_the_first_import_are_never_new_only_later_ones_are`.
 
 - Find jobs: a **New** chip (only for saved searches; `?new=1` lists only new results), a
   "New" badge per card, and a banner "12 new jobs since yesterday · Show them".

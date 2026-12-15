@@ -89,6 +89,11 @@ class JobListing(SQLModel, table=True):
     salary_currency: str | None = None  # "EUR"
     salary_period: str | None = None  # "year"
 
+    # Seen in a job-alert email from the mailbox's first import, or in one older than that
+    # import: a backlog the user had before tracking began, so its job is never "New"
+    # (app/discovery/daily.py). Later alerts leave it False.
+    alert_backfill: bool = False
+
     # Freshness.
     first_seen_at: datetime = Field(default_factory=utc_now)
     last_seen_at: datetime = Field(default_factory=utc_now)

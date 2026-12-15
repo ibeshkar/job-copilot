@@ -127,13 +127,16 @@ def _aware(value: datetime) -> datetime:
 
 
 def import_alert(
-    portal: Portal, email: AlertEmail, *, data_origin: str = "live"
+    portal: Portal, email: AlertEmail, *, data_origin: str = "live", backfill: bool = False
 ) -> AlertImportResult:
     """Import the jobs of one alert email as listings labelled "imported_alert".
 
     Idempotent per `email.message_id`: a second call for the same message changes nothing.
     The same job in a later email updates its listing (`updated`). No board card is created
     or moved, nothing is fetched, and the email body is not stored.
+
+    `backfill`: the mailbox sync says this email belongs to the backlog (the first import,
+    or older than it). Its jobs are marked `alert_backfill` and never count as "New".
 
     Raises:
         AlertsNotEnabledError: the user has not opted in for this portal.
@@ -153,13 +156,13 @@ def import_alert(
         return AlertImportResult(reason="not_an_alert")
 
     try:
-        return _import(portal, email, message_id, data_origin)
+        return _import(portal, email, message_id, data_origin, backfill)
     except IntegrityError:
         # Two syncs handled the same message at once; the other one stored it.
         return AlertImportResult(already_imported=True)
 
 
-def _import(portal: str, email: AlertEmail, message_id: str, data_origin: str):
+def _import(portal: str, email: AlertEmail, message_id: str, data_origin: str, backfill: bool):
     """Parse and store one alert in a single transaction (all of it or nothing)."""
     from app.discovery import service
 
@@ -201,6 +204,9 @@ def _import(portal: str, email: AlertEmail, message_id: str, data_origin: str):
             row, was_created = service.upsert_listing(
                 session, raw, source_kind="imported_alert", seen_at=received
             )
+            if backfill and not row.alert_backfill:
+                row.alert_backfill = True  # in the backlog once: known before tracking began
+                session.add(row)
             created += was_created
             updated += not was_created
             flagged += card.link is None
