@@ -72,8 +72,23 @@ def test_full_flow_to_docx_without_removed_claim(demo_app) -> None:
 def test_real_output_guard_flags_an_injected_fake_claim(demo_app) -> None:
     from app.agent.deps import default_deps
     from app.agent.nodes.drafting import output_guard
-    from app.agent.state import Claim, Drafts
+    from app.agent.state import Claim, Drafts, JobPosting
 
+    # The guard reads the job from the state (title, company and posting text for the judge's
+    # context) since b0a2d85; the real flow always has it, so the hand-built state does too.
+    job = JobPosting(
+        title="Junior AI Engineer (LLM Applications)",
+        company="Lumen Health GmbH",
+        location="Berlin, Germany",
+        remote_policy="hybrid",
+        seniority="junior",
+        language_requirements=[],
+        visa_sponsorship="yes",
+        salary_range="€52,000 – €60,000 per year",
+        summary="Lumen Health builds an AI assistant that drafts answers for clinic nurses.",
+        is_job_posting=True,
+        raw_text=GOOD_JOB.read_text(),
+    )
     claims = [
         Claim(
             id="C1",
@@ -91,7 +106,7 @@ def test_real_output_guard_flags_an_injected_fake_claim(demo_app) -> None:
         ),
         used_claim_ids=["C1"],
     )
-    state = {"drafts": drafts, "claims": claims, "draft_attempts": 2, "job_id": None}
+    state = {"drafts": drafts, "claims": claims, "draft_attempts": 2, "job_id": None, "job": job}
 
     issues = output_guard(state, default_deps())["guard_issues"]
 
